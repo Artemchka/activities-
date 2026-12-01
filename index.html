@@ -836,14 +836,18 @@ window.__monday=()=>{const n=new Date();const m=new Date(n.getFullYear(),n.getMo
 (()=>{
 const TG=window.Telegram&&Telegram.WebApp;const inTG=!!(TG&&TG.initData);
 if(TG){try{TG.ready();TG.expand()}catch(e){}}
-const CS=inTG&&TG.CloudStorage&&(!TG.isVersionAtLeast||TG.isVersionAtLeast('6.9'))?TG.CloudStorage:null;const CH=1000;
+const CS=inTG&&TG.CloudStorage&&(!TG.isVersionAtLeast||TG.isVersionAtLeast('6.9'))?TG.CloudStorage:null;const CH=3500;
 const TO=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
 const get=keys=>TO(new Promise(res=>{if(CS){try{CS.getItems(keys,(e,v)=>res(e?{}:v||{}))}catch(_){res({})}}else{const o={};for(const k of keys){try{o[k]=localStorage.getItem('tg_'+k)||''}catch(_){o[k]=''}}res(o)}}),10000,'Telegram не ответил при чтении');
-const set=(k,v)=>TO(new Promise((res,rej)=>{if(CS){try{CS.setItem(k,v,(e,ok)=>e?rej(new Error(String(e))):res(ok))}catch(e){rej(e)}}else{try{localStorage.setItem('tg_'+k,v);res(true)}catch(e){rej(e)}}}),10000,'Telegram не ответил при сохранении');
-async function load(name){const h=await get([name+'_n']);const n=+h[name+'_n']||0;if(!n)return null;const keys=Array.from({length:n},(_,i)=>name+'_'+i);const parts=await get(keys);return keys.map(k=>parts[k]||'').join('')}
+const set=(k,v)=>TO(new Promise((res,rej)=>{if(CS){try{CS.setItem(k,v,(e,ok)=>e?rej(new Error(String(e))):res(ok))}catch(e){rej(e)}}else{try{localStorage.setItem('tg_'+k,v);res(true)}catch(e){rej(e)}}}),6000,'Telegram не ответил при сохранении');
+async function load(name){const h=await get([name+'_n']);const n=+h[name+'_n']||0;if(!n)return null;const keys=Array.from({length:n},(_,i)=>name+'_'+i);const parts=await get(keys);return await unpack(keys.map(k=>parts[k]||'').join(''))}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const set1=set;const setR=async(k,v)=>{let err;for(let a=0;a<4;a++){try{return await set1(k,v)}catch(e){err=e;await sleep(700*(a+1))}}throw err};
+async function pack(str){try{if(window.CompressionStream){const cs=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));const buf=new Uint8Array(await new Response(cs).arrayBuffer());let b='';for(let i=0;i<buf.length;i+=8192)b+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));return 'z:'+btoa(b)}}catch(e){}return 'j:'+str}
+async function unpack(s){if(s.startsWith('z:')){const bin=atob(s.slice(2));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).text()}if(s.startsWith('j:'))return s.slice(2);return s}
 let PROG=null;
-async function save(name,str,off,total){const n=Math.ceil(str.length/CH)||1;for(let i=0;i<n;i++){await set(name+'_'+i,str.slice(i*CH,(i+1)*CH));if(PROG)PROG(off+i+1,total)}await set(name+'_n',String(n))}
-async function saveBoth(d,w){const nw=Math.ceil(w.length/CH)||1,nd=Math.ceil(d.length/CH)||1;await save('w',w,0,nw+nd);await save('d',d,nw,nw+nd)}
+async function save(name,str,off,total){const n=Math.ceil(str.length/CH)||1;for(let i=0;i<n;i++){await setR(name+'_'+i,str.slice(i*CH,(i+1)*CH));if(PROG)PROG(off+i+1,total);await sleep(150)}await setR(name+'_n',String(n))}
+async function saveBoth(d,w){d=await pack(d);w=await pack(w);const nw=Math.ceil(w.length/CH)||1,nd=Math.ceil(d.length/CH)||1;await save('w',w,0,nw+nd);await save('d',d,nw,nw+nd)}
 const unq=s=>s.replace(/\\u003c/g,'<');
 const put=(id,v)=>{document.getElementById(id).textContent=v.replace(/</g,'\\u003c')};
 window.claude={use:n=>Promise.resolve(n==='artifact'?{publish:async html=>{
