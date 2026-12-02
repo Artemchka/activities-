@@ -188,10 +188,6 @@ svg text{fill:var(--hint);font-size:10px}
 .gnc span{font-size:13px;color:var(--hint)}
 .gnc b{font-size:20px;font-weight:800;color:var(--hint);min-width:44px;text-align:center;border:1.5px solid var(--bd);border-radius:12px;padding:4px 10px}
 .gnc.on b{color:#1a1400;background:#facc15;border-color:#facc15;box-shadow:0 0 12px rgba(250,204,21,.4)}
-.nores{background:#3a1d0c;color:#fb923c;border:1px solid #9a3f12;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;margin:-2px 0 10px}
-.nores.hard{background:#3a1311;color:#f87171;border-color:#8f2a24}
-html[data-theme=light] .nores{background:#fff1e6;color:#c2410c;border-color:#fdba74}
-html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
 .sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
@@ -388,7 +384,6 @@ function renderFact() {
     const nc = newcOf(d, date, m.id);
     h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '</div></div>' +
-      noResultBanner(d, m.id, date) +
       '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : p ? 'из месячного · встречи 4' : 'встречи 4 по умолчанию') + '</i></div>' +
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
@@ -440,28 +435,6 @@ setInterval(() => {
   const t = todayStr(); if (t !== TODAY) TODAY = t;
   const l = afterDeadline(); if (l !== _late) { _late = l; if (S.tab === 'fact') safeRender(); }
 }, 30000);
-// Сколько рабочих дней подряд у МПП нет результата (объём и оплаты = 0), считая назад от даты.
-// Сегодняшний день до 17:30 не считается — день ещё идёт.
-function noResultDays(d, id, date) {
-  const days = [];
-  const prev = D[shiftMonth(d.month, -1)];
-  if (prev) days.push(...prev.workdays);
-  days.push(...d.workdays);
-  const facts = (prev ? prev.facts : []).concat(d.facts);
-  const res = {};
-  facts.forEach(f => { if (f.id === id && (num(f.vol) > 0 || num(f.pay) > 0)) res[f.date] = true; });
-  let list = days.filter(x => x <= date).sort().reverse();
-  if (list[0] === TODAY && !res[TODAY] && !afterDeadline()) list = list.slice(1);
-  let n = 0;
-  for (const x of list) { if (res[x]) break; n++; }
-  return n;
-}
-function dayWord(n) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; }
-function noResultBanner(d, id, date) {
-  const n = noResultDays(d, id, date);
-  if (n < 2) return '';
-  return '<div class="nores' + (n >= 4 ? ' hard' : '') + '">⚠️ ' + n + ' ' + dayWord(n) + ' без результата</div>';
-}
 const DAY_MEET = 4;   // план встреч на день по умолчанию
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
