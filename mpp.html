@@ -188,6 +188,10 @@ svg text{fill:var(--hint);font-size:10px}
 .gnc span{font-size:13px;color:var(--hint)}
 .gnc b{font-size:20px;font-weight:800;color:var(--hint);min-width:44px;text-align:center;border:1.5px solid var(--bd);border-radius:12px;padding:4px 10px}
 .gnc.on b{color:#1a1400;background:#facc15;border-color:#facc15;box-shadow:0 0 12px rgba(250,204,21,.4)}
+.nores{background:#3a1d0c;color:#fb923c;border:1px solid #9a3f12;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;margin:-2px 0 10px}
+.nores.hard{background:#3a1311;color:#f87171;border-color:#8f2a24}
+html[data-theme=light] .nores{background:#fff1e6;color:#c2410c;border-color:#fdba74}
+html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
 .sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
@@ -365,7 +369,7 @@ function renderFact() {
   const nd = d.workdays.length || 1;
   list.forEach(m => {
     const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
-    const auto = p ? { meet: Math.round(num(p.meet) / nd * 10) / 10, vol: Math.round(num(p.vol) / nd), pay: Math.round(num(p.pay) / nd) } : null;
+    const auto = { meet: DAY_MEET, vol: p ? Math.round(num(p.vol) / nd) : 0, pay: p ? Math.round(num(p.pay) / nd) : 0 };
     let dp = c ? { meet: c.meet, vol: c.vol, pay: c.pay } : auto;
     if (pe) { const t = {}; ['meet', 'vol', 'pay'].forEach(k => { const n = parseNum(pe[k]); t[k] = n == null || isNaN(n) ? 0 : n; }); dp = t; }
     const pv = k => pe ? pe[k] : dp ? fmtIn(dp[k]) : '';
@@ -377,14 +381,15 @@ function renderFact() {
       : dayHit ? '<span class="badge day hitb">🎯 в цели</span>'
       : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
     const hit = !e && !pe && dayHit;
-    const miss = late && !hit && !e && !pe && !!dp;
+    const miss = late && !hit && !e && !pe && !!dp && (dp.vol > 0 || dp.pay > 0);
     if (hit) hits.push(m.name);
     if (miss) misses.push(m.name);
     const poOn = (d.po || []).some(x => x.date === date && x.id === m.id);
     const nc = newcOf(d, date, m.id);
     h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '</div></div>' +
-      '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : auto ? 'из месячного' : '') + '</i></div>' +
+      noResultBanner(d, m.id, date) +
+      '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : p ? 'из месячного · встречи 4' : 'встречи 4 по умолчанию') + '</i></div>' +
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
       '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div>' +
@@ -400,7 +405,7 @@ function renderFact() {
       '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
       '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div>' +
       '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
-      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>🆕 Новых клиентов за день</span><b>' + dayNc + '</b></div></div>';
+      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов за день</span><b>' + dayNc + '</b></div></div>';
   }
   if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
   if (hits.length) h = h.replace('<!--hits-->', '<div class="hits"><b>🎯 В цели дня: ' + hits.length + ' из ' + list.length + '</b><span>' + hits.map(esc).join(', ') + '</span></div>');
@@ -435,6 +440,30 @@ setInterval(() => {
   const t = todayStr(); if (t !== TODAY) TODAY = t;
   const l = afterDeadline(); if (l !== _late) { _late = l; if (S.tab === 'fact') safeRender(); }
 }, 30000);
+// Сколько рабочих дней подряд у МПП нет результата (объём и оплаты = 0), считая назад от даты.
+// Сегодняшний день до 17:30 не считается — день ещё идёт.
+function noResultDays(d, id, date) {
+  const days = [];
+  const prev = D[shiftMonth(d.month, -1)];
+  if (prev) days.push(...prev.workdays);
+  days.push(...d.workdays);
+  const facts = (prev ? prev.facts : []).concat(d.facts);
+  const res = {};
+  facts.forEach(f => { if (f.id === id && (num(f.vol) > 0 || num(f.pay) > 0)) res[f.date] = true; });
+  let list = days.filter(x => x <= date).sort().reverse();
+  if (list[0] === TODAY && !res[TODAY] && !afterDeadline()) list = list.slice(1);
+  let n = 0;
+  for (const x of list) { if (res[x]) break; n++; }
+  return n;
+}
+function plural(n, one, few, many) { n = Math.abs(Math.round(n)); const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
+function dayWord(n) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; }
+function noResultBanner(d, id, date) {
+  const n = noResultDays(d, id, date);
+  if (n < 2) return '';
+  return '<div class="nores' + (n >= 4 ? ' hard' : '') + '">⚠️ ' + n + ' ' + dayWord(n) + ' без результата</div>';
+}
+const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
@@ -569,7 +598,7 @@ function weeksCard(d, st) {
   if (!st.total.hasPlan) return '';
   const tp = st.total.plan;
   const W = weeksOf(d.workdays);
-  let h = '<div class="card"><div class="mpp"><b>🎯 Целевой график</b><span class="badge">нарастающим</span></div><div class="wk">' +
+  let h = '<div class="card"><div class="mpp"><b>Целевой график</b></div><div class="wk">' +
     '<div class="wh"><span></span><span>Объём</span><span>Оплаты</span></div>';
   for (let s = 0; s < 4; s++) {
     if (!W[s].length) continue;
@@ -615,10 +644,10 @@ const nextM = () => { S.repMonth = shiftMonth(S.repMonth, 1); render(); };
 function groupCard(r, st, d) {
   if (!r.hasPlan) return '<div class="card"><b>Группа</b><div class="hint">План на месяц не задан. Задайте его во вкладке «Планы».</div>' +
     '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
-  let h = '<div class="card"><div class="mpp"><b>👥 Группа</b>' + (st.isCurrent ? '' : '<span class="badge">итог месяца</span>') + '</div>';
-  h += metric('🤝 Встречи', r.fact.meet, r.plan.meet, st, false);
-  h += metric('📦 Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol'));
-  h += metric('💰 Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay'));
+  let h = '<div class="card"><div class="mpp"><b>Группа</b>' + (st.isCurrent ? '' : '<span class="badge">итог месяца</span>') + '</div>';
+  h += metric('Встречи', r.fact.meet, r.plan.meet, st, false);
+  h += metric('Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol'));
+  h += metric('Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay'));
   return h + '</div>';
 }
 function metric(label, f, p, st, isMoney, target) {
@@ -632,7 +661,7 @@ function metric(label, f, p, st, isMoney, target) {
 function callsCard(d) {
   const list = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1);
   const total = list.reduce((a, c) => a + c.calls, 0);
-  let h = '<div class="card"><div class="mpp"><b>📞 Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' звонков</span></div>';
+  let h = '<div class="card"><div class="mpp"><b>Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' ' + plural(total, 'звонок', 'звонка', 'звонков') + '</span></div>';
   if (!list.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть внизу вкладки «Факт», в карточке «Группа за день».</div></div>';
   const last = list[list.length - 1];
   h += '<div class="row3"><div><span>Всего</span><b>' + fmt(total) + '</b></div><div><span>В среднем</span><b>' + fmt(total / list.length) + '</b><span>в день</span></div><div><span>' + shortDate(last.date) + '</span><b>' + fmt(last.calls) + '</b><span>последний</span></div></div>';
@@ -641,7 +670,7 @@ function callsCard(d) {
 function newcCard(st) {
   const total = st.rows.reduce((a, r) => a + r.newc, 0);
   const rows = st.rows.filter(r => r.newc).sort((a, b) => b.newc - a.newc);
-  let h = '<div class="card"><div class="mpp"><b>🆕 Новые клиенты</b><span class="badge ' + (total ? 'ylw' : '') + '">' + total + ' продаж</span></div>';
+  let h = '<div class="card"><div class="mpp"><b>Новые клиенты</b><span class="badge ' + (total ? 'ylw' : '') + '">' + total + ' ' + plural(total, 'продажа', 'продажи', 'продаж') + '</span></div>';
   if (!rows.length) return h + '<div class="hint">Продаж новым клиентам в этом месяце пока нет. Отмечайте их кнопкой «+» справа от карточки МПП во вкладке «Факт».</div></div>';
   return h + '<div class="pol">' + rows.map(r => '<div><span>' + esc(r.name) + '</span><b class="y">' + r.newc + '</b></div>').join('') + '</div></div>';
 }
@@ -746,10 +775,27 @@ function renderPlan() {
       '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', '', tv, 'Что сделать (например: 3 пакета Премиум)') + field('taskPlan', '', tpv) + '</div></div>';
   });
   h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
+  const meetPlan = DAY_MEET * d.workdays.length;
+  h += '<button class="btn ghost" id="meet3" style="margin-bottom:8px">🤝 Встречи: ' + DAY_MEET + ' в день × ' + d.workdays.length + ' раб. дн. = ' + meetPlan + ' на МПП</button>';
   if (Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">📋 Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
   bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); });
   bindFields('plan', month);
+  const m3 = $('#meet3');
+  if (m3) m3.onclick = () => {
+    const store = drafts.plan[month] = drafts.plan[month] || {};
+    list.forEach(m => {
+      const p = d.plans[m.id], e = store[m.id] || {};
+      store[m.id] = {
+        meet: String(meetPlan),
+        vol: 'vol' in e ? e.vol : p ? fmt(p.vol) : '',
+        pay: 'pay' in e ? e.pay : p ? fmt(p.pay) : '',
+        task: 'task' in e ? e.task : p ? p.task || '' : '',
+        taskPlan: 'taskPlan' in e ? e.taskPlan : p && p.taskPlan ? fmtIn(p.taskPlan) : '',
+      };
+    });
+    toast('Встречи: ' + meetPlan + ' у каждого. Нажмите «Сохранить планы»'); render();
+  };
   const cp = $('#copy');
   if (cp) cp.onclick = () => {
     const store = drafts.plan[month] = drafts.plan[month] || {}; let n = 0;
