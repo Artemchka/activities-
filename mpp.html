@@ -18,7 +18,7 @@
   --accent-text:#03140a;
   --line:#223028;
   --green:#22c55e;--yellow:#e3b23c;--red:#ef5a4f;
-  --c-vol:#86efac;--c-pay:#22c55e;--c-meet:#e8f0ea;--c-pace:#5c6b61;
+  --c-vol:#38bdf8;--c-pay:#22c55e;--c-meet:#f59e0b;--c-pace:#5c6b61;
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -108,7 +108,10 @@ svg text{fill:var(--hint);font-size:10px}
 .hits b{color:var(--green)}
 .hits span{color:var(--text);font-size:13px}
 .mpp{align-items:center}
-.hd{display:flex;align-items:center;gap:6px}
+.hd{display:flex;align-items:center;gap:6px;flex:none}
+.mpp{gap:8px}
+.mpp>b{min-width:0}
+.po{white-space:nowrap}
 .po{border:1.5px solid #2f4236;background:#111814;color:var(--hint);font-size:12px;font-weight:700;letter-spacing:.03em;border-radius:20px;padding:3px 9px;line-height:1.2}
 .po.on{border-color:#facc15;background:#facc15;color:#1a1400;box-shadow:0 0 12px rgba(250,204,21,.55)}
 .potag{font-size:11px;font-weight:700;color:var(--green);border:1px solid rgba(34,197,94,.5);border-radius:10px;padding:1px 6px;margin-left:4px;vertical-align:2px}
@@ -122,8 +125,8 @@ svg text{fill:var(--hint);font-size:10px}
 .misses span{color:var(--text);font-size:13px}
 .fields.calls{grid-template-columns:1fr;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .fields.calls div{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.fields.calls label{font-size:14px;color:var(--text);margin:0}
-.fields.calls input{width:110px;text-align:right}
+.fields.calls label{font-size:13px;color:var(--hint);margin:0}
+.fields.calls input{width:110px}
 .wk{display:grid;gap:6px}
 .wh,.wr{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;align-items:center}
 .wh span{font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:.05em}
@@ -133,6 +136,22 @@ svg text{fill:var(--hint);font-size:10px}
 .wr b.t{color:var(--hint)}
 .wr.now{box-shadow:inset 0 0 0 1px var(--green)}
 .wr.future{opacity:.65}
+.crow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
+.crow>.card{flex:1;min-width:0;margin-bottom:0}
+.nc{flex:none;width:58px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;background:var(--card);border:1.5px solid #2f4236;border-radius:16px;padding:8px 0;transition:.15s}
+.nc b{font-size:26px;font-weight:800;line-height:1;color:var(--hint);font-variant-numeric:tabular-nums}
+.nc span{font-size:9px;line-height:1.15;text-align:center;color:var(--hint);text-transform:uppercase;letter-spacing:.04em}
+.nc button{border:0;border-radius:12px;width:42px;height:42px;font-size:26px;font-weight:600;line-height:1;background:#1a241d;color:var(--text)}
+.nc .ncm{height:28px;font-size:18px;background:transparent;color:var(--hint)}
+.nc i{height:28px}
+.nc.on{border-color:#facc15;box-shadow:0 0 14px rgba(250,204,21,.4);background:#211d0b}
+.nc.on b{color:#facc15}
+.nc.on span{color:#e6c75a}
+.nc.on .ncp{background:#facc15;color:#1a1400}
+.nc .ncp:active{transform:scale(.94)}
+.badge.ylw{background:#facc15;color:#1a1400}
+.pol b.y{color:#facc15}
+.potag.y{color:#facc15;border-color:rgba(250,204,21,.55)}
 .sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
@@ -251,7 +270,8 @@ function stats(d) {
     const f = zero(); let spec = 0; d.facts.forEach(x => { if (x.id === id) { add(f, x); spec += num(x.spec); } });
     const p = d.plans[id];
     return { id, name: names[id] || '#' + id, plan: p ? { meet: num(p.meet), vol: num(p.vol), pay: num(p.pay) } : zero(), fact: f, hasPlan: !!p,
-      task: p ? p.task || '' : '', taskPlan: p ? num(p.taskPlan) : 0, spec, po: (d.po || []).filter(x => x.id === id).length };
+      task: p ? p.task || '' : '', taskPlan: p ? num(p.taskPlan) : 0, spec, po: (d.po || []).filter(x => x.id === id).length,
+      newc: (d.newc || []).reduce((a, x) => a + (x.id === id ? num(x.count) : 0), 0) };
   });
   const tp = zero(), tf = zero(); rows.forEach(r => { add(tp, r.plan); add(tf, r.fact); });
   const days = d.workdays.length;
@@ -318,7 +338,7 @@ function renderFact() {
     if (dp) add(totP, dp);
     const dayIk = f && dp ? ik(f, dp, d) : null;
     const badge = e || pe ? '<span class="badge edit">изменено</span>'
-      : dayIk != null && dayIk >= 1 ? '<span class="badge day hitb">🎯 в цели · ' + pf(dayIk) + '</span>'
+      : dayIk != null && dayIk >= 1 ? '<span class="badge day hitb">🎯 ' + pf(dayIk) + '</span>'
       : dayIk != null ? '<span class="badge day" style="background:' + col(dayIk) + '">день ' + pf(dayIk) + '</span>'
       : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
     const hit = !e && !pe && dayIk != null && dayIk >= 1;
@@ -326,13 +346,16 @@ function renderFact() {
     if (hit) hits.push(m.name);
     if (miss) misses.push(m.name);
     const poOn = (d.po || []).some(x => x.date === date && x.id === m.id);
-    h += '<div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
+    const nc = newcOf(d, date, m.id);
+    h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '</div></div>' +
       '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : auto ? 'из месячного' : '') + '</i></div>' +
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
       '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div>' +
-      specBlock(d, m, p, f, e, date) + '</div>';
+      specBlock(d, m, p, f, e, date) + '</div>' +
+      '<div class="nc' + (nc ? ' on' : '') + '" data-id="' + m.id + '"><button class="ncp" data-id="' + m.id + '" aria-label="Продажа новому клиенту">+</button>' +
+      '<b>' + nc + '</b><span>новый<br>клиент</span>' + (nc ? '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать">−</button>' : '<i></i>') + '</div></div>';
   });
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
   if (list.length) {
@@ -350,6 +373,8 @@ function renderFact() {
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
   document.querySelectorAll('.po').forEach(b => b.onclick = () => togglePo(d, date, Number(b.dataset.id)));
+  document.querySelectorAll('.ncp').forEach(b => b.onclick = () => bumpNewc(d, date, Number(b.dataset.id), 1));
+  document.querySelectorAll('.ncm').forEach(b => b.onclick = () => bumpNewc(d, date, Number(b.dataset.id), -1));
   setSave(Object.keys(dr).length || Object.keys(dpr).length || gcd ? 'Сохранить' : null, saveFacts);
 }
 function specBlock(d, m, p, f, e, date) {
@@ -413,6 +438,28 @@ function collect(kind, key) {
   }
   return items;
 }
+function newcOf(d, date, id) { const x = (d.newc || []).find(c => c.date === date && c.id === id); return x ? x.count : 0; }
+const ncTimers = {};
+function bumpNewc(d, date, id, delta) {
+  d.newc = d.newc || [];
+  const count = Math.max(0, newcOf(d, date, id) + delta);
+  d.newc = d.newc.filter(c => !(c.date === date && c.id === id));
+  if (count) d.newc.push({ date, id, count });
+  cachePut(d.month, d);
+  try { tg.HapticFeedback.impactOccurred(delta > 0 ? 'medium' : 'light'); } catch (e) {}
+  safeRender();
+  const key = date + ':' + id;
+  clearTimeout(ncTimers[key]);
+  ncTimers[key] = setTimeout(async () => {
+    delete ncTimers[key];
+    busy(1);
+    try {
+      const j = await api('newc', { date, id, count });
+      if (!Object.keys(ncTimers).length) { j._fresh = true; accept(j); api('rebuild', { month: d.month }).catch(() => {}); }
+    } catch (e) { toast('Не сохранилось: ' + e.message); D[d.month]._fresh = false; load(d.month, true); }
+    finally { busy(-1); safeRender(); }
+  }, 700);
+}
 async function togglePo(d, date, id) {
   d.po = d.po || [];
   const on = !d.po.some(x => x.date === date && x.id === id);
@@ -453,14 +500,26 @@ async function saveFacts() {
 
 // --- Целевой график месяца (нарастающим итогом к концу недели) ---
 const TARGET = { vol: [.40, .65, .85, 1], pay: [.20, .50, .75, 1] };
-const WEEK_END = [7, 14, 21, 31];
+const WEEK_LEN = 5;   // неделя = 5 рабочих дней; последняя неделя — все оставшиеся рабочие дни
 const WEEK_NAME = ['1 неделя', '2 неделя', '3 неделя', 'Последняя неделя'];
-function seg(d) { const day = ymd(d)[2]; let s = 0; while (s < 3 && day > WEEK_END[s]) s++; return s; }
-function segDays(workdays, s) { const from = s ? WEEK_END[s - 1] : 0, to = WEEK_END[s]; return workdays.filter(x => { const dd = ymd(x)[2]; return dd > from && dd <= to; }); }
+function weeksOf(workdays) {
+  return [workdays.slice(0, WEEK_LEN), workdays.slice(WEEK_LEN, 2 * WEEK_LEN), workdays.slice(2 * WEEK_LEN, 3 * WEEK_LEN), workdays.slice(3 * WEEK_LEN)];
+}
+// Цель на дату: растёт только в рабочие дни, равномерно внутри «недели» из рабочих дней
 function targetAt(d, workdays, k) {
-  const s = seg(d), sd = segDays(workdays, s);
-  const a = s ? TARGET[k][s - 1] : 0, b = TARGET[k][s];
-  return sd.length ? a + (b - a) * sd.filter(x => x <= d).length / sd.length : b;
+  const n = workdays.filter(x => x <= d).length;
+  if (!n) return 0;
+  const w = weeksOf(workdays);
+  let before = 0;
+  for (let s = 0; s < 4; s++) {
+    const len = w[s].length;
+    if (n <= before + len || s === 3) {
+      const a = s ? TARGET[k][s - 1] : 0, b = TARGET[k][s];
+      return len ? a + (b - a) * Math.min(1, (n - before) / len) : b;
+    }
+    before += len;
+  }
+  return 1;
 }
 function targetNow(d, k) {
   const cm = TODAY.slice(0, 7);
@@ -473,12 +532,13 @@ const colT = (x, t) => x == null ? 'var(--c-pace)' : x >= t ? 'var(--green)' : x
 function weeksCard(d, st) {
   if (!st.total.hasPlan) return '';
   const tp = st.total.plan;
-  const lastDay = new Date(Date.UTC(+d.month.slice(0, 4), +d.month.slice(5, 7), 0)).getUTCDate();
+  const W = weeksOf(d.workdays);
   let h = '<div class="card"><div class="mpp"><b>🎯 Целевой график</b><span class="badge">нарастающим</span></div><div class="wk">' +
     '<div class="wh"><span></span><span>Объём</span><span>Оплаты</span></div>';
   for (let s = 0; s < 4; s++) {
-    const from = s ? WEEK_END[s - 1] + 1 : 1, to = s < 3 ? WEEK_END[s] : lastDay;
-    const endD = d.month + '-' + pad(to), startD = d.month + '-' + pad(from);
+    if (!W[s].length) continue;
+    const startD = W[s][0], endD = W[s][W[s].length - 1];
+    const from = ymd(startD)[2], to = ymd(endD)[2];
     const state = TODAY > endD ? 'done' : TODAY >= startD ? 'now' : 'future';
     const cut = state === 'now' ? TODAY : endD;
     const c = zero(); d.facts.forEach(f => { if (f.date <= cut) add(c, f); });
@@ -488,7 +548,7 @@ function weeksCard(d, st) {
       const tt = state === 'now' ? targetAt(TODAY, d.workdays, k) : t;
       return '<span><b style="color:' + colT(x, tt) + '">' + pf(x) + '</b><i> / ' + pf(t) + '</i></span>';
     };
-    h += '<div class="wr ' + state + '"><span>' + WEEK_NAME[s] + '<small>' + from + '–' + to + (state === 'now' ? ' · сейчас' : '') + '</small></span>' + cell('vol') + cell('pay') + '</div>';
+    h += '<div class="wr ' + state + '"><span>' + WEEK_NAME[s] + '<small>' + from + '–' + to + ' · ' + W[s].length + ' раб. дн.' + (state === 'now' ? ' · сейчас' : '') + '</small></span>' + cell('vol') + cell('pay') + '</div>';
   }
   if (d.month === TODAY.slice(0, 7)) h += '<div class="hint" style="margin-top:8px">Цель на сегодня: объём ' + pf(targetNow(d, 'vol')) + ' · оплаты ' + pf(targetNow(d, 'pay')) + '</div>';
   return h + '</div></div>';
@@ -503,7 +563,7 @@ function renderReport() {
   setSave(null);
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); return; }
 
-  h += groupCard(st.total, st, d) + weeksCard(d, st) + poCard(st) + callsCard(d);
+  h += groupCard(st.total, st, d) + weeksCard(d, st) + newcCard(st) + poCard(st) + callsCard(d);
   h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана · пунктир — целевой график</div>' + chart(d, st) + '</div>';
 
   const rows = st.rows.slice().sort((a, b) => (ik(b.fact, b.plan, d) ?? -1) - (ik(a.fact, a.plan, d) ?? -1));
@@ -544,6 +604,13 @@ function callsCard(d) {
   h += '<div class="row3"><div><span>Всего</span><b>' + fmt(total) + '</b></div><div><span>В среднем</span><b>' + fmt(total / list.length) + '</b><span>в день</span></div><div><span>' + shortDate(last.date) + '</span><b>' + fmt(last.calls) + '</b><span>последний</span></div></div>';
   return h + '</div>';
 }
+function newcCard(st) {
+  const total = st.rows.reduce((a, r) => a + r.newc, 0);
+  const rows = st.rows.filter(r => r.newc).sort((a, b) => b.newc - a.newc);
+  let h = '<div class="card"><div class="mpp"><b>🆕 Новые клиенты</b><span class="badge ' + (total ? 'ylw' : '') + '">' + total + ' продаж</span></div>';
+  if (!rows.length) return h + '<div class="hint">Продаж новым клиентам в этом месяце пока нет. Отмечайте их кнопкой «+» справа от карточки МПП во вкладке «Факт».</div></div>';
+  return h + '<div class="pol">' + rows.map(r => '<div><span>' + esc(r.name) + '</span><b class="y">' + r.newc + '</b></div>').join('') + '</div></div>';
+}
 function poCard(st) {
   const total = st.rows.reduce((a, r) => a + r.po, 0);
   const rows = st.rows.filter(r => r.po).sort((a, b) => b.po - a.po);
@@ -566,7 +633,7 @@ function mppCard(r, st, d) {
     '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
   const k = ik(r.fact, r.plan, d), kf = fc(k, st);
   const cell = (l, f, p, isM) => { const x = ratio(f, p); return '<div><span>' + l + '</span><b style="color:' + col(fc(x, st)) + '">' + pf(x) + '</b><span>' + (isM ? money(f) : fmt(f)) + ' / ' + (isM ? money(p) : fmt(p)) + '</span></div>'; };
-  return '<div class="card"><div class="mpp"><b>' + esc(r.name) + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b><span class="chip ' + cls(st.isCurrent ? kf : k) + '">ИК ' + pf(k) + (st.isCurrent && kf != null ? ' → ' + pf(kf) : '') + '</span></div>' +
+  return '<div class="card"><div class="mpp"><b>' + esc(r.name) + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b><span class="chip ' + cls(st.isCurrent ? kf : k) + '">ИК ' + pf(k) + (st.isCurrent && kf != null ? ' → ' + pf(kf) : '') + '</span></div>' +
     '<div class="row3">' + cell('Встречи', r.fact.meet, r.plan.meet) + cell('Объём', r.fact.vol, r.plan.vol, 1) + cell('Оплаты', r.fact.pay, r.plan.pay, 1) + '</div>' + specLine(r) + '</div>';
 }
 
@@ -603,7 +670,7 @@ function chart(d, st) {
   [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i).forEach(i => {
     s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle') + '">' + shortDate(pts[i].x) + '</text>';
   });
-  s += '</svg><div class="legend"><span><i style="background:var(--c-vol)"></i>Объём</span><span><i style="background:var(--c-pay)"></i>Оплаты</span><span><i style="background:var(--c-meet)"></i>Встречи</span><span><i style="background:repeating-linear-gradient(90deg,var(--c-pay) 0 4px,transparent 4px 7px)"></i>Цель по графику</span></div>';
+  s += '</svg><div class="legend"><span><i style="background:var(--c-vol)"></i>Объём</span><span><i style="background:var(--c-pay)"></i>Оплаты</span><span><i style="background:var(--c-meet)"></i>Встречи</span><span><i style="background:repeating-linear-gradient(90deg,var(--c-vol) 0 4px,transparent 4px 7px)"></i>Цель объёма</span><span><i style="background:repeating-linear-gradient(90deg,var(--c-pay) 0 4px,transparent 4px 7px)"></i>Цель оплат</span></div>';
   return s;
 }
 
