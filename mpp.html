@@ -120,6 +120,19 @@ svg text{fill:var(--hint);font-size:10px}
 .misses{display:flex;flex-direction:column;gap:2px;background:#2a1513;border:1px solid #7a2e28;border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
 .misses b{color:var(--red)}
 .misses span{color:var(--text);font-size:13px}
+.fields.calls{grid-template-columns:1fr;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.fields.calls div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fields.calls label{font-size:14px;color:var(--text);margin:0}
+.fields.calls input{width:110px;text-align:right}
+.wk{display:grid;gap:6px}
+.wh,.wr{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;align-items:center}
+.wh span{font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:.05em}
+.wr{background:var(--card2);border-radius:10px;padding:7px 10px;font-size:14px}
+.wr small{display:block;font-size:11px;color:var(--hint)}
+.wr i{font-style:normal;color:var(--hint);font-size:12px}
+.wr b.t{color:var(--hint)}
+.wr.now{box-shadow:inset 0 0 0 1px var(--green)}
+.wr.future{opacity:.65}
 .sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
@@ -238,7 +251,8 @@ function stats(d) {
     const f = zero(); let spec = 0; d.facts.forEach(x => { if (x.id === id) { add(f, x); spec += num(x.spec); } });
     const p = d.plans[id];
     return { id, name: names[id] || '#' + id, plan: p ? { meet: num(p.meet), vol: num(p.vol), pay: num(p.pay) } : zero(), fact: f, hasPlan: !!p,
-      task: p ? p.task || '' : '', taskPlan: p ? num(p.taskPlan) : 0, spec, po: (d.po || []).filter(x => x.id === id).length };
+      task: p ? p.task || '' : '', taskPlan: p ? num(p.taskPlan) : 0, spec, po: (d.po || []).filter(x => x.id === id).length,
+      calls: d.facts.reduce((a, x) => a + (x.id === id ? num(x.calls) : 0), 0), callDays: d.facts.filter(x => x.id === id && num(x.calls) > 0).length };
   });
   const tp = zero(), tf = zero(); rows.forEach(r => { add(tp, r.plan); add(tf, r.fact); });
   const days = d.workdays.length;
@@ -319,7 +333,8 @@ function renderFact() {
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
       '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div>' +
-      specBlock(d, m, p, f, e, date) + '</div>';
+      specBlock(d, m, p, f, e, date) +
+      '<div class="fields calls" data-kind="fact" data-id="' + m.id + '"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(e && 'calls' in e ? e.calls : f && f.calls ? fmtIn(f.calls) : '') + '"></div></div></div>';
   });
   if (list.length) {
     const gIk = Object.keys(facts).length && totP.vol + totP.pay > 0 ? ik(tot, totP, d) : null;
@@ -381,7 +396,7 @@ function bindFields(kind, key) {
       setSave(kind === 'fact' ? 'Сохранить' : 'Сохранить планы', kind === 'fact' ? saveFacts : savePlans);
     };
     inp.onblur = () => { if (inp.dataset.k === 'task') return; const n = parseNum(inp.value); if (n != null && !isNaN(n)) inp.value = fmtIn(n); };
-    inp.onfocus = () => { if (inp.dataset.k === 'task') return; const v = inp.value.replace(/[ \s]/g, ''); if (v !== inp.value) inp.value = v; setTimeout(() => { try { inp.select(); } catch (e) {} }, 0); };
+    inp.onfocus = () => { if (inp.dataset.k === 'task') return; const v = inp.value.replace(/[ \s]/g, ''); if (v !== inp.value) inp.value = v; const v0 = inp.value; try { inp.select(); } catch (e) {} setTimeout(() => { try { if (inp.value === v0 && document.activeElement === inp) inp.select(); } catch (e) {} }, 0); };
   });
 }
 function collect(kind, key) {
@@ -431,17 +446,60 @@ async function saveFacts() {
   finally { busy(-1); safeRender(); }
 }
 
+// --- Целевой график месяца (нарастающим итогом к концу недели) ---
+const TARGET = { vol: [.40, .65, .85, 1], pay: [.20, .50, .75, 1] };
+const WEEK_END = [7, 14, 21, 31];
+const WEEK_NAME = ['1 неделя', '2 неделя', '3 неделя', 'Последняя неделя'];
+function seg(d) { const day = ymd(d)[2]; let s = 0; while (s < 3 && day > WEEK_END[s]) s++; return s; }
+function segDays(workdays, s) { const from = s ? WEEK_END[s - 1] : 0, to = WEEK_END[s]; return workdays.filter(x => { const dd = ymd(x)[2]; return dd > from && dd <= to; }); }
+function targetAt(d, workdays, k) {
+  const s = seg(d), sd = segDays(workdays, s);
+  const a = s ? TARGET[k][s - 1] : 0, b = TARGET[k][s];
+  return sd.length ? a + (b - a) * sd.filter(x => x <= d).length / sd.length : b;
+}
+function targetNow(d, k) {
+  const cm = TODAY.slice(0, 7);
+  if (d.month < cm) return 1;
+  if (d.month > cm) return 0;
+  return targetAt(TODAY, d.workdays, k);
+}
+const colT = (x, t) => x == null ? 'var(--c-pace)' : x >= t ? 'var(--green)' : x >= t * .9 ? 'var(--yellow)' : 'var(--red)';
+
+function weeksCard(d, st) {
+  if (!st.total.hasPlan) return '';
+  const tp = st.total.plan;
+  const lastDay = new Date(Date.UTC(+d.month.slice(0, 4), +d.month.slice(5, 7), 0)).getUTCDate();
+  let h = '<div class="card"><div class="mpp"><b>🎯 Целевой график</b><span class="badge">нарастающим</span></div><div class="wk">' +
+    '<div class="wh"><span></span><span>Объём</span><span>Оплаты</span></div>';
+  for (let s = 0; s < 4; s++) {
+    const from = s ? WEEK_END[s - 1] + 1 : 1, to = s < 3 ? WEEK_END[s] : lastDay;
+    const endD = d.month + '-' + pad(to), startD = d.month + '-' + pad(from);
+    const state = TODAY > endD ? 'done' : TODAY >= startD ? 'now' : 'future';
+    const cut = state === 'now' ? TODAY : endD;
+    const c = zero(); d.facts.forEach(f => { if (f.date <= cut) add(c, f); });
+    const cell = k => {
+      const t = TARGET[k][s], x = ratio(c[k], tp[k]);
+      if (state === 'future') return '<span><b class="t">' + pf(t) + '</b></span>';
+      const tt = state === 'now' ? targetAt(TODAY, d.workdays, k) : t;
+      return '<span><b style="color:' + colT(x, tt) + '">' + pf(x) + '</b><i> / ' + pf(t) + '</i></span>';
+    };
+    h += '<div class="wr ' + state + '"><span>' + WEEK_NAME[s] + '<small>' + from + '–' + to + (state === 'now' ? ' · сейчас' : '') + '</small></span>' + cell('vol') + cell('pay') + '</div>';
+  }
+  if (d.month === TODAY.slice(0, 7)) h += '<div class="hint" style="margin-top:8px">Цель на сегодня: объём ' + pf(targetNow(d, 'vol')) + ' · оплаты ' + pf(targetNow(d, 'pay')) + '</div>';
+  return h + '</div></div>';
+}
+
 // --- Итоги ---
 function renderReport() {
   const month = S.repMonth;
   const d = needData(month); if (!d) return;
   const st = stats(d);
-  let h = '<h1>Итоги</h1>' + navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days + ' · темп ' + pf(st.pace), false, month >= TODAY.slice(0, 7));
+  let h = '<h1>Итоги</h1>' + navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); return; }
 
-  h += groupCard(st.total, st, d) + poCard(st);
-  h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана</div>' + chart(d, st) + '</div>';
+  h += groupCard(st.total, st, d) + weeksCard(d, st) + poCard(st) + callsCard(st);
+  h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана · пунктир — целевой график</div>' + chart(d, st) + '</div>';
 
   const rows = st.rows.slice().sort((a, b) => (ik(b.fact, b.plan, d) ?? -1) - (ik(a.fact, a.plan, d) ?? -1));
   rows.forEach(r => h += mppCard(r, st, d));
@@ -460,15 +518,25 @@ function groupCard(r, st, d) {
   let h = '<div class="card"><div class="big"><div><div class="l">ИК группы</div><div class="v">' + pf(k) + '</div></div>' +
     (st.isCurrent ? '<span class="chip ' + cls(kf) + '">прогноз ' + pf(kf) + '</span>' : '<span class="chip ' + cls(k) + '">итог</span>') + '</div>';
   h += metric('🤝 Встречи', r.fact.meet, r.plan.meet, st, false);
-  h += metric('📦 Объём', r.fact.vol, r.plan.vol, st, true);
-  h += metric('💰 Оплаты', r.fact.pay, r.plan.pay, st, true);
+  h += metric('📦 Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol'));
+  h += metric('💰 Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay'));
   return h + '</div>';
 }
-function metric(label, f, p, st, isMoney) {
+function metric(label, f, p, st, isMoney, target) {
   const x = ratio(f, p), s = isMoney ? money : fmt;
   const w = Math.min(100, (x || 0) * 100);
-  return '<div class="metric"><div class="top"><div>' + label + ' <span>' + s(f) + ' из ' + s(p) + '</span></div><b style="color:' + col(fc(x, st)) + '">' + pf(x) + '</b></div>' +
-    '<div class="bar"><i style="width:' + w + '%;background:' + col(fc(x, st)) + '"></i>' + (st.isCurrent ? '<em style="left:' + (st.pace * 100) + '%"></em>' : '') + '</div></div>';
+  const c = target != null ? colT(x, target) : col(fc(x, st));
+  const mark = target != null ? target : st.pace;
+  return '<div class="metric"><div class="top"><div>' + label + ' <span>' + s(f) + ' из ' + s(p) + (target != null && st.isCurrent ? ' · цель ' + pf(target) : '') + '</span></div><b style="color:' + c + '">' + pf(x) + '</b></div>' +
+    '<div class="bar"><i style="width:' + w + '%;background:' + c + '"></i>' + (st.isCurrent ? '<em style="left:' + Math.min(100, mark * 100) + '%"></em>' : '') + '</div></div>';
+}
+function callsCard(st) {
+  const total = st.rows.reduce((a, r) => a + r.calls, 0);
+  const rows = st.rows.filter(r => r.calls).sort((a, b) => b.calls - a.calls);
+  let h = '<div class="card"><div class="mpp"><b>📞 Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' звонков</span></div>';
+  if (!rows.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть внизу карточки каждого МПП во вкладке «Факт».</div></div>';
+  h += '<div class="pol">' + rows.map(r => '<div><span>' + esc(r.name) + '</span><b>' + fmt(r.calls) + ' <small class="hint">· ср. ' + fmt(r.calls / r.callDays) + '/день</small></b></div>').join('') + '</div>';
+  return h + '</div>';
 }
 function poCard(st) {
   const total = st.rows.reduce((a, r) => a + r.po, 0);
@@ -505,7 +573,7 @@ function chart(d, st) {
     d.facts.forEach(f => { if (f.date === x) add(cum, f); });
     if (d.workdays.includes(x)) wdc++;
     const future = x > TODAY;
-    return { x, pace: st.days ? wdc / st.days : 0, meet: future ? null : ratio(cum.meet, tp.meet), vol: future ? null : ratio(cum.vol, tp.vol), pay: future ? null : ratio(cum.pay, tp.pay) };
+    return { x, tvol: targetAt(x, d.workdays, 'vol'), tpay: targetAt(x, d.workdays, 'pay'), meet: future ? null : ratio(cum.meet, tp.meet), vol: future ? null : ratio(cum.vol, tp.vol), pay: future ? null : ratio(cum.pay, tp.pay) };
   });
   const W = 340, H = 190, L = 30, R = 8, T = 8, B = 22;
   let maxY = 1;
@@ -523,13 +591,13 @@ function chart(d, st) {
     pts.forEach((p, i) => { if (p[k] == null) { on = false; return; } path += (on ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[k]).toFixed(1); on = true; });
     return path ? '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="' + (dash ? 1.5 : 2.2) + '" stroke-linejoin="round" stroke-linecap="round"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>' : '';
   };
-  s += line('pace', 'var(--c-pace)', true) + line('meet', 'var(--c-meet)') + line('vol', 'var(--c-vol)') + line('pay', 'var(--c-pay)');
+  s += line('tvol', 'var(--c-vol)', true) + line('tpay', 'var(--c-pay)', true) + line('meet', 'var(--c-meet)') + line('vol', 'var(--c-vol)') + line('pay', 'var(--c-pay)');
   const last = pts.reduce((a, p, i) => p.vol != null || p.pay != null ? i : a, -1);
   if (last >= 0) ['meet', 'vol', 'pay'].forEach(k => { const c = { meet: 'var(--c-meet)', vol: 'var(--c-vol)', pay: 'var(--c-pay)' }[k]; if (pts[last][k] != null) s += '<circle cx="' + X(last) + '" cy="' + Y(pts[last][k]) + '" r="3" fill="' + c + '"/>'; });
   [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i).forEach(i => {
     s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle') + '">' + shortDate(pts[i].x) + '</text>';
   });
-  s += '</svg><div class="legend"><span><i style="background:var(--c-vol)"></i>Объём</span><span><i style="background:var(--c-pay)"></i>Оплаты</span><span><i style="background:var(--c-meet)"></i>Встречи</span><span><i style="background:var(--c-pace)"></i>Темп плана</span></div>';
+  s += '</svg><div class="legend"><span><i style="background:var(--c-vol)"></i>Объём</span><span><i style="background:var(--c-pay)"></i>Оплаты</span><span><i style="background:var(--c-meet)"></i>Встречи</span><span><i style="background:repeating-linear-gradient(90deg,var(--c-pay) 0 4px,transparent 4px 7px)"></i>Цель по графику</span></div>';
   return s;
 }
 
