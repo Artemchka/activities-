@@ -195,7 +195,7 @@ let TODAY = todayStr();
 const S = { tab: 'fact', factDate: TODAY, repMonth: TODAY.slice(0, 7), planMonth: TODAY.slice(0, 7), teamMonth: TODAY.slice(0, 7) };
 const D = {};          // данные по месяцам
 const loading = {};
-const drafts = { fact: {}, plan: {}, dplan: {} };  // ключ: дата/месяц -> {id: {meet,vol,pay}}
+const drafts = { fact: {}, plan: {}, dplan: {}, gcalls: {} };  // ключ: дата/месяц -> {id: {meet,vol,pay}}
 
 function cacheGet(m) { try { return JSON.parse(localStorage.getItem('mpp_m_' + m) || 'null'); } catch (e) { return null; } }
 function cachePut(m, d) { try { localStorage.setItem('mpp_m_' + m, JSON.stringify(d)); } catch (e) {} }
@@ -251,8 +251,7 @@ function stats(d) {
     const f = zero(); let spec = 0; d.facts.forEach(x => { if (x.id === id) { add(f, x); spec += num(x.spec); } });
     const p = d.plans[id];
     return { id, name: names[id] || '#' + id, plan: p ? { meet: num(p.meet), vol: num(p.vol), pay: num(p.pay) } : zero(), fact: f, hasPlan: !!p,
-      task: p ? p.task || '' : '', taskPlan: p ? num(p.taskPlan) : 0, spec, po: (d.po || []).filter(x => x.id === id).length,
-      calls: d.facts.reduce((a, x) => a + (x.id === id ? num(x.calls) : 0), 0), callDays: d.facts.filter(x => x.id === id && num(x.calls) > 0).length };
+      task: p ? p.task || '' : '', taskPlan: p ? num(p.taskPlan) : 0, spec, po: (d.po || []).filter(x => x.id === id).length };
   });
   const tp = zero(), tf = zero(); rows.forEach(r => { add(tp, r.plan); add(tf, r.fact); });
   const days = d.workdays.length;
@@ -333,15 +332,16 @@ function renderFact() {
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
       '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div>' +
-      specBlock(d, m, p, f, e, date) +
-      '<div class="fields calls" data-kind="fact" data-id="' + m.id + '"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(e && 'calls' in e ? e.calls : f && f.calls ? fmtIn(f.calls) : '') + '"></div></div></div>';
+      specBlock(d, m, p, f, e, date) + '</div>';
   });
+  const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
   if (list.length) {
     const gIk = Object.keys(facts).length && totP.vol + totP.pay > 0 ? ik(tot, totP, d) : null;
     h += '<div class="card"><div class="mpp"><b>Группа за день</b>' + (gIk != null ? '<span class="badge day" style="background:' + col(gIk) + '">' + pf(gIk) + '</span>' : '') + '</div>' +
       '<div class="row3"><div><span>Встречи</span><b>' + fmt(tot.meet) + '</b><span>план ' + fmtMeet(totP.meet) + '</span></div>' +
       '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
-      '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div></div>';
+      '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div>' +
+      '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div></div>';
   }
   if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
   if (hits.length) h = h.replace('<!--hits-->', '<div class="hits"><b>🎯 В цели дня: ' + hits.length + ' из ' + list.length + '</b><span>' + hits.map(esc).join(', ') + '</span></div>');
@@ -350,7 +350,7 @@ function renderFact() {
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
   document.querySelectorAll('.po').forEach(b => b.onclick = () => togglePo(d, date, Number(b.dataset.id)));
-  setSave(Object.keys(dr).length || Object.keys(dpr).length ? 'Сохранить' : null, saveFacts);
+  setSave(Object.keys(dr).length || Object.keys(dpr).length || gcd ? 'Сохранить' : null, saveFacts);
 }
 function specBlock(d, m, p, f, e, date) {
   if (!p || !(p.task || p.taskPlan)) return '';
@@ -425,24 +425,29 @@ async function togglePo(d, date, id) {
   catch (e) { apply(!on); toast('Не сохранилось: ' + e.message); }
   finally { busy(-1); safeRender(); }
 }
+function callsOf(d, date) { const x = (d.calls || []).find(c => c.date === date); return x && x.calls ? fmtIn(x.calls) : ''; }
 async function saveFacts() {
   const date = S.factDate, month = date.slice(0, 7);
   const items = collect('fact', date); if (!items) return;
   const planItems = collect('dplan', date); if (!planItems) return;
-  if (!items.length && !planItems.length) return;
+  const gcd = (drafts.gcalls[date] || {})['0'];
+  let groupCalls = null;
+  if (gcd) { groupCalls = parseNum(gcd.calls); if (isNaN(groupCalls)) { toast('Проверьте число звонков'); return; } groupCalls = groupCalls || 0; }
+  if (!items.length && !planItems.length && groupCalls == null) return;
   const d = D[month];
   if (d) {
     const ids = items.map(i => i.id), pids = planItems.map(i => i.id);
     d.facts = d.facts.filter(f => !(f.date === date && ids.includes(f.id))).concat(items.map(i => Object.assign({ date }, i)));
     d.dayPlans = (d.dayPlans || []).filter(f => !(f.date === date && pids.includes(f.id))).concat(planItems.map(i => Object.assign({ date }, i)));
+    if (groupCalls != null) d.calls = (d.calls || []).filter(c => c.date !== date).concat([{ date, calls: groupCalls }]);
     cachePut(month, d);
   }
-  const b1 = drafts.fact[date], b2 = drafts.dplan[date];
-  delete drafts.fact[date]; delete drafts.dplan[date];
+  const b1 = drafts.fact[date], b2 = drafts.dplan[date], b3 = drafts.gcalls[date];
+  delete drafts.fact[date]; delete drafts.dplan[date]; delete drafts.gcalls[date];
   haptic('success'); toast('Сохранено ✅'); render();
   busy(1);
-  try { const j = await api('facts', { date, items, planItems }); j._fresh = true; accept(j); if (items.length) api('rebuild', { month }).catch(() => {}); }
-  catch (e) { if (b1) drafts.fact[date] = b1; if (b2) drafts.dplan[date] = b2; haptic('error'); toast('Не сохранилось: ' + e.message); D[month] && (D[month]._fresh = false); }
+  try { const j = await api('facts', { date, items, planItems, groupCalls }); j._fresh = true; accept(j); if (items.length) api('rebuild', { month }).catch(() => {}); }
+  catch (e) { if (b1) drafts.fact[date] = b1; if (b2) drafts.dplan[date] = b2; if (b3) drafts.gcalls[date] = b3; haptic('error'); toast('Не сохранилось: ' + e.message); D[month] && (D[month]._fresh = false); }
   finally { busy(-1); safeRender(); }
 }
 
@@ -498,7 +503,7 @@ function renderReport() {
   setSave(null);
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); return; }
 
-  h += groupCard(st.total, st, d) + weeksCard(d, st) + poCard(st) + callsCard(st);
+  h += groupCard(st.total, st, d) + weeksCard(d, st) + poCard(st) + callsCard(d);
   h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана · пунктир — целевой график</div>' + chart(d, st) + '</div>';
 
   const rows = st.rows.slice().sort((a, b) => (ik(b.fact, b.plan, d) ?? -1) - (ik(a.fact, a.plan, d) ?? -1));
@@ -530,12 +535,13 @@ function metric(label, f, p, st, isMoney, target) {
   return '<div class="metric"><div class="top"><div>' + label + ' <span>' + s(f) + ' из ' + s(p) + (target != null && st.isCurrent ? ' · цель ' + pf(target) : '') + '</span></div><b style="color:' + c + '">' + pf(x) + '</b></div>' +
     '<div class="bar"><i style="width:' + w + '%;background:' + c + '"></i>' + (st.isCurrent ? '<em style="left:' + Math.min(100, mark * 100) + '%"></em>' : '') + '</div></div>';
 }
-function callsCard(st) {
-  const total = st.rows.reduce((a, r) => a + r.calls, 0);
-  const rows = st.rows.filter(r => r.calls).sort((a, b) => b.calls - a.calls);
+function callsCard(d) {
+  const list = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1);
+  const total = list.reduce((a, c) => a + c.calls, 0);
   let h = '<div class="card"><div class="mpp"><b>📞 Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' звонков</span></div>';
-  if (!rows.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть внизу карточки каждого МПП во вкладке «Факт».</div></div>';
-  h += '<div class="pol">' + rows.map(r => '<div><span>' + esc(r.name) + '</span><b>' + fmt(r.calls) + ' <small class="hint">· ср. ' + fmt(r.calls / r.callDays) + '/день</small></b></div>').join('') + '</div>';
+  if (!list.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть внизу вкладки «Факт», в карточке «Группа за день».</div></div>';
+  const last = list[list.length - 1];
+  h += '<div class="row3"><div><span>Всего</span><b>' + fmt(total) + '</b></div><div><span>В среднем</span><b>' + fmt(total / list.length) + '</b><span>в день</span></div><div><span>' + shortDate(last.date) + '</span><b>' + fmt(last.calls) + '</b><span>последний</span></div></div>';
   return h + '</div>';
 }
 function poCard(st) {
