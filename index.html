@@ -314,6 +314,9 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  .bar a.nv1.on .dot{background:var(--blue)}.bar a.nv2.on .dot{background:var(--yel)}.bar a.nv3.on .dot{background:var(--grn)}.bar a.nv4.on .dot{background:var(--org)}
  .logo .hico{display:block;font-size:0}
 }
+.mstx{font-size:14px;font-weight:600;min-height:20px;margin:10px 0 0}
+.tb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:8px 0;font-size:15px}.tb span:last-child{font-weight:600;white-space:nowrap}
+.tb i{grid-column:1/-1;display:block;height:8px;border-radius:99px;background:#fff;opacity:.9}
 </style>
 </head>
 <body>
@@ -444,8 +447,18 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 </div></section>
 <section class="band b3" id="money" hidden=""><div class="wrap">
  <a class="back" href="#top">← Главная</a>
- <div class="head"><div><h2>Деньги</h2><p>Накопления по целям и доходы по месяцам. Семейные расходы ведутся отдельно.</p></div></div>
+ <div class="head"><div><h2>Деньги</h2><p>Сколько денег на счетах, накопления по целям, доходы и переводы людям.</p></div></div>
  <div class="grid">
+  <div class="card span2" style="grid-column:1/-1">
+   <div class="head" style="margin:0"><div><span class="lab">Денег всего</span><span class="big" id="a-tot">0 ₸</span><span class="lab" id="a-chg"></span></div><button class="btn" type="button" id="a-add">+ Счёт</button></div>
+   <form class="mform" id="a-form" hidden>
+    <input id="a-name" maxlength="40" placeholder="Название: Kaspi Gold, депозит, наличные" aria-label="Название счёта">
+    <input id="a-bal" inputmode="numeric" placeholder="Остаток, ₸" aria-label="Остаток">
+    <div class="row2"><button class="btn" type="submit">Сохранить счёт</button><button class="btn sec" type="button" id="a-cancel">Отмена</button></div>
+   </form>
+   <div id="a-list"></div>
+   <p class="ast mstx" role="status"></p>
+  </div>
   <div class="card span2" style="grid-column:1/-1">
    <div class="head" style="margin:0"><div><span class="lab">Накоплено всего</span><span class="big" id="m-tot">0 ₸</span><span class="lab" id="m-tots"></span></div><button class="btn" type="button" id="m-gadd">+ Новая цель</button></div>
    <form class="mform" id="m-gform" hidden="">
@@ -472,6 +485,22 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
    <div class="mbars" id="m-bars"></div>
    <ul class="plain" id="m-ilist"></ul>
    <p class="mst" role="status"></p>
+  </div>
+  <div class="card span2" style="grid-column:1/-1">
+   <div class="head" style="margin:0"><div><span class="lab" id="t-lab">Перечислено за месяц</span><span class="big" id="t-mon">0 ₸</span></div><button class="btn" type="button" id="t-add">+ Перевод</button></div>
+   <form class="mform" id="t-form" hidden>
+    <div class="full chipsM" id="t-chips"></div>
+    <input id="t-to" maxlength="40" placeholder="Кому: мама, Вика, брат…" aria-label="Кому">
+    <input id="t-a" inputmode="numeric" placeholder="Сумма, ₸" aria-label="Сумма перевода">
+    <input type="date" id="t-d" aria-label="Дата">
+    <input id="t-n" maxlength="80" placeholder="Комментарий (необязательно)" aria-label="Комментарий">
+    <div class="row2"><button class="btn" type="submit">Сохранить перевод</button><button class="btn sec" type="button" id="t-cancel">Отмена</button></div>
+   </form>
+   <span class="lab" style="display:block;margin-top:12px">Кому в этом месяце</span>
+   <div id="t-by"></div>
+   <span class="lab" style="display:block;margin-top:12px">Последние переводы</span>
+   <ul class="plain" id="t-list"></ul>
+   <p class="tst mstx" role="status"></p>
   </div>
  </div>
 </div></section>
@@ -527,7 +556,7 @@ function renderRenew(){const out=document.querySelectorAll('.rn-s'),l=$('#rn-l')
  l.textContent=`последний оплаченный урок по расписанию (вт и чт) — примерно через ${wk} ${plural(wk,'неделю','недели','недель')}`}
 function setBusy(b){busy=b;document.querySelectorAll('#money button[type=submit],#run button[type=submit]').forEach(x=>x.disabled=b);['#lundo','#lpay','#lskip'].forEach(x=>$(x).disabled=b||(x==='#lundo'&&!D.log.length));document.querySelectorAll('.lplus').forEach(x=>x.disabled=b)}
 let MSGC='lst';function setLst(t){document.querySelectorAll('.'+MSGC).forEach(e=>e.textContent=t)}
-async function saveL(msg,c='lst'){MSGC=c;D.saved=Date.now();renderL();renderM();renderRun();try{localStorage.setItem(LK,JSON.stringify(D))}catch(e){}
+async function saveL(msg,c='lst'){MSGC=c;D.saved=Date.now();renderL();renderM();renderRun();renderFin();try{localStorage.setItem(LK,JSON.stringify(D))}catch(e){}
  if(!ART){setLst(msg+' Сохранено только в этом браузере.');return}
  setBusy(true);setLst('Сохраняю…');
  const html=window.__TPL.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+JSON.stringify(D).replace(/</g,'\\u003c')+b);
@@ -650,7 +679,54 @@ $('#r-form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;con
 $('#r-list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||busy)return;if(!b.classList.contains('go')){b.classList.add('go');b.textContent='Удалить';return}
  D.runs=D.runs.filter(r=>r.id!==b.dataset.del);saveL('Пробежка удалена.','rst')});
 
-renderL();renderM();renderRun();
+/* ---------- счета и перечисления ---------- */
+D.acc=D.acc||[];D.accH=D.accH||[];D.tr=D.tr||[];
+const todayISO=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+const dShort=iso=>{const [y,m,d]=iso.split('-').map(Number);return d+' '+MN[m-1]};
+let accOpen=null,trTo='';
+function snapAcc(){const tot=D.acc.reduce((a,x)=>a+x.bal,0),d=todayISO();D.accH=D.accH.filter(h=>h.d!==d);D.accH.push({d,v:tot});D.accH=D.accH.slice(-60)}
+function renderFin(){
+ const tot=D.acc.reduce((a,x)=>a+x.bal,0);$('#a-tot').textContent=tg(tot);
+ const H=[...D.accH].sort((a,b)=>a.d.localeCompare(b.d));const prev=H.filter(h=>h.d<todayISO()).pop();
+ $('#a-chg').textContent=D.acc.length?(prev?`${tot-prev.v>=0?'+':'−'}${tg(Math.abs(tot-prev.v))} с ${dShort(prev.d)}`:`по ${D.acc.length} ${plural(D.acc.length,'счёту','счетам','счетам')}`):'';
+ $('#a-list').innerHTML=D.acc.length?D.acc.map(x=>`<div class="goal" data-id="${escM(x.id)}"><div class="gh"><b>${escM(x.name)}</b><span>${tg(x.bal)}</span></div><small>${tot?Math.round(x.bal/tot*100):0}% от всех денег · обновлено ${dShort(x.u||todayISO())}</small>
+  <div class="gact"><button type="button" class="pri" data-a="edit">Обновить остаток</button><button type="button" data-a="del">Удалить</button></div>
+  <form class="gin" data-f="${escM(x.id)}" ${accOpen===x.id?'':'hidden'}><input inputmode="numeric" placeholder="Новый остаток, ₸" aria-label="Новый остаток" value="${accOpen===x.id?x.bal.toLocaleString('ru-RU'):''}"><button type="submit">Сохранить</button></form></div>`).join(''):'<p class="empty3">Счетов пока нет. Нажми «+ Счёт» — например, Kaspi Gold, депозит, наличные.</p>';
+ // перечисления
+ const mk=todayISO().slice(0,7);const mon=D.tr.filter(x=>x.d.startsWith(mk));const sum=a=>a.reduce((s,x)=>s+x.a,0);
+ $('#t-mon').textContent=tg(sum(mon));$('#t-lab').textContent='Перечислено за '+MNF[new Date().getMonth()];
+ const by={};for(const x of mon)by[x.to]=(by[x.to]||0)+x.a;const ks=Object.keys(by).sort((a,b)=>by[b]-by[a]);const mx=Math.max(1,...ks.map(k=>by[k]));
+ $('#t-by').innerHTML=ks.length?ks.map(k=>`<div class="tb"><span>${escM(k)}</span><span>${tg(by[k])}</span><i style="width:${(by[k]/mx*100).toFixed(1)}%"></i></div>`).join(''):'<p class="empty3">В этом месяце переводов пока нет.</p>';
+ const people=[...new Set([...D.tr].sort((a,b)=>b.t-a.t).map(x=>x.to))].slice(0,6);
+ $('#t-chips').innerHTML=people.map(p=>`<button type="button" class="${p===trTo?'on':''}" data-p="${escM(p)}">${escM(p)}</button>`).join('');
+ const list=[...D.tr].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).slice(0,10);
+ $('#t-list').innerHTML=list.map(x=>`<li><span>${dShort(x.d)} · <b>${escM(x.to)}</b>${x.n?' · '+escM(x.n):''}</span><span>${tg(x.a)} <button type="button" class="del3" data-del="${escM(x.id)}" aria-label="Удалить">×</button></span></li>`).join('');
+ // плитка
+ const inc={};for(const x of D.inc)inc[x.m]=(inc[x.m]||0)+x.a;
+ $('#t3k').innerHTML=`<div><b>${D.acc.length?tgk(tot)+' ₸':'—'}</b><span>денег всего</span></div><div><b>${inc[mk]?tgk(inc[mk])+' ₸':'—'}</b><span>доход за ${MN[new Date().getMonth()]}</span></div><div><b>${mon.length?tgk(sum(mon))+' ₸':'—'}</b><span>перечислено</span></div>`;
+}
+const numIn=i=>i.addEventListener('input',()=>{const d=i.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,12);i.value=d?Number(d).toLocaleString('ru-RU'):''});
+['#a-bal','#t-a'].forEach(s=>numIn($(s)));
+$('#a-add').onclick=()=>{const f=$('#a-form');f.hidden=!f.hidden;if(!f.hidden)$('#a-name').focus()};
+$('#a-cancel').onclick=()=>{$('#a-form').hidden=true};
+$('#a-form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const name=$('#a-name').value.trim(),bal=dig($('#a-bal').value);
+ if(!name){MSGC='ast';setLst('Напиши название счёта');return}
+ D.acc.push({id:mid(),name:name.slice(0,40),bal,u:todayISO()});snapAcc();saveL(`Счёт «${name}» добавлен.`,'ast')});
+$('#a-list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||busy)return;const id=b.closest('.goal').dataset.id;const x=D.acc.find(a=>a.id===id);if(!x)return;
+ if(b.dataset.a==='del'){if(!b.classList.contains('go')){b.classList.add('go');b.textContent='Точно удалить?';return}D.acc=D.acc.filter(a=>a.id!==id);snapAcc();saveL(`Счёт «${x.name}» удалён.`,'ast');return}
+ accOpen=accOpen===id?null:id;renderFin();const f=document.querySelector(`#a-list .gin[data-f="${CSS.escape(id)}"] input`);if(f){numIn(f);f.focus();f.select()}});
+$('#a-list').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const f=e.target.closest('.gin');const x=D.acc.find(a=>a.id===f.dataset.f);if(!x)return;const v=dig(f.querySelector('input').value);
+ const old=x.bal;x.bal=v;x.u=todayISO();accOpen=null;snapAcc();saveL(`«${x.name}»: ${tg(v)} (${v-old>=0?'+':'−'}${tg(Math.abs(v-old))}).`,'ast')});
+$('#t-add').onclick=()=>{const f=$('#t-form');f.hidden=!f.hidden;if(!f.hidden){if(!$('#t-d').value)$('#t-d').value=todayISO();(trTo?$('#t-a'):$('#t-to')).focus()}};
+$('#t-cancel').onclick=()=>{$('#t-form').hidden=true};
+$('#t-chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;trTo=b.dataset.p;$('#t-to').value=trTo;document.querySelectorAll('#t-chips button').forEach(x=>x.classList.toggle('on',x===b));$('#t-a').focus()});
+$('#t-form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const to=$('#t-to').value.trim(),a=dig($('#t-a').value),d=$('#t-d').value||todayISO();
+ if(!to){MSGC='tst';setLst('Кому перевёл?');return}if(!a){MSGC='tst';setLst('Укажи сумму');return}
+ D.tr.push({id:mid(),to:to.slice(0,40),a,d,n:$('#t-n').value.trim().slice(0,80),t:Date.now()});saveL(`Перевод ${tg(a)} → ${to} сохранён.`,'tst')});
+$('#t-list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||busy)return;if(!b.classList.contains('go')){b.classList.add('go');b.textContent='Удалить';return}
+ D.tr=D.tr.filter(x=>x.id!==b.dataset.del);saveL('Перевод удалён.','tst')});
+
+renderL();renderM();renderRun();renderFin();
 try{const f=sessionStorage.getItem('lflash');if(f){MSGC=sessionStorage.getItem('lflashc')||'lst';setLst(f);sessionStorage.removeItem('lflash')}}catch(_){}
 if(window.claude&&claude.use)claude.use('artifact').then(a=>{ART=a;if(!a){try{const l=JSON.parse(localStorage.getItem(LK)||'null');if(l&&l.saved>D.saved){D=l;renderL()}}catch(e){}}}).catch(()=>{});
 }
