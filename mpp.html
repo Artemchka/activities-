@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>МПП</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-secondary-bg-color,#f1f2f6);
+  --card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));
+  --text:var(--tg-theme-text-color,#111);
+  --hint:var(--tg-theme-hint-color,#8a8f98);
+  --accent:var(--tg-theme-button-color,#2a7de1);
+  --accent-text:var(--tg-theme-button-text-color,#fff);
+  --line:color-mix(in srgb,var(--hint) 22%,transparent);
+  --green:#2e9b57;--yellow:#c98a00;--red:#d6453d;
+  --c-vol:#2a7de1;--c-pay:#2e9b57;--c-meet:#e08a1e;--c-pace:#9aa0a8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:4px 4px 12px;display:flex;align-items:center;justify-content:space-between}
+h1 small{font-size:13px;font-weight:400;color:var(--hint)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
+.nav{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:6px;margin-bottom:10px}
+.nav button{border:0;background:none;color:var(--accent);font-size:22px;width:44px;height:36px;border-radius:10px}
+.nav button:disabled{opacity:.25}
+.nav .mid{text-align:center;font-weight:600}
+.nav .mid small{display:block;font-weight:400;font-size:12px;color:var(--hint)}
+.nav input[type=date]{position:absolute;opacity:0;inset:0;width:100%}
+.nav .mid{position:relative}
+.hint{color:var(--hint);font-size:13px}
+.mpp{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.mpp b{font-size:16px}
+.badge{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--hint);white-space:nowrap}
+.badge.ok{background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green)}
+.badge.edit{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.fields{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px}
+.fields label{display:block;font-size:12px;color:var(--hint);margin-bottom:3px}
+.fields input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px 8px;font-size:16px;font-variant-numeric:tabular-nums;outline:none}
+.fields input:focus{border-color:var(--accent)}
+.sum{display:flex;justify-content:space-between;font-size:14px}
+.sum span{color:var(--hint)}
+.big{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.big .v{font-size:34px;font-weight:700;line-height:1}
+.big .l{color:var(--hint);font-size:13px}
+.chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px;color:#fff;white-space:nowrap}
+.chip.g{background:var(--green)}.chip.y{background:var(--yellow)}.chip.r{background:var(--red)}.chip.n{background:var(--c-pace)}
+.metric{margin-top:10px}
+.metric .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.metric .top span{color:var(--hint)}
+.bar{position:relative;height:8px;border-radius:5px;background:var(--line)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.55;border-radius:1px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:13px}
+.row3 div{background:var(--bg);border-radius:10px;padding:6px 8px}
+.row3 b{display:block;font-size:15px}
+.row3 span{color:var(--hint)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--hint);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+svg text{fill:var(--hint);font-size:10px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:600;background:var(--accent);color:var(--accent-text)}
+.btn.ghost{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.btn:disabled{opacity:.5}
+.team{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.team:last-child{border-bottom:0}
+.team.off b{color:var(--hint);font-weight:400}
+.sw{position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);border:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.sw.on{background:var(--green)}.sw.on::after{left:21px}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
+.add button{width:auto;padding:0 16px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{border:0;background:none;color:var(--hint);font-size:11px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button span{font-size:20px;line-height:1;filter:grayscale(1);opacity:.7}
+.tabs button.on{color:var(--accent);font-weight:600}
+.tabs button.on span{filter:none;opacity:1}
+.save{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(20,20,20,.88);color:#fff;padding:9px 14px;border-radius:12px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+.toast.show{opacity:1}
+.status{text-align:center;font-size:12px;color:var(--hint);min-height:16px;margin:2px 0 8px}
+.gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:var(--bg);z-index:20;color:var(--hint)}
+[hidden]{display:none!important}
+.empty{text-align:center;color:var(--hint);padding:18px 6px}
+.link{color:var(--accent);text-decoration:none;font-size:14px;display:block;text-align:center;padding:6px}
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden><p id="gateT"></p></div>
+<div id="app"></div>
+<div class="status" id="status"></div>
+<button class="btn save" id="save" hidden></button>
+<nav class="tabs" id="tabs">
+  <button data-t="fact"><span>📝</span>Факт</button>
+  <button data-t="report"><span>📊</span>Итоги</button>
+  <button data-t="plan"><span>🎯</span>Планы</button>
+  <button data-t="team"><span>👥</span>Команда</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const $ = s => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+let API = qs.get('api');
+try { if (API) localStorage.setItem('mpp_api', API); else API = localStorage.getItem('mpp_api'); } catch (e) {}
+
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTHS_G = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+
+const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Almaty', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const pad = n => (n < 10 ? '0' : '') + n;
+const ymd = d => d.split('-').map(Number);
+const utc = d => { const a = ymd(d); return new Date(Date.UTC(a[0], a[1] - 1, a[2] || 1)); };
+const fromUtc = t => t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate());
+const shiftDate = (d, k) => { const t = utc(d); t.setUTCDate(t.getUTCDate() + k); return fromUtc(t); };
+const shiftMonth = (m, k) => { let [y, mo] = m.split('-').map(Number); mo += k; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + pad(mo); };
+const monthLabel = m => { const [y, mo] = m.split('-').map(Number); return MONTHS[mo - 1] + ' ' + y; };
+const dateLabel = d => { const a = ymd(d); return a[2] + ' ' + MONTHS_G[a[1] - 1]; };
+const shortDate = d => { const a = ymd(d); return pad(a[2]) + '.' + pad(a[1]); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = x => { const n = Number(x); return isNaN(n) ? 0 : n; };
+const fmt = n => Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const money = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + ' млн'; if (n >= 1e3) return Math.round(n / 1e3) + ' тыс'; return String(Math.round(n)); };
+const pf = x => x == null ? '—' : Math.round(x * 100) + '%';
+const zero = () => ({ meet: 0, vol: 0, pay: 0 });
+const add = (a, b) => { a.meet += num(b.meet); a.vol += num(b.vol); a.pay += num(b.pay); };
+const ratio = (f, p) => p > 0 ? f / p : null;
+function parseNum(s) {
+  s = String(s || '').toLowerCase().replace(/[\s  ]/g, '').replace(',', '.');
+  if (!s) return null;
+  const m = s.match(/^(\d+(?:\.\d+)?)(к|k|т|тыс|м|m|млн)?$/);
+  if (!m) return NaN;
+  let n = parseFloat(m[1]);
+  if (/^(к|k|т|тыс)$/.test(m[2] || '')) n *= 1e3; else if (/^(м|m|млн)$/.test(m[2] || '')) n *= 1e6;
+  return Math.round(n);
+}
+
+let TODAY = todayStr();
+const S = { tab: 'fact', factDate: TODAY, repMonth: TODAY.slice(0, 7), planMonth: TODAY.slice(0, 7), teamMonth: TODAY.slice(0, 7) };
+const D = {};          // данные по месяцам
+const loading = {};
+const drafts = { fact: {}, plan: {} };  // ключ: дата/месяц -> {id: {meet,vol,pay}}
+
+function cacheGet(m) { try { return JSON.parse(localStorage.getItem('mpp_m_' + m) || 'null'); } catch (e) { return null; } }
+function cachePut(m, d) { try { localStorage.setItem('mpp_m_' + m, JSON.stringify(d)); } catch (e) {} }
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+function gate(t) { $('#gateT').textContent = t; $('#gate').hidden = false; }
+function haptic(type) { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) {} }
+let pending = 0;
+function busy(d) { pending += d; $('#status').textContent = pending > 0 ? 'Обновляю…' : ''; }
+
+async function api(action, body) {
+  const r = await fetch(API, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ initData: tg ? tg.initData : '', action }, body || {})),
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'Ошибка');
+  return j;
+}
+function accept(j) {
+  D[j.month] = j; cachePut(j.month, j);
+  if (j.today && j.today !== TODAY) TODAY = j.today;
+}
+async function load(month, force) {
+  if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
+  if (loading[month] || (D[month] && D[month]._fresh && !force)) return;
+  loading[month] = true; busy(1);
+  try { const j = await api('month', { month }); j._fresh = true; accept(j); }
+  catch (e) { if (/доступ/i.test(e.message)) gate('Нет доступа. Попросите добавить ваш Telegram ID в бота.'); else toast('Не удалось обновить: ' + e.message); }
+  finally { loading[month] = false; busy(-1); safeRender(); }
+}
+let pendingRender = false;
+function safeRender() {
+  const a = document.activeElement;
+  if (a && a.tagName === 'INPUT') { pendingRender = true; return; }
+  pendingRender = false; render();
+}
+document.addEventListener('focusout', () => setTimeout(() => {
+  const a = document.activeElement;
+  if (pendingRender && !(a && a.tagName === 'INPUT')) { pendingRender = false; render(); }
+}, 50));
+
+// ===== расчёты =====
+function stats(d) {
+  const month = d.month;
+  const names = {}; d.mpp.forEach(m => names[m.id] = m.name);
+  const ids = [];
+  const addId = id => { if (!ids.includes(id)) ids.push(id); };
+  d.mpp.filter(m => m.active).forEach(m => addId(m.id));
+  Object.keys(d.plans).forEach(id => addId(Number(id)));
+  d.facts.forEach(f => addId(f.id));
+  const rows = ids.map(id => {
+    const f = zero(); d.facts.forEach(x => { if (x.id === id) add(f, x); });
+    const p = d.plans[id];
+    return { id, name: names[id] || '#' + id, plan: p ? { meet: num(p.meet), vol: num(p.vol), pay: num(p.pay) } : zero(), fact: f, hasPlan: !!p };
+  });
+  const tp = zero(), tf = zero(); rows.forEach(r => { add(tp, r.plan); add(tf, r.fact); });
+  const days = d.workdays.length;
+  const cm = TODAY.slice(0, 7);
+  const done = month < cm ? days : month > cm ? 0 : d.workdays.filter(x => x <= TODAY).length;
+  return { rows, total: { name: 'Группа', plan: tp, fact: tf, hasPlan: tp.meet + tp.vol + tp.pay > 0 }, days, done, pace: days ? done / days : 0, isCurrent: month === cm };
+}
+function ik(f, p, d) {
+  const v = ratio(f.vol, p.vol), q = ratio(f.pay, p.pay);
+  if (v == null && q == null) return null; if (v == null) return q; if (q == null) return v;
+  return (d.wVol || .4) * v + (d.wPay || .6) * q;
+}
+const fc = (x, st) => x == null || !st.done ? null : x * st.days / st.done;
+const cls = x => x == null ? 'n' : x >= 1 ? 'g' : x >= .9 ? 'y' : 'r';
+const col = x => x == null ? 'var(--c-pace)' : x >= 1 ? 'var(--green)' : x >= .9 ? 'var(--yellow)' : 'var(--red)';
+
+// ===== отрисовка =====
+function render() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+  ({ fact: renderFact, report: renderReport, plan: renderPlan, team: renderTeam })[S.tab]();
+}
+
+function needData(month) {
+  if (!D[month]) { load(month); $('#app').innerHTML = '<h1>' + title() + '</h1><div class="card empty">Загружаю…</div>'; setSave(null); return null; }
+  if (!D[month]._fresh) load(month);
+  return D[month];
+}
+const title = () => ({ fact: 'Факт за день', report: 'Итоги', plan: 'Планы', team: 'Команда' })[S.tab];
+
+function navHtml(label, sub, prevDis, nextDis, withDate) {
+  return '<div class="nav"><button id="prev"' + (prevDis ? ' disabled' : '') + '>‹</button><div class="mid">' + label +
+    (sub ? '<small>' + sub + '</small>' : '') + (withDate ? '<input type="date" id="pick" max="' + TODAY + '" value="' + S.factDate + '">' : '') +
+    '</div><button id="next"' + (nextDis ? ' disabled' : '') + '>›</button></div>';
+}
+function noTeam() {
+  return '<div class="card empty">В команде пока нет МПП.<br><br><button class="btn ghost" onclick="go(\'team\')">Добавить МПП</button></div>';
+}
+
+// --- Факт ---
+function renderFact() {
+  const date = S.factDate, month = date.slice(0, 7);
+  const d = needData(month); if (!d) return;
+  const list = d.mpp.filter(m => m.active);
+  const facts = {}; d.facts.forEach(f => { if (f.date === date) facts[f.id] = f; });
+  const dr = drafts.fact[date] || {};
+  const wd = WD[utc(date).getUTCDay()];
+  const sub = (date === TODAY ? 'сегодня, ' : date === shiftDate(TODAY, -1) ? 'вчера, ' : '') + wd;
+  let h = '<h1>Факт за день <small>' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
+  h += navHtml(dateLabel(date), sub, false, date >= TODAY, true);
+  if (!list.length) h += noTeam();
+  const tot = zero();
+  list.forEach(m => {
+    const f = facts[m.id], e = dr[m.id];
+    const v = k => e ? e[k] : f ? fmt(f[k]) : '';
+    if (f) add(tot, f);
+    h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b><span class="badge' + (e ? ' edit">изменено' : f ? ' ok">внесено' : '">не внесено') + '</span></div>' +
+      '<div class="fields" data-id="' + m.id + '">' +
+      field('meet', 'Встречи', v('meet')) + field('vol', 'Объём', v('vol')) + field('pay', 'Оплаты', v('pay')) + '</div></div>';
+  });
+  if (list.length) h += '<div class="card"><div class="sum"><span>Итого за день</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
+  $('#app').innerHTML = h;
+  bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
+  const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
+  bindFields('fact', date);
+  setSave(Object.keys(dr).length ? 'Сохранить факт' : null, saveFacts);
+}
+function field(k, label, val) {
+  return '<div><label>' + label + '</label><input data-k="' + k + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
+}
+function bindFields(kind, key) {
+  document.querySelectorAll('.fields input').forEach(inp => {
+    inp.oninput = () => {
+      const id = inp.parentNode.parentNode.dataset.id;
+      const box = inp.parentNode.parentNode;
+      const store = drafts[kind][key] = drafts[kind][key] || {};
+      const rec = store[id] = {};
+      box.querySelectorAll('input').forEach(i => rec[i.dataset.k] = i.value);
+      const badge = box.parentNode.querySelector('.badge');
+      if (badge) { badge.className = 'badge edit'; badge.textContent = 'изменено'; }
+      setSave(kind === 'fact' ? 'Сохранить факт' : 'Сохранить планы', kind === 'fact' ? saveFacts : savePlans);
+    };
+    inp.onblur = () => { const n = parseNum(inp.value); if (n != null && !isNaN(n)) inp.value = fmt(n); };
+    inp.onfocus = () => { inp.value = inp.value.replace(/[ \s]/g, ''); };
+  });
+}
+function collect(kind, key) {
+  const dr = drafts[kind][key] || {}, items = [];
+  for (const id in dr) {
+    const it = { id: Number(id) };
+    for (const k of ['meet', 'vol', 'pay']) {
+      const n = parseNum(dr[id][k]);
+      if (isNaN(n)) { toast('Проверьте числа: только цифры, можно 250к или 1,5м'); return null; }
+      it[k] = n || 0;
+    }
+    items.push(it);
+  }
+  return items;
+}
+async function saveFacts() {
+  const date = S.factDate, month = date.slice(0, 7);
+  const items = collect('fact', date); if (!items) return;
+  if (!items.length) return;
+  const d = D[month];
+  if (d) {
+    const ids = items.map(i => i.id);
+    d.facts = d.facts.filter(f => !(f.date === date && ids.includes(f.id))).concat(items.map(i => Object.assign({ date }, i)));
+    cachePut(month, d);
+  }
+  const backup = drafts.fact[date]; delete drafts.fact[date];
+  haptic('success'); toast('Сохранено ✅'); render();
+  busy(1);
+  try { const j = await api('facts', { date, items }); j._fresh = true; accept(j); }
+  catch (e) { drafts.fact[date] = backup; haptic('error'); toast('Не сохранилось: ' + e.message); D[month] && (D[month]._fresh = false); }
+  finally { busy(-1); safeRender(); }
+}
+
+// --- Итоги ---
+function renderReport() {
+  const month = S.repMonth;
+  const d = needData(month); if (!d) return;
+  const st = stats(d);
+  let h = '<h1>Итоги</h1>' + navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days + ' · темп ' + pf(st.pace), false, month >= TODAY.slice(0, 7));
+  setSave(null);
+  if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); return; }
+
+  h += groupCard(st.total, st, d);
+  h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана</div>' + chart(d, st) + '</div>';
+
+  const rows = st.rows.slice().sort((a, b) => (ik(b.fact, b.plan, d) ?? -1) - (ik(a.fact, a.plan, d) ?? -1));
+  rows.forEach(r => h += mppCard(r, st, d));
+  h += '<a class="link" href="#" id="sheet">Открыть Google Таблицу ↗</a>';
+  $('#app').innerHTML = h;
+  bindNav(prevM, nextM);
+  $('#sheet').onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(d.sheetUrl); else window.open(d.sheetUrl); };
+}
+const prevM = () => { S.repMonth = shiftMonth(S.repMonth, -1); render(); };
+const nextM = () => { S.repMonth = shiftMonth(S.repMonth, 1); render(); };
+
+function groupCard(r, st, d) {
+  if (!r.hasPlan) return '<div class="card"><b>Группа</b><div class="hint">План на месяц не задан. Задайте его во вкладке «Планы».</div>' +
+    '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
+  const k = ik(r.fact, r.plan, d), kf = fc(k, st);
+  let h = '<div class="card"><div class="big"><div><div class="l">ИК группы</div><div class="v">' + pf(k) + '</div></div>' +
+    (st.isCurrent ? '<span class="chip ' + cls(kf) + '">прогноз ' + pf(kf) + '</span>' : '<span class="chip ' + cls(k) + '">итог</span>') + '</div>';
+  h += metric('🤝 Встречи', r.fact.meet, r.plan.meet, st, false);
+  h += metric('📦 Объём', r.fact.vol, r.plan.vol, st, true);
+  h += metric('💰 Оплаты', r.fact.pay, r.plan.pay, st, true);
+  return h + '</div>';
+}
+function metric(label, f, p, st, isMoney) {
+  const x = ratio(f, p), s = isMoney ? money : fmt;
+  const w = Math.min(100, (x || 0) * 100);
+  return '<div class="metric"><div class="top"><div>' + label + ' <span>' + s(f) + ' из ' + s(p) + '</span></div><b style="color:' + col(fc(x, st)) + '">' + pf(x) + '</b></div>' +
+    '<div class="bar"><i style="width:' + w + '%;background:' + col(fc(x, st)) + '"></i>' + (st.isCurrent ? '<em style="left:' + (st.pace * 100) + '%"></em>' : '') + '</div></div>';
+}
+function mppCard(r, st, d) {
+  if (!r.hasPlan) return '<div class="card"><div class="mpp"><b>' + esc(r.name) + '</b><span class="badge">план не задан</span></div>' +
+    '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
+  const k = ik(r.fact, r.plan, d), kf = fc(k, st);
+  const cell = (l, f, p, isM) => { const x = ratio(f, p); return '<div><span>' + l + '</span><b style="color:' + col(fc(x, st)) + '">' + pf(x) + '</b><span>' + (isM ? money(f) : fmt(f)) + ' / ' + (isM ? money(p) : fmt(p)) + '</span></div>'; };
+  return '<div class="card"><div class="mpp"><b>' + esc(r.name) + '</b><span class="chip ' + cls(st.isCurrent ? kf : k) + '">ИК ' + pf(k) + (st.isCurrent && kf != null ? ' → ' + pf(kf) : '') + '</span></div>' +
+    '<div class="row3">' + cell('Встречи', r.fact.meet, r.plan.meet) + cell('Объём', r.fact.vol, r.plan.vol, 1) + cell('Оплаты', r.fact.pay, r.plan.pay, 1) + '</div></div>';
+}
+
+function chart(d, st) {
+  const tp = st.total.plan;
+  const dates = [...new Set(d.workdays.concat(d.facts.map(f => f.date)))].sort();
+  if (!dates.length || !st.total.hasPlan) return '<div class="empty">Нет данных</div>';
+  const cum = zero(); let wdc = 0;
+  const pts = dates.map(x => {
+    d.facts.forEach(f => { if (f.date === x) add(cum, f); });
+    if (d.workdays.includes(x)) wdc++;
+    const future = x > TODAY;
+    return { x, pace: st.days ? wdc / st.days : 0, meet: future ? null : ratio(cum.meet, tp.meet), vol: future ? null : ratio(cum.vol, tp.vol), pay: future ? null : ratio(cum.pay, tp.pay) };
+  });
+  const W = 340, H = 190, L = 30, R = 8, T = 8, B = 22;
+  let maxY = 1;
+  pts.forEach(p => ['meet', 'vol', 'pay'].forEach(k => { if (p[k] != null) maxY = Math.max(maxY, p[k]); }));
+  maxY = Math.ceil(maxY * 4) / 4;
+  const X = i => L + (pts.length > 1 ? i * (W - L - R) / (pts.length - 1) : (W - L - R) / 2);
+  const Y = v => T + (H - T - B) * (1 - v / maxY);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;margin-top:8px">';
+  for (let g = 0; g <= maxY + 1e-9; g += maxY > 1.5 ? .5 : .25) {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="var(--line)" stroke-width="1"' + (Math.abs(g - 1) < 1e-9 ? '' : ' stroke-dasharray="2 3"') + '/>';
+    s += '<text x="' + (L - 4) + '" y="' + (Y(g) + 3) + '" text-anchor="end">' + Math.round(g * 100) + '%</text>';
+  }
+  const line = (k, color, dash) => {
+    let path = '', on = false;
+    pts.forEach((p, i) => { if (p[k] == null) { on = false; return; } path += (on ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[k]).toFixed(1); on = true; });
+    return path ? '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="' + (dash ? 1.5 : 2.2) + '" stroke-linejoin="round" stroke-linecap="round"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>' : '';
+  };
+  s += line('pace', 'var(--c-pace)', true) + line('meet', 'var(--c-meet)') + line('vol', 'var(--c-vol)') + line('pay', 'var(--c-pay)');
+  const last = pts.reduce((a, p, i) => p.vol != null || p.pay != null ? i : a, -1);
+  if (last >= 0) ['meet', 'vol', 'pay'].forEach(k => { const c = { meet: 'var(--c-meet)', vol: 'var(--c-vol)', pay: 'var(--c-pay)' }[k]; if (pts[last][k] != null) s += '<circle cx="' + X(last) + '" cy="' + Y(pts[last][k]) + '" r="3" fill="' + c + '"/>'; });
+  [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i).forEach(i => {
+    s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle') + '">' + shortDate(pts[i].x) + '</text>';
+  });
+  s += '</svg><div class="legend"><span><i style="background:var(--c-vol)"></i>Объём</span><span><i style="background:var(--c-pay)"></i>Оплаты</span><span><i style="background:var(--c-meet)"></i>Встречи</span><span><i style="background:var(--c-pace)"></i>Темп плана</span></div>';
+  return s;
+}
+
+// --- Планы ---
+function renderPlan() {
+  const month = S.planMonth;
+  const d = needData(month); if (!d) return;
+  const list = d.mpp.filter(m => m.active);
+  const dr = drafts.plan[month] || {};
+  let h = '<h1>Планы</h1>' + navHtml(monthLabel(month), 'на каждого МПП', false, false);
+  if (!list.length) { $('#app').innerHTML = h + noTeam(); bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); }); setSave(null); return; }
+  const tot = zero();
+  list.forEach(m => {
+    const p = d.plans[m.id], e = dr[m.id];
+    const v = k => e ? e[k] : p ? fmt(p[k]) : '';
+    if (p) add(tot, p);
+    h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b><span class="badge' + (e ? ' edit">изменено' : p ? ' ok">задан' : '">не задан') + '</span></div>' +
+      '<div class="fields" data-id="' + m.id + '">' + field('meet', 'План встреч', v('meet')) + field('vol', 'План объём', v('vol')) + field('pay', 'План оплаты', v('pay')) + '</div></div>';
+  });
+  h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
+  if (Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">📋 Заполнить как в прошлом месяце</button>';
+  $('#app').innerHTML = h;
+  bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); });
+  bindFields('plan', month);
+  const cp = $('#copy');
+  if (cp) cp.onclick = () => {
+    const store = drafts.plan[month] = drafts.plan[month] || {}; let n = 0;
+    list.forEach(m => { const pp = d.prevPlans[m.id]; if (pp && !d.plans[m.id] && !store[m.id]) { store[m.id] = { meet: fmt(pp.meet), vol: fmt(pp.vol), pay: fmt(pp.pay) }; n++; } });
+    toast(n ? 'Заполнено: ' + n + '. Проверьте и сохраните' : 'Пустых планов нет'); render();
+  };
+  setSave(Object.keys(dr).length ? 'Сохранить планы' : null, savePlans);
+}
+async function savePlans() {
+  const month = S.planMonth;
+  const items = collect('plan', month); if (!items || !items.length) return;
+  const d = D[month];
+  if (d) { items.forEach(i => d.plans[i.id] = { meet: i.meet, vol: i.vol, pay: i.pay }); cachePut(month, d); }
+  const backup = drafts.plan[month]; delete drafts.plan[month];
+  haptic('success'); toast('Планы сохранены ✅'); render();
+  busy(1);
+  try { const j = await api('plans', { month, items }); j._fresh = true; accept(j); }
+  catch (e) { drafts.plan[month] = backup; haptic('error'); toast('Не сохранилось: ' + e.message); }
+  finally { busy(-1); safeRender(); }
+}
+
+// --- Команда ---
+function renderTeam() {
+  const month = TODAY.slice(0, 7);
+  const d = needData(month); if (!d) return;
+  setSave(null);
+  let h = '<h1>Команда <small>' + d.mpp.filter(m => m.active).length + ' в группе</small></h1><div class="card">';
+  if (!d.mpp.length) h += '<div class="empty">Добавьте МПП вашей группы</div>';
+  d.mpp.forEach(m => h += '<div class="team' + (m.active ? '' : ' off') + '"><b>' + esc(m.name) + '</b><button class="sw' + (m.active ? ' on' : '') + '" data-id="' + m.id + '"></button></div>');
+  h += '<div class="add"><input id="newName" placeholder="Имя МПП" autocomplete="off"><button class="btn" id="addBtn">Добавить</button></div></div>';
+  h += '<div class="hint" style="padding:0 6px">Выключенный МПП пропадает из факта и планов, но его история остаётся в итогах и таблице.</div>';
+  $('#app').innerHTML = h;
+  document.querySelectorAll('.sw').forEach(b => b.onclick = async () => {
+    const m = d.mpp.find(x => x.id == b.dataset.id); m.active = !m.active; cachePut(month, d); render();
+    busy(1);
+    try { const j = await api('mppToggle', { id: m.id, month }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== month) { D[k].mpp = j.mpp; D[k]._fresh = false; } }); }
+    catch (e) { toast('Не сохранилось: ' + e.message); m.active = !m.active; }
+    finally { busy(-1); safeRender(); }
+  });
+  const addIt = async () => {
+    const name = $('#newName').value.trim(); if (!name) return;
+    $('#addBtn').disabled = true; busy(1);
+    try { const j = await api('mppAdd', { name, month }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== month) { D[k].mpp = j.mpp; D[k]._fresh = false; } }); haptic('success'); toast('Добавлено: ' + name); }
+    catch (e) { toast('Не добавилось: ' + e.message); }
+    finally { busy(-1); safeRender(); }
+  };
+  $('#addBtn').onclick = addIt;
+  $('#newName').onkeydown = e => { if (e.key === 'Enter') addIt(); };
+}
+
+// ===== общее =====
+function bindNav(p, n) { const a = $('#prev'), b = $('#next'); if (a) a.onclick = p; if (b) b.onclick = n; }
+let saveFn = null;
+const useMain = !!(tg && tg.MainButton && tg.initData);
+function setSave(label, fn) {
+  saveFn = fn || null;
+  if (useMain) {
+    if (label) { tg.MainButton.setText(label); tg.MainButton.show(); } else tg.MainButton.hide();
+  } else {
+    const b = $('#save'); b.hidden = !label; if (label) b.textContent = label;
+  }
+}
+if (useMain) tg.MainButton.onClick(() => { if (document.activeElement) document.activeElement.blur(); saveFn && saveFn(); });
+$('#save').onclick = () => saveFn && saveFn();
+function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.t); });
+
+(function init() {
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('secondary_bg_color'); tg.setBackgroundColor('secondary_bg_color'); } catch (e) {} }
+  if (!tg || !tg.initData) return gate('Откройте это приложение через Telegram-бота.');
+  if (!API) return gate('Откройте приложение кнопкой в боте, чтобы оно подключилось к таблице.');
+  render();
+})();
+</script>
+</body>
+</html>
