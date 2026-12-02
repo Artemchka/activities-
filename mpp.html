@@ -4,26 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>МПП</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
-  --bg:var(--tg-theme-secondary-bg-color,#f1f2f6);
-  --card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));
-  --text:var(--tg-theme-text-color,#111);
-  --hint:var(--tg-theme-hint-color,#8a8f98);
-  --accent:var(--tg-theme-button-color,#2a7de1);
-  --accent-text:var(--tg-theme-button-text-color,#fff);
-  --line:color-mix(in srgb,var(--hint) 22%,transparent);
-  --green:#2e9b57;--yellow:#c98a00;--red:#d6453d;
-  --c-vol:#2a7de1;--c-pay:#2e9b57;--c-meet:#e08a1e;--c-pace:#9aa0a8;
+  --bg:#070a08;
+  --card:#111814;
+  --card2:#18211b;
+  --text:#eef5ef;
+  --hint:#7f8f84;
+  --accent:#22c55e;
+  --accent-text:#03140a;
+  --line:#223028;
+  --green:#22c55e;--yellow:#e3b23c;--red:#ef5a4f;
+  --c-vol:#86efac;--c-pay:#22c55e;--c-meet:#e8f0ea;--c-pace:#5c6b61;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-body{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+body{min-height:100vh;padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:4px 4px 12px;display:flex;align-items:center;justify-content:space-between}
 h1 small{font-size:13px;font-weight:400;color:var(--hint)}
-.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
-.nav{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:6px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.nav{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:10px}
 .nav button{border:0;background:none;color:var(--accent);font-size:22px;width:44px;height:36px;border-radius:10px}
 .nav button:disabled{opacity:.25}
 .nav .mid{text-align:center;font-weight:600}
@@ -38,23 +42,23 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .badge.edit{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
 .fields{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px}
 .fields label{display:block;font-size:12px;color:var(--hint);margin-bottom:3px}
-.fields input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px 8px;font-size:16px;font-variant-numeric:tabular-nums;outline:none}
+.fields input{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px 8px;font-size:16px;font-variant-numeric:tabular-nums;outline:none}
 .fields input:focus{border-color:var(--accent)}
 .sum{display:flex;justify-content:space-between;font-size:14px}
 .sum span{color:var(--hint)}
 .big{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
-.big .v{font-size:34px;font-weight:700;line-height:1}
+.big .v{font-size:40px;font-weight:800;line-height:1;color:var(--green);letter-spacing:-1px}
 .big .l{color:var(--hint);font-size:13px}
-.chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px;color:#fff;white-space:nowrap}
+.chip{font-size:13px;font-weight:700;padding:4px 10px;border-radius:20px;color:#04120a;white-space:nowrap}
 .chip.g{background:var(--green)}.chip.y{background:var(--yellow)}.chip.r{background:var(--red)}.chip.n{background:var(--c-pace)}
 .metric{margin-top:10px}
 .metric .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
 .metric .top span{color:var(--hint)}
 .bar{position:relative;height:8px;border-radius:5px;background:var(--line)}
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
-.bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.55;border-radius:1px}
+.bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.7;border-radius:1px}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:13px}
-.row3 div{background:var(--bg);border-radius:10px;padding:6px 8px}
+.row3 div{background:var(--card2);border-radius:10px;padding:6px 8px}
 .row3 b{display:block;font-size:15px}
 .row3 span{color:var(--hint)}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--hint);margin-top:6px}
@@ -67,22 +71,28 @@ svg text{fill:var(--hint);font-size:10px}
 .team:last-child{border-bottom:0}
 .team.off b{color:var(--hint);font-weight:400}
 .sw{position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);border:0;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#d7e2da;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
 .sw.on{background:var(--green)}.sw.on::after{left:21px}
 .add{display:flex;gap:8px;margin-top:10px}
-.add input{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
+.add input{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
 .add button{width:auto;padding:0 16px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(10,14,11,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:0;background:none;color:var(--hint);font-size:11px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
-.tabs button span{font-size:20px;line-height:1;filter:grayscale(1);opacity:.7}
+.tabs button span{font-size:20px;line-height:1;filter:grayscale(1);opacity:.55}
 .tabs button.on{color:var(--accent);font-weight:600}
 .tabs button.on span{filter:none;opacity:1}
-.save{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.save{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 24px rgba(34,197,94,.35)}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(20,20,20,.88);color:#fff;padding:9px 14px;border-radius:12px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
 .toast.show{opacity:1}
 .status{text-align:center;font-size:12px;color:var(--hint);min-height:16px;margin:2px 0 8px}
 .gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:var(--bg);z-index:20;color:var(--hint)}
 [hidden]{display:none!important}
+.plan{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.plan div{background:var(--card2);border-radius:10px;padding:7px 8px}
+.plan span{display:block;font-size:11px;color:var(--hint)}
+.plan b{font-size:15px;font-variant-numeric:tabular-nums}
+.sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
+.badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
 .link{color:var(--accent);text-decoration:none;font-size:14px;display:block;text-align:center;padding:6px}
 </style>
@@ -249,24 +259,41 @@ function renderFact() {
   let h = '<h1>Факт за день <small>' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
   h += navHtml(dateLabel(date), sub, false, date >= TODAY, true);
   if (!list.length) h += noTeam();
-  const tot = zero();
+  const tot = zero(), totP = zero();
+  const nd = d.workdays.length || 1;
   list.forEach(m => {
-    const f = facts[m.id], e = dr[m.id];
+    const f = facts[m.id], e = dr[m.id], p = d.plans[m.id];
+    const dp = p ? { meet: num(p.meet) / nd, vol: num(p.vol) / nd, pay: num(p.pay) / nd } : null;
     const v = k => e ? e[k] : f ? fmt(f[k]) : '';
     if (f) add(tot, f);
-    h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b><span class="badge' + (e ? ' edit">изменено' : f ? ' ok">внесено' : '">не внесено') + '</span></div>' +
-      '<div class="fields" data-id="' + m.id + '">' +
-      field('meet', 'Встречи', v('meet')) + field('vol', 'Объём', v('vol')) + field('pay', 'Оплаты', v('pay')) + '</div></div>';
+    if (dp) add(totP, dp);
+    const dayIk = f && dp ? ik(f, dp, d) : null;
+    const badge = e ? '<span class="badge edit">изменено</span>'
+      : dayIk != null ? '<span class="badge day" style="background:' + col(dayIk) + '">день ' + pf(dayIk) + '</span>'
+      : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
+    h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b>' + badge + '</div>' +
+      '<div class="sub">План на день</div>' +
+      (dp ? '<div class="plan"><div><span>Встречи</span><b>' + fmtMeet(dp.meet) + '</b></div><div><span>Объём</span><b>' + money(dp.vol) + '</b></div><div><span>Оплаты</span><b>' + money(dp.pay) + '</b></div></div>'
+          : '<div class="hint" style="margin-bottom:10px">План на месяц не задан</div>') +
+      '<div class="sub">Факт за день</div>' +
+      '<div class="fields" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div></div>';
   });
-  if (list.length) h += '<div class="card"><div class="sum"><span>Итого за день</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
+  if (list.length) {
+    const gIk = Object.keys(facts).length && totP.vol + totP.pay > 0 ? ik(tot, totP, d) : null;
+    h += '<div class="card"><div class="mpp"><b>Группа за день</b>' + (gIk != null ? '<span class="badge day" style="background:' + col(gIk) + '">' + pf(gIk) + '</span>' : '') + '</div>' +
+      '<div class="row3"><div><span>Встречи</span><b>' + fmt(tot.meet) + '</b><span>план ' + fmtMeet(totP.meet) + '</span></div>' +
+      '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
+      '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div></div>';
+  }
   $('#app').innerHTML = h;
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
   setSave(Object.keys(dr).length ? 'Сохранить факт' : null, saveFacts);
 }
+const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function field(k, label, val) {
-  return '<div><label>' + label + '</label><input data-k="' + k + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
+  return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
 }
 function bindFields(kind, key) {
   document.querySelectorAll('.fields input').forEach(inp => {
@@ -310,7 +337,7 @@ async function saveFacts() {
   const backup = drafts.fact[date]; delete drafts.fact[date];
   haptic('success'); toast('Сохранено ✅'); render();
   busy(1);
-  try { const j = await api('facts', { date, items }); j._fresh = true; accept(j); }
+  try { const j = await api('facts', { date, items }); j._fresh = true; accept(j); api('rebuild', { month }).catch(() => {}); }
   catch (e) { drafts.fact[date] = backup; haptic('error'); toast('Не сохранилось: ' + e.message); D[month] && (D[month]._fresh = false); }
   finally { busy(-1); safeRender(); }
 }
@@ -437,7 +464,7 @@ async function savePlans() {
   const backup = drafts.plan[month]; delete drafts.plan[month];
   haptic('success'); toast('Планы сохранены ✅'); render();
   busy(1);
-  try { const j = await api('plans', { month, items }); j._fresh = true; accept(j); }
+  try { const j = await api('plans', { month, items }); j._fresh = true; accept(j); api('rebuild', { month }).catch(() => {}); }
   catch (e) { drafts.plan[month] = backup; haptic('error'); toast('Не сохранилось: ' + e.message); }
   finally { busy(-1); safeRender(); }
 }
@@ -489,7 +516,8 @@ function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.t); });
 
 (function init() {
-  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('secondary_bg_color'); tg.setBackgroundColor('secondary_bg_color'); } catch (e) {} }
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#070a08'); tg.setBackgroundColor('#070a08'); tg.setBottomBarColor && tg.setBottomBarColor('#070a08'); } catch (e) {}
+    try { tg.MainButton.setParams({ color: '#22c55e', text_color: '#03140a' }); } catch (e) {} }
   if (!tg || !tg.initData) return gate('Откройте это приложение через Telegram-бота.');
   if (!API) return gate('Откройте приложение кнопкой в боте, чтобы оно подключилось к таблице.');
   render();
