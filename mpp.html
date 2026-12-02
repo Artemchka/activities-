@@ -340,12 +340,11 @@ function renderFact() {
     const v = k => e ? e[k] : f ? fmt(f[k]) : '';
     if (f) add(tot, f);
     if (dp) add(totP, dp);
-    const dayIk = f && dp ? ik(f, dp, d) : null;
+    const dayHit = !!(f && dp && (dp.vol > 0 || dp.pay > 0) && num(f.vol) >= dp.vol && num(f.pay) >= dp.pay);
     const badge = e || pe ? '<span class="badge edit">изменено</span>'
-      : dayIk != null && dayIk >= 1 ? '<span class="badge day hitb">🎯 ' + pf(dayIk) + '</span>'
-      : dayIk != null ? '<span class="badge day" style="background:' + col(dayIk) + '">день ' + pf(dayIk) + '</span>'
+      : dayHit ? '<span class="badge day hitb">🎯 в цели</span>'
       : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
-    const hit = !e && !pe && dayIk != null && dayIk >= 1;
+    const hit = !e && !pe && dayHit;
     const miss = late && !hit && !e && !pe && !!dp;
     if (hit) hits.push(m.name);
     if (miss) misses.push(m.name);
@@ -364,8 +363,7 @@ function renderFact() {
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
   const dayNc = (d.newc || []).reduce((s2, c) => s2 + (c.date === date && list.some(m => m.id === c.id) ? num(c.count) : 0), 0);
   if (list.length) {
-    const gIk = Object.keys(facts).length && totP.vol + totP.pay > 0 ? ik(tot, totP, d) : null;
-    h += '<div class="card"><div class="mpp"><b>Группа за день</b>' + (gIk != null ? '<span class="badge day" style="background:' + col(gIk) + '">' + pf(gIk) + '</span>' : '') + '</div>' +
+    h += '<div class="card"><div class="mpp"><b>Группа за день</b></div>' +
       '<div class="row3"><div><span>Встречи</span><b>' + fmt(tot.meet) + '</b><span>план ' + fmtMeet(totP.meet) + '</span></div>' +
       '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
       '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div>' +
@@ -572,7 +570,7 @@ function renderReport() {
   h += groupCard(st.total, st, d) + weeksCard(d, st) + newcCard(st) + poCard(st) + callsCard(d);
   h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана · пунктир — целевой график</div>' + chart(d, st) + '</div>';
 
-  const rows = st.rows.slice().sort((a, b) => (ik(b.fact, b.plan, d) ?? -1) - (ik(a.fact, a.plan, d) ?? -1));
+  const rows = st.rows.slice().sort((a, b) => (ratio(b.fact.vol, b.plan.vol) ?? -1) - (ratio(a.fact.vol, a.plan.vol) ?? -1));
   rows.forEach(r => h += mppCard(r, st, d));
   h += '<a class="link" href="#" id="sheet">Открыть Google Таблицу ↗</a>';
   $('#app').innerHTML = h;
@@ -585,9 +583,7 @@ const nextM = () => { S.repMonth = shiftMonth(S.repMonth, 1); render(); };
 function groupCard(r, st, d) {
   if (!r.hasPlan) return '<div class="card"><b>Группа</b><div class="hint">План на месяц не задан. Задайте его во вкладке «Планы».</div>' +
     '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
-  const k = ik(r.fact, r.plan, d), kf = fc(k, st);
-  let h = '<div class="card"><div class="big"><div><div class="l">ИК группы</div><div class="v">' + pf(k) + '</div></div>' +
-    (st.isCurrent ? '<span class="chip ' + cls(kf) + '">прогноз ' + pf(kf) + '</span>' : '<span class="chip ' + cls(k) + '">итог</span>') + '</div>';
+  let h = '<div class="card"><div class="mpp"><b>👥 Группа</b>' + (st.isCurrent ? '' : '<span class="badge">итог месяца</span>') + '</div>';
   h += metric('🤝 Встречи', r.fact.meet, r.plan.meet, st, false);
   h += metric('📦 Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol'));
   h += metric('💰 Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay'));
@@ -637,10 +633,9 @@ function specLine(r) {
 function mppCard(r, st, d) {
   if (!r.hasPlan) return '<div class="card"><div class="mpp"><b>' + esc(r.name) + '</b><span class="badge">план не задан</span></div>' +
     '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
-  const k = ik(r.fact, r.plan, d), kf = fc(k, st);
-  const cell = (l, f, p, isM) => { const x = ratio(f, p); return '<div><span>' + l + '</span><b style="color:' + col(fc(x, st)) + '">' + pf(x) + '</b><span>' + (isM ? money(f) : fmt(f)) + ' / ' + (isM ? money(p) : fmt(p)) + '</span></div>'; };
-  return '<div class="card"><div class="mpp"><b>' + esc(r.name) + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b><span class="chip ' + cls(st.isCurrent ? kf : k) + '">ИК ' + pf(k) + (st.isCurrent && kf != null ? ' → ' + pf(kf) : '') + '</span></div>' +
-    '<div class="row3">' + cell('Встречи', r.fact.meet, r.plan.meet) + cell('Объём', r.fact.vol, r.plan.vol, 1) + cell('Оплаты', r.fact.pay, r.plan.pay, 1) + '</div>' + specLine(r) + '</div>';
+  const cell = (l, f, p, isM, k) => { const x = ratio(f, p); const c = k ? colT(x, targetNow(d, k)) : col(fc(x, st)); return '<div><span>' + l + '</span><b style="color:' + c + '">' + pf(x) + '</b><span>' + (isM ? money(f) : fmt(f)) + ' / ' + (isM ? money(p) : fmt(p)) + '</span></div>'; };
+  return '<div class="card"><div class="mpp"><b>' + esc(r.name) + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b></div>' +
+    '<div class="row3">' + cell('Встречи', r.fact.meet, r.plan.meet) + cell('Объём', r.fact.vol, r.plan.vol, 1, 'vol') + cell('Оплаты', r.fact.pay, r.plan.pay, 1, 'pay') + '</div>' + specLine(r) + '</div>';
 }
 
 function chart(d, st) {
