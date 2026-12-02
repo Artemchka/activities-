@@ -91,6 +91,9 @@ svg text{fill:var(--hint);font-size:10px}
 .plan div{background:var(--card2);border-radius:10px;padding:7px 8px}
 .plan span{display:block;font-size:11px;color:var(--hint)}
 .plan b{font-size:15px;font-variant-numeric:tabular-nums}
+.fields.pl input{background:transparent;border-style:dashed;color:var(--green)}
+.fields.pl{margin-bottom:12px}
+.sub i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--green);margin-left:4px}
 .sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
@@ -146,14 +149,14 @@ function parseNum(s) {
   if (!m) return NaN;
   let n = parseFloat(m[1]);
   if (/^(к|k|т|тыс)$/.test(m[2] || '')) n *= 1e3; else if (/^(м|m|млн)$/.test(m[2] || '')) n *= 1e6;
-  return Math.round(n);
+  return Math.round(n * 100) / 100;
 }
 
 let TODAY = todayStr();
 const S = { tab: 'fact', factDate: TODAY, repMonth: TODAY.slice(0, 7), planMonth: TODAY.slice(0, 7), teamMonth: TODAY.slice(0, 7) };
 const D = {};          // данные по месяцам
 const loading = {};
-const drafts = { fact: {}, plan: {} };  // ключ: дата/месяц -> {id: {meet,vol,pay}}
+const drafts = { fact: {}, plan: {}, dplan: {} };  // ключ: дата/месяц -> {id: {meet,vol,pay}}
 
 function cacheGet(m) { try { return JSON.parse(localStorage.getItem('mpp_m_' + m) || 'null'); } catch (e) { return null; } }
 function cachePut(m, d) { try { localStorage.setItem('mpp_m_' + m, JSON.stringify(d)); } catch (e) {} }
@@ -253,7 +256,8 @@ function renderFact() {
   const d = needData(month); if (!d) return;
   const list = d.mpp.filter(m => m.active);
   const facts = {}; d.facts.forEach(f => { if (f.date === date) facts[f.id] = f; });
-  const dr = drafts.fact[date] || {};
+  const dr = drafts.fact[date] || {}, dpr = drafts.dplan[date] || {};
+  const custom = {}; (d.dayPlans || []).forEach(x => { if (x.date === date) custom[x.id] = x; });
   const wd = WD[utc(date).getUTCDay()];
   const sub = (date === TODAY ? 'сегодня, ' : date === shiftDate(TODAY, -1) ? 'вчера, ' : '') + wd;
   let h = '<h1>Факт за день <small>' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
@@ -262,21 +266,23 @@ function renderFact() {
   const tot = zero(), totP = zero();
   const nd = d.workdays.length || 1;
   list.forEach(m => {
-    const f = facts[m.id], e = dr[m.id], p = d.plans[m.id];
-    const dp = p ? { meet: num(p.meet) / nd, vol: num(p.vol) / nd, pay: num(p.pay) / nd } : null;
+    const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
+    const auto = p ? { meet: Math.round(num(p.meet) / nd * 10) / 10, vol: Math.round(num(p.vol) / nd), pay: Math.round(num(p.pay) / nd) } : null;
+    let dp = c ? { meet: c.meet, vol: c.vol, pay: c.pay } : auto;
+    if (pe) { const t = {}; ['meet', 'vol', 'pay'].forEach(k => { const n = parseNum(pe[k]); t[k] = n == null || isNaN(n) ? 0 : n; }); dp = t; }
+    const pv = k => pe ? pe[k] : dp ? fmtIn(dp[k]) : '';
     const v = k => e ? e[k] : f ? fmt(f[k]) : '';
     if (f) add(tot, f);
     if (dp) add(totP, dp);
     const dayIk = f && dp ? ik(f, dp, d) : null;
-    const badge = e ? '<span class="badge edit">изменено</span>'
+    const badge = e || pe ? '<span class="badge edit">изменено</span>'
       : dayIk != null ? '<span class="badge day" style="background:' + col(dayIk) + '">день ' + pf(dayIk) + '</span>'
       : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
     h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b>' + badge + '</div>' +
-      '<div class="sub">План на день</div>' +
-      (dp ? '<div class="plan"><div><span>Встречи</span><b>' + fmtMeet(dp.meet) + '</b></div><div><span>Объём</span><b>' + money(dp.vol) + '</b></div><div><span>Оплаты</span><b>' + money(dp.pay) + '</b></div></div>'
-          : '<div class="hint" style="margin-bottom:10px">План на месяц не задан</div>') +
+      '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : auto ? 'из месячного' : '') + '</i></div>' +
+      '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
-      '<div class="fields" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div></div>';
+      '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div></div>';
   });
   if (list.length) {
     const gIk = Object.keys(facts).length && totP.vol + totP.pay > 0 ? ik(tot, totP, d) : null;
@@ -289,26 +295,28 @@ function renderFact() {
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
-  setSave(Object.keys(dr).length ? 'Сохранить факт' : null, saveFacts);
+  setSave(Object.keys(dr).length || Object.keys(dpr).length ? 'Сохранить' : null, saveFacts);
 }
+const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function field(k, label, val) {
-  return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
+  return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
 }
 function bindFields(kind, key) {
   document.querySelectorAll('.fields input').forEach(inp => {
     inp.oninput = () => {
-      const id = inp.parentNode.parentNode.dataset.id;
       const box = inp.parentNode.parentNode;
-      const store = drafts[kind][key] = drafts[kind][key] || {};
+      const id = box.dataset.id;
+      const kd = box.dataset.kind || kind;
+      const store = drafts[kd][key] = drafts[kd][key] || {};
       const rec = store[id] = {};
       box.querySelectorAll('input').forEach(i => rec[i.dataset.k] = i.value);
       const badge = box.parentNode.querySelector('.badge');
       if (badge) { badge.className = 'badge edit'; badge.textContent = 'изменено'; }
-      setSave(kind === 'fact' ? 'Сохранить факт' : 'Сохранить планы', kind === 'fact' ? saveFacts : savePlans);
+      setSave(kind === 'fact' ? 'Сохранить' : 'Сохранить планы', kind === 'fact' ? saveFacts : savePlans);
     };
-    inp.onblur = () => { const n = parseNum(inp.value); if (n != null && !isNaN(n)) inp.value = fmt(n); };
-    inp.onfocus = () => { inp.value = inp.value.replace(/[ \s]/g, ''); };
+    inp.onblur = () => { const n = parseNum(inp.value); if (n != null && !isNaN(n)) inp.value = fmtIn(n); };
+    inp.onfocus = () => { const v = inp.value.replace(/[ \s]/g, ''); if (v !== inp.value) inp.value = v; setTimeout(() => { try { inp.select(); } catch (e) {} }, 0); };
   });
 }
 function collect(kind, key) {
@@ -327,18 +335,21 @@ function collect(kind, key) {
 async function saveFacts() {
   const date = S.factDate, month = date.slice(0, 7);
   const items = collect('fact', date); if (!items) return;
-  if (!items.length) return;
+  const planItems = collect('dplan', date); if (!planItems) return;
+  if (!items.length && !planItems.length) return;
   const d = D[month];
   if (d) {
-    const ids = items.map(i => i.id);
+    const ids = items.map(i => i.id), pids = planItems.map(i => i.id);
     d.facts = d.facts.filter(f => !(f.date === date && ids.includes(f.id))).concat(items.map(i => Object.assign({ date }, i)));
+    d.dayPlans = (d.dayPlans || []).filter(f => !(f.date === date && pids.includes(f.id))).concat(planItems.map(i => Object.assign({ date }, i)));
     cachePut(month, d);
   }
-  const backup = drafts.fact[date]; delete drafts.fact[date];
+  const b1 = drafts.fact[date], b2 = drafts.dplan[date];
+  delete drafts.fact[date]; delete drafts.dplan[date];
   haptic('success'); toast('Сохранено ✅'); render();
   busy(1);
-  try { const j = await api('facts', { date, items }); j._fresh = true; accept(j); api('rebuild', { month }).catch(() => {}); }
-  catch (e) { drafts.fact[date] = backup; haptic('error'); toast('Не сохранилось: ' + e.message); D[month] && (D[month]._fresh = false); }
+  try { const j = await api('facts', { date, items, planItems }); j._fresh = true; accept(j); if (items.length) api('rebuild', { month }).catch(() => {}); }
+  catch (e) { if (b1) drafts.fact[date] = b1; if (b2) drafts.dplan[date] = b2; haptic('error'); toast('Не сохранилось: ' + e.message); D[month] && (D[month]._fresh = false); }
   finally { busy(-1); safeRender(); }
 }
 
