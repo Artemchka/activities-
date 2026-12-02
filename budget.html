@@ -112,7 +112,7 @@ footer{padding:28px 0 calc(40px + env(safe-area-inset-bottom));color:var(--mute)
 </style>
 </head>
 <body>
-<div class="gate" id="gate"><p id="gateT">Загружаю…</p></div>
+<div class="gate" id="gate" hidden><p id="gateT"></p></div>
 <div class="wrap">
   <header>
     <h1>Расходы</h1>
@@ -186,7 +186,7 @@ footer{padding:28px 0 calc(40px + env(safe-area-inset-bottom));color:var(--mute)
 {
 const API='https://script.google.com/macros/s/AKfycbyT211WwKDAzR1T5pTm0iFfgwu8gZXscp6pV_p60UJeeX7Bj4UFWUiRqV5e5v1phf4/exec';
 const TG=window.Telegram&&window.Telegram.WebApp;
-const CATS=[['food','Продукты','#2f9e44','🛒'],['cafe','Кафе и доставка','#e8590c','🍽️'],['coffee','Кофе','#6f4e37','☕'],['auto','Транспорт и авто','#1971c2','🚗'],['home','Жильё и коммуналка','#5f3dc4','🏠'],['comm','Связь и подписки','#0c8599','📱'],['health','Здоровье и аптека','#c2255c','💊'],['clothes','Одежда и обувь','#9c36b5','👕'],['house','Дом и быт','#a07a3c','🧺'],['beauty','Красота и уход','#d6336c','💅'],['fun','Развлечения и отдых','#f08c00','🎉'],['gifts','Подарки','#e03131','🎁'],['kids','Лева','#15aabf','👶'],['pet','Питомец','#74b816','🐾'],['credit','Кредиты и рассрочки','#5c636a','💳'],['other','Другое','#868e96','📦']];
+const CATS=[['food','Продукты','#2f9e44','🛒'],['cafe','Кафе и доставка','#e8590c','🍽️'],['coffee','Кофе','#6f4e37','☕'],['lunch','Обеды','#f59f00','🍱'],['auto','Транспорт и авто','#1971c2','🚗'],['home','Жильё и коммуналка','#5f3dc4','🏠'],['comm','Связь и подписки','#0c8599','📱'],['health','Здоровье и аптека','#c2255c','💊'],['clothes','Одежда и обувь','#9c36b5','👕'],['house','Дом и быт','#a07a3c','🧺'],['beauty','Красота и уход','#d6336c','💅'],['fun','Развлечения и отдых','#f08c00','🎉'],['gifts','Подарки','#e03131','🎁'],['kids','Лева','#15aabf','👶'],['pet','Питомец','#74b816','🐾'],['credit','Кредиты и рассрочки','#5c636a','💳'],['other','Другое','#868e96','📦']];
 const CAT=Object.fromEntries(CATS.map(c=>[c[0],{name:c[1],color:c[2],em:c[3]}]));
 const NEED={need:'Нужно',want:'Желательно',skip:'Можно без'};
 const $=s=>document.querySelector(s);
@@ -342,7 +342,7 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('.more');if(!b)
 
 /* ---------- старт ---------- */
 const hdr=()=>{if(who)$('h1').textContent='Расходы · '+who};
-if(!TG||!TG.initData){render();updSave();$('#gateT').textContent='Откройте это приложение через Telegram-бота «Бюджет».'}
+if(!TG||!TG.initData){render();updSave();$('#gateT').textContent='Откройте это приложение через Telegram-бота «Бюджет».';$('#gate').hidden=false}
 else{
   try{TG.ready();TG.expand();if(TG.setHeaderColor)TG.setHeaderColor('#00a862')}catch(e){}
   fromCache(month);render();updSave();hdr();
