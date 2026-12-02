@@ -405,7 +405,7 @@ function renderFact() {
       '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
       '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div>' +
       '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
-      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>🆕 Новых клиентов за день</span><b>' + dayNc + '</b></div></div>';
+      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов за день</span><b>' + dayNc + '</b></div></div>';
   }
   if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
   if (hits.length) h = h.replace('<!--hits-->', '<div class="hits"><b>🎯 В цели дня: ' + hits.length + ' из ' + list.length + '</b><span>' + hits.map(esc).join(', ') + '</span></div>');
@@ -456,13 +456,14 @@ function noResultDays(d, id, date) {
   for (const x of list) { if (res[x]) break; n++; }
   return n;
 }
+function plural(n, one, few, many) { n = Math.abs(Math.round(n)); const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
 function dayWord(n) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; }
 function noResultBanner(d, id, date) {
   const n = noResultDays(d, id, date);
   if (n < 2) return '';
   return '<div class="nores' + (n >= 4 ? ' hard' : '') + '">⚠️ ' + n + ' ' + dayWord(n) + ' без результата</div>';
 }
-const DAY_MEET = 4;   // план встреч на день по умолчанию
+const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
@@ -660,7 +661,7 @@ function metric(label, f, p, st, isMoney, target) {
 function callsCard(d) {
   const list = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1);
   const total = list.reduce((a, c) => a + c.calls, 0);
-  let h = '<div class="card"><div class="mpp"><b>📞 Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' звонков</span></div>';
+  let h = '<div class="card"><div class="mpp"><b>📞 Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' ' + plural(total, 'звонок', 'звонка', 'звонков') + '</span></div>';
   if (!list.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть внизу вкладки «Факт», в карточке «Группа за день».</div></div>';
   const last = list[list.length - 1];
   h += '<div class="row3"><div><span>Всего</span><b>' + fmt(total) + '</b></div><div><span>В среднем</span><b>' + fmt(total / list.length) + '</b><span>в день</span></div><div><span>' + shortDate(last.date) + '</span><b>' + fmt(last.calls) + '</b><span>последний</span></div></div>';
@@ -669,7 +670,7 @@ function callsCard(d) {
 function newcCard(st) {
   const total = st.rows.reduce((a, r) => a + r.newc, 0);
   const rows = st.rows.filter(r => r.newc).sort((a, b) => b.newc - a.newc);
-  let h = '<div class="card"><div class="mpp"><b>🆕 Новые клиенты</b><span class="badge ' + (total ? 'ylw' : '') + '">' + total + ' продаж</span></div>';
+  let h = '<div class="card"><div class="mpp"><b>Новые клиенты</b><span class="badge ' + (total ? 'ylw' : '') + '">' + total + ' ' + plural(total, 'продажа', 'продажи', 'продаж') + '</span></div>';
   if (!rows.length) return h + '<div class="hint">Продаж новым клиентам в этом месяце пока нет. Отмечайте их кнопкой «+» справа от карточки МПП во вкладке «Факт».</div></div>';
   return h + '<div class="pol">' + rows.map(r => '<div><span>' + esc(r.name) + '</span><b class="y">' + r.newc + '</b></div>').join('') + '</div></div>';
 }
@@ -774,10 +775,27 @@ function renderPlan() {
       '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', '', tv, 'Что сделать (например: 3 пакета Премиум)') + field('taskPlan', '', tpv) + '</div></div>';
   });
   h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
+  const meetPlan = DAY_MEET * d.workdays.length;
+  h += '<button class="btn ghost" id="meet3" style="margin-bottom:8px">🤝 Встречи: ' + DAY_MEET + ' в день × ' + d.workdays.length + ' раб. дн. = ' + meetPlan + ' на МПП</button>';
   if (Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">📋 Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
   bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); });
   bindFields('plan', month);
+  const m3 = $('#meet3');
+  if (m3) m3.onclick = () => {
+    const store = drafts.plan[month] = drafts.plan[month] || {};
+    list.forEach(m => {
+      const p = d.plans[m.id], e = store[m.id] || {};
+      store[m.id] = {
+        meet: String(meetPlan),
+        vol: 'vol' in e ? e.vol : p ? fmt(p.vol) : '',
+        pay: 'pay' in e ? e.pay : p ? fmt(p.pay) : '',
+        task: 'task' in e ? e.task : p ? p.task || '' : '',
+        taskPlan: 'taskPlan' in e ? e.taskPlan : p && p.taskPlan ? fmtIn(p.taskPlan) : '',
+      };
+    });
+    toast('Встречи: ' + meetPlan + ' у каждого. Нажмите «Сохранить планы»'); render();
+  };
   const cp = $('#copy');
   if (cp) cp.onclick = () => {
     const store = drafts.plan[month] = drafts.plan[month] || {}; let n = 0;
