@@ -114,7 +114,7 @@ svg text{fill:var(--hint);font-size:10px}
 .po{white-space:nowrap}
 .po{border:1.5px solid #2f4236;background:#111814;color:var(--hint);font-size:12px;font-weight:700;letter-spacing:.03em;border-radius:20px;padding:3px 9px;line-height:1.2}
 .po.on{border-color:#facc15;background:#facc15;color:#1a1400;box-shadow:0 0 12px rgba(250,204,21,.55)}
-.potag{font-size:11px;font-weight:700;color:var(--green);border:1px solid rgba(34,197,94,.5);border-radius:10px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+.potag{white-space:nowrap;display:inline-block;font-size:11px;font-weight:700;color:var(--green);border:1px solid rgba(34,197,94,.5);border-radius:10px;padding:1px 6px;margin-left:4px;vertical-align:2px}
 .pol{display:grid;gap:6px}
 .pol div{display:flex;justify-content:space-between;background:var(--card2);border-radius:10px;padding:7px 10px;font-size:14px}
 .pol b{color:var(--green)}
@@ -673,8 +673,26 @@ function chart(d, st) {
   s += line('tvol', 'var(--c-vol)', true) + line('tpay', 'var(--c-pay)', true) + line('meet', 'var(--c-meet)') + line('vol', 'var(--c-vol)') + line('pay', 'var(--c-pay)');
   const last = pts.reduce((a, p, i) => p.vol != null || p.pay != null ? i : a, -1);
   if (last >= 0) ['meet', 'vol', 'pay'].forEach(k => { const c = { meet: 'var(--c-meet)', vol: 'var(--c-vol)', pay: 'var(--c-pay)' }[k]; if (pts[last][k] != null) s += '<circle cx="' + X(last) + '" cy="' + Y(pts[last][k]) + '" r="3" fill="' + c + '"/>'; });
-  [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i).forEach(i => {
-    s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle') + '">' + shortDate(pts[i].x) + '</text>';
+  // Контрольные точки целевого графика: конец каждой «недели» из рабочих дней
+  const ticks = [0];
+  weeksOf(d.workdays).forEach((w, wi) => {
+    if (!w.length) return;
+    const i = pts.findIndex(p => p.x === w[w.length - 1]);
+    if (i < 0) return;
+    ticks.push(i);
+    const x = X(i).toFixed(1);
+    s += '<line x1="' + x + '" x2="' + x + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#3a4d40" stroke-width="1" stroke-dasharray="2 3"/>';
+    const yv = Y(TARGET.vol[wi]), yp = Y(TARGET.pay[wi]);
+    const anchor = i === pts.length - 1 ? 'end' : 'middle', dx = i === pts.length - 1 ? -6 : 0;
+    s += '<circle cx="' + x + '" cy="' + yv.toFixed(1) + '" r="3.5" fill="#070a08" stroke="var(--c-vol)" stroke-width="1.8"/>';
+    s += '<circle cx="' + x + '" cy="' + yp.toFixed(1) + '" r="3.5" fill="#070a08" stroke="var(--c-pay)" stroke-width="1.8"/>';
+    if (wi < 3) {
+      s += '<text x="' + (X(i) + dx) + '" y="' + (yv - 7).toFixed(1) + '" text-anchor="' + anchor + '" style="fill:var(--c-vol);font-weight:700">' + Math.round(TARGET.vol[wi] * 100) + '</text>';
+      s += '<text x="' + (X(i) + dx) + '" y="' + (yp + 14).toFixed(1) + '" text-anchor="' + anchor + '" style="fill:var(--c-pay);font-weight:700">' + Math.round(TARGET.pay[wi] * 100) + '</text>';
+    }
+  });
+  ticks.forEach((i, n) => {
+    s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (n === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle') + '">' + shortDate(pts[i].x) + '</text>';
   });
   s += '</svg><div class="legend"><span><i style="background:var(--c-vol)"></i>Объём</span><span><i style="background:var(--c-pay)"></i>Оплаты</span><span><i style="background:var(--c-meet)"></i>Встречи</span><span><i style="background:repeating-linear-gradient(90deg,var(--c-vol) 0 4px,transparent 4px 7px)"></i>Цель объёма</span><span><i style="background:repeating-linear-gradient(90deg,var(--c-pay) 0 4px,transparent 4px 7px)"></i>Цель оплат</span></div>';
   return s;
