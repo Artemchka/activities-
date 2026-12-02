@@ -152,6 +152,10 @@ svg text{fill:var(--hint);font-size:10px}
 .badge.ylw{background:#facc15;color:#1a1400}
 .pol b.y{color:#facc15}
 .potag.y{color:#facc15;border-color:rgba(250,204,21,.55)}
+.gnc{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.gnc span{font-size:13px;color:var(--hint)}
+.gnc b{font-size:20px;font-weight:800;color:var(--hint);min-width:44px;text-align:center;border:1.5px solid #2f4236;border-radius:12px;padding:4px 10px}
+.gnc.on b{color:#1a1400;background:#facc15;border-color:#facc15;box-shadow:0 0 12px rgba(250,204,21,.4)}
 .sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
@@ -358,13 +362,15 @@ function renderFact() {
       '<b>' + nc + '</b><span>новый<br>клиент</span>' + (nc ? '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать">−</button>' : '<i></i>') + '</div></div>';
   });
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
+  const dayNc = (d.newc || []).reduce((s2, c) => s2 + (c.date === date && list.some(m => m.id === c.id) ? num(c.count) : 0), 0);
   if (list.length) {
     const gIk = Object.keys(facts).length && totP.vol + totP.pay > 0 ? ik(tot, totP, d) : null;
     h += '<div class="card"><div class="mpp"><b>Группа за день</b>' + (gIk != null ? '<span class="badge day" style="background:' + col(gIk) + '">' + pf(gIk) + '</span>' : '') + '</div>' +
       '<div class="row3"><div><span>Встречи</span><b>' + fmt(tot.meet) + '</b><span>план ' + fmtMeet(totP.meet) + '</span></div>' +
       '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
       '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div>' +
-      '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div></div>';
+      '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
+      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>🆕 Новых клиентов за день</span><b>' + dayNc + '</b></div></div>';
   }
   if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
   if (hits.length) h = h.replace('<!--hits-->', '<div class="hits"><b>🎯 В цели дня: ' + hits.length + ' из ' + list.length + '</b><span>' + hits.map(esc).join(', ') + '</span></div>');
