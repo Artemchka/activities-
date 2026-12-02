@@ -598,7 +598,7 @@ function weeksCard(d, st) {
   if (!st.total.hasPlan) return '';
   const tp = st.total.plan;
   const W = weeksOf(d.workdays);
-  let h = '<div class="card"><div class="mpp"><b>🎯 Целевой график</b><span class="badge">нарастающим</span></div><div class="wk">' +
+  let h = '<div class="card"><div class="mpp"><b>Целевой график</b></div><div class="wk">' +
     '<div class="wh"><span></span><span>Объём</span><span>Оплаты</span></div>';
   for (let s = 0; s < 4; s++) {
     if (!W[s].length) continue;
@@ -644,10 +644,10 @@ const nextM = () => { S.repMonth = shiftMonth(S.repMonth, 1); render(); };
 function groupCard(r, st, d) {
   if (!r.hasPlan) return '<div class="card"><b>Группа</b><div class="hint">План на месяц не задан. Задайте его во вкладке «Планы».</div>' +
     '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
-  let h = '<div class="card"><div class="mpp"><b>👥 Группа</b>' + (st.isCurrent ? '' : '<span class="badge">итог месяца</span>') + '</div>';
-  h += metric('🤝 Встречи', r.fact.meet, r.plan.meet, st, false);
-  h += metric('📦 Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol'));
-  h += metric('💰 Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay'));
+  let h = '<div class="card"><div class="mpp"><b>Группа</b>' + (st.isCurrent ? '' : '<span class="badge">итог месяца</span>') + '</div>';
+  h += metric('Встречи', r.fact.meet, r.plan.meet, st, false);
+  h += metric('Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol'));
+  h += metric('Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay'));
   return h + '</div>';
 }
 function metric(label, f, p, st, isMoney, target) {
@@ -661,7 +661,7 @@ function metric(label, f, p, st, isMoney, target) {
 function callsCard(d) {
   const list = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1);
   const total = list.reduce((a, c) => a + c.calls, 0);
-  let h = '<div class="card"><div class="mpp"><b>📞 Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' ' + plural(total, 'звонок', 'звонка', 'звонков') + '</span></div>';
+  let h = '<div class="card"><div class="mpp"><b>Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' ' + plural(total, 'звонок', 'звонка', 'звонков') + '</span></div>';
   if (!list.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть внизу вкладки «Факт», в карточке «Группа за день».</div></div>';
   const last = list[list.length - 1];
   h += '<div class="row3"><div><span>Всего</span><b>' + fmt(total) + '</b></div><div><span>В среднем</span><b>' + fmt(total / list.length) + '</b><span>в день</span></div><div><span>' + shortDate(last.date) + '</span><b>' + fmt(last.calls) + '</b><span>последний</span></div></div>';
