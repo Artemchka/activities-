@@ -462,7 +462,7 @@ function noResultBanner(d, id, date) {
   if (n < 2) return '';
   return '<div class="nores' + (n >= 4 ? ' hard' : '') + '">⚠️ ' + n + ' ' + dayWord(n) + ' без результата</div>';
 }
-const DAY_MEET = 4;   // план встреч на день по умолчанию
+const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
@@ -774,10 +774,27 @@ function renderPlan() {
       '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', '', tv, 'Что сделать (например: 3 пакета Премиум)') + field('taskPlan', '', tpv) + '</div></div>';
   });
   h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
+  const meetPlan = DAY_MEET * d.workdays.length;
+  h += '<button class="btn ghost" id="meet3" style="margin-bottom:8px">🤝 Встречи: ' + DAY_MEET + ' в день × ' + d.workdays.length + ' раб. дн. = ' + meetPlan + ' на МПП</button>';
   if (Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">📋 Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
   bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); });
   bindFields('plan', month);
+  const m3 = $('#meet3');
+  if (m3) m3.onclick = () => {
+    const store = drafts.plan[month] = drafts.plan[month] || {};
+    list.forEach(m => {
+      const p = d.plans[m.id], e = store[m.id] || {};
+      store[m.id] = {
+        meet: String(meetPlan),
+        vol: 'vol' in e ? e.vol : p ? fmt(p.vol) : '',
+        pay: 'pay' in e ? e.pay : p ? fmt(p.pay) : '',
+        task: 'task' in e ? e.task : p ? p.task || '' : '',
+        taskPlan: 'taskPlan' in e ? e.taskPlan : p && p.taskPlan ? fmtIn(p.taskPlan) : '',
+      };
+    });
+    toast('Встречи: ' + meetPlan + ' у каждого. Нажмите «Сохранить планы»'); render();
+  };
   const cp = $('#copy');
   if (cp) cp.onclick = () => {
     const store = drafts.plan[month] = drafts.plan[month] || {}; let n = 0;
