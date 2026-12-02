@@ -40,8 +40,8 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .mpp{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
 .mpp b{font-size:16px}
 .badge{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--hint);white-space:nowrap}
-.badge.ok{background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green)}
-.badge.edit{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.badge.ok{background:#123620;color:var(--green)}
+.badge.edit{background:#123620;color:var(--accent)}
 .fields{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px}
 .fields label{display:block;font-size:12px;color:var(--hint);margin-bottom:3px}
 .fields input{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px 8px;font-size:16px;font-variant-numeric:tabular-nums;outline:none}
@@ -67,7 +67,7 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 svg text{fill:var(--hint);font-size:10px}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:600;background:var(--accent);color:var(--accent-text)}
-.btn.ghost{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.btn.ghost{background:#11301d;color:var(--accent)}
 .btn:disabled{opacity:.5}
 .team{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 .team:last-child{border-bottom:0}
@@ -78,11 +78,11 @@ svg text{fill:var(--hint);font-size:10px}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
 .add button{width:auto;padding:0 16px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:rgba(7,10,8,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
-.tabs button{border:1.5px solid #2f4236;background:rgba(17,24,20,.6);color:var(--hint);font-size:11px;font-weight:500;padding:7px 0 6px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:.15s}
-.tabs button.on{border-color:var(--green);color:var(--green);background:rgba(34,197,94,.1);font-weight:600}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#070a08;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{border:1.5px solid #2f4236;background:#111814;color:var(--hint);font-size:11px;font-weight:500;padding:7px 0 6px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:.15s}
+.tabs button.on{border-color:var(--green);color:var(--green);background:#10291a;font-weight:600}
 .save{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 24px rgba(34,197,94,.35)}
-.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(20,20,20,.88);color:#fff;padding:9px 14px;border-radius:12px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1b241e;color:#fff;padding:9px 14px;border-radius:12px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
 .toast.show{opacity:1}
 .status{text-align:center;font-size:12px;color:var(--hint);min-height:16px;margin:2px 0 8px}
 .gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:var(--bg);z-index:20;color:var(--hint)}
@@ -91,30 +91,35 @@ svg text{fill:var(--hint);font-size:10px}
 .plan div{background:var(--card2);border-radius:10px;padding:7px 8px}
 .plan span{display:block;font-size:11px;color:var(--hint)}
 .plan b{font-size:15px;font-variant-numeric:tabular-nums}
-.fields.pl input{background:transparent;border-style:dashed;color:var(--green)}
+.fields.pl input{background:#0d1410;border-style:dashed;color:var(--green)}
 .fields.pl{margin-bottom:12px}
 .sub i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--green);margin-left:4px}
 .tr{display:flex;align-items:center;gap:10px}
-.del{border:0;background:color-mix(in srgb,var(--red) 14%,transparent);border-radius:10px;width:36px;height:32px;font-size:16px}
+.del{border:0;background:#2a1614;border-radius:10px;width:36px;height:32px;font-size:16px}
 .fields.task{grid-template-columns:1fr 70px}
 .fields.one{grid-template-columns:1fr}
 .spec{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .spec-h{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:6px}
 .spec-h b{white-space:nowrap}
-.card.hit{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 0 22px rgba(34,197,94,.28);background:linear-gradient(180deg,rgba(34,197,94,.1),var(--card) 55%)}
+.card.hit{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 0 22px rgba(34,197,94,.28);background:linear-gradient(180deg,#132a1b,#111814 55%)}
 .card.hit .mpp b{color:var(--green)}
 .badge.hitb{background:var(--green)}
-.hits{display:flex;flex-direction:column;gap:2px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.45);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+.hits{display:flex;flex-direction:column;gap:2px;background:#122a1a;border:1px solid rgba(34,197,94,.45);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
 .hits b{color:var(--green)}
 .hits span{color:var(--text);font-size:13px}
 .mpp{align-items:center}
 .hd{display:flex;align-items:center;gap:6px}
-.po{border:1.5px solid #2f4236;background:transparent;color:var(--hint);font-size:12px;font-weight:700;letter-spacing:.03em;border-radius:20px;padding:3px 9px;line-height:1.2}
-.po.on{border-color:var(--green);background:var(--green);color:#04120a}
+.po{border:1.5px solid #2f4236;background:#111814;color:var(--hint);font-size:12px;font-weight:700;letter-spacing:.03em;border-radius:20px;padding:3px 9px;line-height:1.2}
+.po.on{border-color:#facc15;background:#facc15;color:#1a1400;box-shadow:0 0 12px rgba(250,204,21,.55)}
 .potag{font-size:11px;font-weight:700;color:var(--green);border:1px solid rgba(34,197,94,.5);border-radius:10px;padding:1px 6px;margin-left:4px;vertical-align:2px}
 .pol{display:grid;gap:6px}
 .pol div{display:flex;justify-content:space-between;background:var(--card2);border-radius:10px;padding:7px 10px;font-size:14px}
 .pol b{color:var(--green)}
+.card.miss{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 22px rgba(239,90,79,.25);background:linear-gradient(180deg,#2a1513,#111814 55%)}
+.card.miss .mpp b{color:var(--red)}
+.misses{display:flex;flex-direction:column;gap:2px;background:#2a1513;border:1px solid #7a2e28;border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+.misses b{color:var(--red)}
+.misses span{color:var(--text);font-size:13px}
 .sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:0 0 6px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
@@ -285,7 +290,8 @@ function renderFact() {
   let h = '<h1>Факт за день <small>' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
   h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + '<!--hits-->';
   if (!list.length) h += noTeam();
-  const hits = [];
+  const hits = [], misses = [];
+  const late = date < TODAY || (date === TODAY && afterDeadline());
   const tot = zero(), totP = zero();
   const nd = d.workdays.length || 1;
   list.forEach(m => {
@@ -303,9 +309,11 @@ function renderFact() {
       : dayIk != null ? '<span class="badge day" style="background:' + col(dayIk) + '">день ' + pf(dayIk) + '</span>'
       : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
     const hit = !e && !pe && dayIk != null && dayIk >= 1;
+    const miss = late && !hit && !e && !pe && !!dp;
     if (hit) hits.push(m.name);
+    if (miss) misses.push(m.name);
     const poOn = (d.po || []).some(x => x.date === date && x.id === m.id);
-    h += '<div class="card' + (hit ? ' hit' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
+    h += '<div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '</div></div>' +
       '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : auto ? 'из месячного' : '') + '</i></div>' +
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
@@ -320,6 +328,7 @@ function renderFact() {
       '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
       '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div></div>';
   }
+  if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
   if (hits.length) h = h.replace('<!--hits-->', '<div class="hits"><b>🎯 В цели дня: ' + hits.length + ' из ' + list.length + '</b><span>' + hits.map(esc).join(', ') + '</span></div>');
   $('#app').innerHTML = h;
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
@@ -340,6 +349,16 @@ function specBlock(d, m, p, f, e, date) {
     (p.taskPlan ? '<b style="color:' + col(r) + '">' + fmtIn(total) + ' из ' + fmtIn(p.taskPlan) + ' за месяц</b>' : '') + '</div>' +
     '<div class="fields one" data-kind="fact" data-id="' + m.id + '"><div><label>Сделано сегодня</label><input data-k="spec" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div></div></div>';
 }
+// Дедлайн дня — 17:30 по Алматы
+function afterDeadline() {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':').map(Number);
+  return p[0] * 60 + p[1] >= 17 * 60 + 30;
+}
+let _late = afterDeadline();
+setInterval(() => {
+  const t = todayStr(); if (t !== TODAY) TODAY = t;
+  const l = afterDeadline(); if (l !== _late) { _late = l; if (S.tab === 'fact') safeRender(); }
+}, 30000);
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
