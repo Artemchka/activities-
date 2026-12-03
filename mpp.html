@@ -274,6 +274,7 @@ html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
 .link{color:var(--accent);text-decoration:none;font-size:14px;display:block;text-align:center;padding:6px}
+.shares{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.shares .btn{font-size:13px;padding:12px 6px}
 </style>
 </head>
 <body>
@@ -455,6 +456,7 @@ function renderFact() {
   const late = date < TODAY || (date === TODAY && afterDeadline());
   const tot = zero(), totP = zero();
   const nd = d.workdays.length || 1;
+  const dayRows = [];
   list.forEach(m => {
     const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
     const auto = { meet: DAY_MEET, vol: p ? Math.round(num(p.vol) / nd) : 0, pay: p ? Math.round(num(p.pay) / nd) : 0 };
@@ -474,6 +476,7 @@ function renderFact() {
     if (miss) misses.push(m.name);
     const poRec = (d.po || []).find(x => x.date === date && x.id === m.id), poOn = !!poRec;
     const nc = newcOf(d, date, m.id);
+    dayRows.push({ name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn });
     h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '</div></div>' +
       noResultBanner(d, m.id, date) +
@@ -494,7 +497,8 @@ function renderFact() {
       '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
       '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div>' +
       '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
-      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов за день</span><b>' + dayNc + '</b></div></div>';
+      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов за день</span><b>' + dayNc + '</b></div></div>' +
+      '<div class="shares"><button class="btn" id="shPlan">📋 Планы на день в чат</button><button class="btn" id="shFact">✅ Факт за день в чат</button></div>';
   }
   if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
   if (hits.length) h = h.replace('<!--hits-->', '<div class="hits"><b>🎯 В цели дня: ' + hits.length + ' из ' + list.length + '</b><span>' + hits.map(esc).join(', ') + '</span></div>');
@@ -502,6 +506,9 @@ function renderFact() {
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
+  const dayInfo = { date, rows: dayRows, tot, totP, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
+  if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
+  if ($('#shFact')) $('#shFact').onclick = () => shareDay('fact', dayInfo);
   document.querySelectorAll('.po').forEach(b => b.onclick = () => togglePo(d, date, Number(b.dataset.id)));
   document.querySelectorAll('input[data-po]').forEach(inp => {
     const saveNote = async () => {
@@ -716,6 +723,70 @@ function weeksCard(d, st) {
   }
   if (d.month === TODAY.slice(0, 7)) h += '<div class="hint" style="margin-top:8px">Цель на сегодня: объём ' + pf(targetNow(d, 'vol')) + ' · оплаты ' + pf(targetNow(d, 'pay')) + '</div>';
   return h + '</div></div>';
+}
+
+// --- Картинка дня: планы утром, факт вечером ---
+function drawDay(mode, I) {
+  const S2 = 2, W = 540, P = 24, rows = I.rows;
+  const H = 150 + rows.length * (mode === 'fact' ? 44 : 34) + (mode === 'fact' ? 110 : 70);
+  const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
+  const c = cv.getContext('2d'); c.scale(S2, S2);
+  if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
+  const F = (w, s) => w + ' ' + s + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  const G = '#22c55e', R = '#ef5a4f', T = '#eef5ef', HN = '#7f8f84', Y = '#facc15';
+  c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
+  c.fillStyle = T; c.font = F(800, 22); c.fillText(mode === 'plan' ? 'Планы на день' : 'Факт за день', P + 8, 50);
+  c.fillStyle = HN; c.font = F(400, 13); c.fillText(dateLabel(I.date) + ', ' + WD[utc(I.date).getUTCDay()], P + 8, 72);
+  let y = 108;
+  const cols = [P + 8, 230, 330, 440];
+  c.fillStyle = HN; c.font = F(600, 11);
+  ['МПП', 'ВСТРЕЧИ', 'ОБЪЁМ', 'ОПЛАТЫ'].forEach((t, i) => c.fillText(t, cols[i], y));
+  y += 10; c.fillStyle = '#223028'; c.fillRect(P + 8, y, W - 2 * P - 16, 1); y += 24;
+  const cell = (fv, pv, isM) => mode === 'plan' ? (isM ? fmt(pv) : money(pv)) : (isM ? fmt(fv) : money(fv));
+  rows.forEach(r => {
+    const dp = r.dp || { meet: 0, vol: 0, pay: 0 }, f = r.f || { meet: 0, vol: 0, pay: 0 };
+    c.fillStyle = mode === 'fact' ? (r.hit ? G : r.miss ? R : T) : T; c.font = F(600, 14);
+    let nm = (mode === 'fact' && r.hit ? '🎯 ' : '') + r.name; while (c.measureText(nm).width > 190 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    c.fillText(nm, cols[0], y);
+    [['meet', true], ['vol', false], ['pay', false]].forEach(([k, isM], i) => {
+      c.font = F(700, 14);
+      if (mode === 'plan') { c.fillStyle = T; c.fillText(cell(0, num(dp[k]), isM), cols[i + 1], y); }
+      else {
+        const fv = num(f[k]), pv = num(dp[k]);
+        c.fillStyle = !r.f ? HN : pv > 0 ? (fv >= pv ? G : R) : T;
+        c.fillText(r.f ? cell(fv, 0, isM) : '—', cols[i + 1], y);
+        if (pv > 0) { c.fillStyle = HN; c.font = F(400, 11); c.fillText('план ' + (isM ? fmt(pv) : money(pv)), cols[i + 1], y + 15); }
+      }
+    });
+    if (mode === 'fact' && (r.nc || r.po)) { c.fillStyle = Y; c.font = F(600, 10); c.fillText((r.nc ? 'НК ' + r.nc : '') + (r.nc && r.po ? ' · ' : '') + (r.po ? 'ПО' : ''), cols[0], y + 15); }
+    y += mode === 'fact' ? 44 : 34;
+  });
+  c.fillStyle = '#223028'; c.fillRect(P + 8, y - 18, W - 2 * P - 16, 1);
+  c.fillStyle = T; c.font = F(700, 14); c.fillText('Группа', cols[0], y + 6);
+  [['meet', true], ['vol', false], ['pay', false]].forEach(([k, isM], i) => {
+    const v = mode === 'plan' ? I.totP[k] : I.tot[k];
+    c.fillStyle = mode === 'plan' ? T : (num(v) >= num(I.totP[k]) && num(I.totP[k]) > 0 ? G : T);
+    c.fillText(isM ? fmt(v) : money(v), cols[i + 1], y + 6);
+    if (mode === 'fact') { c.fillStyle = HN; c.font = F(400, 11); c.fillText('план ' + (isM ? fmt(I.totP[k]) : money(I.totP[k])), cols[i + 1], y + 22); c.font = F(700, 14); }
+  });
+  if (mode === 'fact') {
+    const hits = rows.filter(r => r.hit).length;
+    c.fillStyle = T; c.font = F(600, 13);
+    c.fillText('В цели дня: ' + hits + ' из ' + rows.length + '   ·   Новых клиентов: ' + I.nc + '   ·   Звонков за ГЧ: ' + fmt(I.calls), P + 8, y + 52);
+  }
+  return cv;
+}
+async function shareDay(mode, I) {
+  const b = $(mode === 'plan' ? '#shPlan' : '#shFact'), lbl = b.textContent;
+  if (Object.keys(drafts.fact[I.date] || {}).length || Object.keys(drafts.dplan[I.date] || {}).length) { toast('Сначала сохраните изменения'); return; }
+  b.disabled = true; b.textContent = 'Отправляю…';
+  try {
+    const png = drawDay(mode, I).toDataURL('image/png');
+    await api('shareImage', { png, caption: (mode === 'plan' ? 'Планы на день · ' : 'Факт за день · ') + dateLabel(I.date) });
+    haptic('success'); toast('Картинка в чате с ботом');
+  } catch (e) { haptic('error'); toast('Не отправилось: ' + e.message); }
+  finally { b.disabled = false; b.textContent = lbl; }
 }
 
 // --- Картинка итогов ---
