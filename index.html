@@ -317,6 +317,15 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 .mstx{font-size:14px;font-weight:600;min-height:20px;margin:10px 0 0}
 .tb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:8px 0;font-size:15px}.tb span:last-child{font-weight:600;white-space:nowrap}
 .tb i{grid-column:1/-1;display:block;height:8px;border-radius:99px;background:#fff;opacity:.9}
+/* тренировки — красный */
+:root{--trn:#d7261e}
+.tile.t1{background-color:var(--trn)}
+#sport .top{background-color:var(--trn)}
+.bar a.nv1{border-color:var(--trn);color:light-dark(var(--trn),#ff8a80)}
+.bar a.nv1:hover,.bar a.nv1.on{background:var(--trn);color:#fff}
+.bar a.nv1 .dot,.bar a.nv1.on .dot{background:var(--trn)}
+.wp1{background:color-mix(in srgb,var(--trn) 14%,transparent);color:light-dark(var(--trn),#ff8a80)}
+@media(max-width:600px){.bar a.nv1.on{color:var(--trn);background:none}.bar a.nv1 .dot,.bar a.nv1.on .dot{background:var(--trn)}}
 </style>
 </head>
 <body>
@@ -401,15 +410,14 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   <div class="sum" id="exsum"></div>
   <div class="fig" id="figw"><svg id="chart" role="img" aria-label="Рабочий вес по тренировкам"></svg></div>
   <p class="mut" id="chartcap"></p>
-  <table class="stack" id="extab"></table>
+  <table class="stack" id="extab" hidden></table>
   <h2>Мой вес</h2>
   <div class="sum" id="bwsum"></div>
   <div class="fig" id="bwfig" style="min-height:240px"><svg id="bwchart" role="img" aria-label="Вес тела по замерам"></svg></div>
   <p class="mut" id="bwcap"></p>
   <h2 style="margin-top:28px">Нагрузка по неделям</h2>
   <div id="weeks"></div>
-  <h2 style="margin-top:28px">Рекорды</h2>
-  <table class="stack" id="recs"></table>
+  <table class="stack" id="recs" hidden></table>
   <h2 style="margin-top:28px">Отчёт в бота</h2>
   <div id="rep-box" style="background:var(--card);border-radius:14px;padding:16px">
    <p class="mut" style="margin:0 0 10px">Каждое воскресенье в 20:00 бот присылает картинку с итогами недели: тренировки, группы мышц, рекорды, максимальные веса и вес тела.</p>
@@ -1000,7 +1008,7 @@ function buildReport(){
  const days=new Set(W.map(w=>w.d)).size;
  const cap=[`🏋️ Итоги недели ${range}`,`Тренировок: ${days} из 3`,gl.length?`Группы: ${gl.map(([g,c])=>c>1?g+' ×'+c:g).join(', ')}`:'',recs.length?`🏆 Рекорды: ${recs.slice(0,3).map(r=>`${r.n} ${nf(r.w)} кг`).join('; ')}`:'',cur?`⚖️ Вес: ${nf(cur.v)} кг${before?` (${cur.v-before.v>0?'+':cur.v-before.v<0?'−':''}${nf(Math.abs(cur.v-before.v))} за неделю)`:''}`:''].filter(Boolean).join('\n');
  const hash=JSON.stringify([a,W.map(w=>[w.d,w.t,w.e]),bw.slice(-12)]);
- return{canvas:FC,img:FC.toDataURL('image/png'),text:'',week:a,hash}}
+ return{canvas:FC,img:FC.toDataURL('image/jpeg',0.86),text:'',week:a,hash}}
 async function uploadReport(send){const st=document.getElementById('rep-st');const say=t=>{if(st)st.textContent=t};
  let r;try{r=buildReport()}catch(e){say('Не получилось собрать отчёт: '+e.message);return}
  const pv=document.getElementById('rep-pv');if(pv)pv.src=r.img;
