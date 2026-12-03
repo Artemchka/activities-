@@ -307,7 +307,7 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 <div class="status" id="status"></div>
 <button class="btn save" id="save" hidden></button>
 <nav class="tabs" id="tabs">
-  <button data-t="fact"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>Факт</button>
+  <button data-t="fact"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>День</button>
   <button data-t="report"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>Итоги</button>
   <button data-t="plan"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>Планы</button>
   <button data-t="team"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M18 14.3c1.6.6 2.7 2 3 4.7"/></svg>Команда</button>
@@ -451,7 +451,7 @@ function needData(month) {
   if (!D[month]._fresh) load(month);
   return D[month];
 }
-const title = () => ({ fact: 'Факт за день', report: 'Итоги', plan: 'Планы', team: 'Команда', rg: 'РГ' })[S.tab];
+const title = () => ({ fact: 'День', report: 'Итоги', plan: 'Планы', team: 'Команда', rg: 'РГ' })[S.tab];
 
 function navHtml(label, sub, prevDis, nextDis, withDate) {
   return '<div class="nav"><button id="prev"' + (prevDis ? ' disabled' : '') + '>‹</button><div class="mid">' + label +
@@ -472,7 +472,7 @@ function renderFact() {
   const custom = {}; (d.dayPlans || []).forEach(x => { if (x.date === date) custom[x.id] = x; });
   const wd = WD[utc(date).getUTCDay()];
   const sub = (date === TODAY ? 'сегодня, ' : date === shiftDate(TODAY, -1) ? 'вчера, ' : '') + wd;
-  let h = '<h1>Факт за день <small>' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
+  let h = '<h1>День <small>внесено ' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
   h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + '<!--sum--><!--hits-->';
   if (!list.length) h += noTeam();
   const hits = [], misses = [];
@@ -540,8 +540,6 @@ function renderFact() {
     h = h.replace('<!--sum-->', '<div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>');
   }
-  if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
-  if (hits.length) h = h.replace('<!--hits-->', '<div class="hits"><b>🎯 В цели дня: ' + hits.length + ' из ' + list.length + '</b><span>' + hits.map(esc).join(', ') + '</span></div>');
   $('#app').innerHTML = h;
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
