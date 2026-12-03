@@ -404,6 +404,12 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   <datalist id="exl"></datalist>
  </section>
  <section id="progress" hidden="">
+  <div id="rep-box" style="margin-bottom:18px">
+   <input id="rep-url" hidden autocomplete="off"><button type="button" id="rep-save" hidden>Сохранить</button>
+   <button type="button" id="rep-send" class="pri">Прислать отчёт за неделю в бота</button>
+   <p class="status" id="rep-st" role="status"></p>
+   <img id="rep-pv" alt="" hidden>
+  </div>
   <label for="exsel">Упражнение</label>
   <select id="exsel"></select>
   <div class="chips" id="exchips"></div>
@@ -418,15 +424,6 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   <h2 style="margin-top:28px">Нагрузка по неделям</h2>
   <div id="weeks"></div>
   <table class="stack" id="recs" hidden></table>
-  <h2 style="margin-top:28px">Отчёт в бота</h2>
-  <div id="rep-box" style="background:var(--card);border-radius:14px;padding:16px">
-   <p class="mut" style="margin:0 0 10px">Каждое воскресенье в 20:00 бот присылает картинку с итогами недели: тренировки, группы мышц, рекорды, максимальные веса и вес тела.</p>
-   <label for="rep-url">Адрес скрипта Google</label>
-   <input id="rep-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-   <div class="tools" style="margin-top:10px"><button type="button" id="rep-save">Сохранить</button><button type="button" id="rep-send">Прислать отчёт сейчас</button></div>
-   <p class="status" id="rep-st" role="status"></p>
-   <img id="rep-pv" alt="Превью отчёта" style="width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line);display:block">
-  </div>
  </section>
  <section id="history" hidden="">
   <div class="filters"><input id="q" placeholder="Поиск по упражнению или заметке"><button type="button" id="copy">Скопировать как текст</button></div>
