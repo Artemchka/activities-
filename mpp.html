@@ -424,6 +424,7 @@ function render() {
 }
 
 function needData(month) {
+  if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
   if (!D[month]) { load(month); $('#app').innerHTML = '<h1>' + title() + '</h1><div class="card empty">Загружаю…</div>'; setSave(null); return null; }
   if (!D[month]._fresh) load(month);
   return D[month];
