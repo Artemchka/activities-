@@ -297,6 +297,7 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 .po,.tquick button,.fold{font-size:var(--f2);font-weight:600;letter-spacing:0;border:1.5px solid var(--bd);border-radius:20px;padding:4px 12px;line-height:1.2;min-height:28px}
 .fold{width:auto;height:auto;padding:4px 10px;background:transparent;color:var(--hint)}
 .po.on{border-color:#facc15}
+.gbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.gbar>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 10px;margin:0}.gbar .fields.calls{border-top:1px solid var(--line);margin:0;padding:6px 8px 6px 10px}.gbar .fields.calls input{width:64px;padding:7px 8px}.gbar .gnc{border-top:1px solid var(--line);margin:0}.gbar .gnc b{font-size:var(--f3);padding:5px 10px}.gbar label,.gbar .gnc span{font-size:var(--f2);white-space:nowrap}.dsum+.gbar{margin-top:-4px}.gbar+.shares{margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -526,19 +527,13 @@ function renderFact() {
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
   const dayNc = (d.newc || []).reduce((s2, c) => s2 + (c.date === date && list.some(m => m.id === c.id) ? num(c.count) : 0), 0);
   if (list.length) {
-    h += '<div class="card"><div class="mpp"><b>Группа за день</b></div>' +
-      '<div class="row3"><div><span>Встречи</span><b>' + fmt(tot.meet) + '</b><span>план ' + fmtMeet(totP.meet) + '</span></div>' +
-      '<div><span>Объём</span><b>' + money(tot.vol) + '</b><span>план ' + money(totP.vol) + '</span></div>' +
-      '<div><span>Оплаты</span><b>' + money(tot.pay) + '</b><span>план ' + money(totP.pay) + '</span></div></div>' +
-      '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>📞 Звонков за ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
-      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов за день</span><b>' + dayNc + '</b></div></div>' +
-      '<div class="shares"><button class="btn" id="shPlan">Планы на день в чат</button><button class="btn" id="shFact">Факт за день в чат</button></div>';
-  }
-  if (list.length) {
     const cell = (l, f, p, m) => '<div class="' + (p > 0 && f >= p ? 'ok' : '') + '"><span>' + l + '</span><b>' + (m ? money(f) : fmt(f)) + '</b><i>из ' + (m ? money(p) : fmtMeet(p)) + '</i></div>';
     const nHit = dayRows.filter(r => r.hit).length;
     h = h.replace('<!--sum-->', '<div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
-      '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>');
+      '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>' +
+      '<div class="gbar"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
+      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов</span><b>' + dayNc + '</b></div></div>' +
+      '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button></div>');
   }
   $('#app').innerHTML = h;
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
@@ -979,7 +974,7 @@ function callsCard(d) {
   const list = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1);
   const total = list.reduce((a, c) => a + c.calls, 0);
   let h = '<div class="card"><div class="mpp"><b>Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' ' + plural(total, 'звонок', 'звонка', 'звонков') + '</span></div>';
-  if (!list.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть внизу вкладки «Факт», в карточке «Группа за день».</div></div>';
+  if (!list.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть вверху вкладки «День».</div></div>';
   const last = list[list.length - 1];
   h += '<div class="row3"><div><span>Всего</span><b>' + fmt(total) + '</b></div><div><span>В среднем</span><b>' + fmt(total / list.length) + '</b><span>в день</span></div><div><span>' + shortDate(last.date) + '</span><b>' + fmt(last.calls) + '</b><span>последний</span></div></div>';
   return h + '</div>';
@@ -988,7 +983,7 @@ function newcCard(st) {
   const total = st.rows.reduce((a, r) => a + r.newc, 0);
   const rows = st.rows.filter(r => r.newc).sort((a, b) => b.newc - a.newc);
   let h = '<div class="card"><div class="mpp"><b>Новые клиенты</b><span class="badge ' + (total ? 'ylw' : '') + '">' + total + ' ' + plural(total, 'продажа', 'продажи', 'продаж') + '</span></div>';
-  if (!rows.length) return h + '<div class="hint">Продаж новым клиентам в этом месяце пока нет. Отмечайте их кнопкой «+» справа от карточки МПП во вкладке «Факт».</div></div>';
+  if (!rows.length) return h + '<div class="hint">Продаж новым клиентам в этом месяце пока нет. Отмечайте их кнопкой «+» справа от карточки МПП во вкладке «День».</div></div>';
   const meetAll = st.rows.reduce((a, r) => a + r.fact.meet, 0);
   h += '<div class="hint" style="margin-bottom:8px">Конверсия группы: <b style="color:var(--text)">' + convText(meetAll, total) + '</b></div>';
   return h + '<div class="pol">' + rows.map(r => '<div><span>' + esc(r.name) + ' <small class="hint">· ' + convText(r.fact.meet, r.newc) + '</small></span><b class="y">' + r.newc + '</b></div>').join('') + '</div></div>';
