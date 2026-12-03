@@ -947,7 +947,7 @@ const MG=['января','февраля','марта','апреля','мая','
 const nf=v=>String(Math.round(v*10)/10).replace('.',',');
 function buildReport(){
  const A=window.__diaryAPI,S=A.S;const s=window.__monday(),e=new Date(s);e.setDate(e.getDate()+6);const a=isoD(s),b=isoD(e);
- const W=S.w.filter(w=>w.d>=a&&w.d<=b).sort((x,y)=>x.d.localeCompare(y.d));
+ const W=S.w.filter(w=>w.d>=a&&w.d<=b).sort((x,y)=>x.d.localeCompare(y.d));const ps=new Date(s);ps.setDate(ps.getDate()-7);const pa=isoD(ps);const WP=S.w.filter(w=>w.d>=pa&&w.d<a);const pDays=new Set(WP.map(w=>w.d)).size;let pEx=0;const pTop={};for(const w of WP)for(const [n,str] of w.e){const ss=A.parse(str).sets;if(!ss.length)continue;pEx++;const t=Math.max(...ss.map(q=>q.w));if(pTop[n]==null||t>pTop[n])pTop[n]=t}const GR='#137a3e';const dl=(d,u)=>d>0?['+'+nf(d)+(u||''),GR]:d<0?['−'+nf(-d)+(u||''),RD]:['=',MUT];
  let ton=0;const exTop={};let exCount=0;
  for(const w of W)for(const [n,str] of w.e){const sets=A.parse(str).sets;if(!sets.length)continue;exCount++;ton+=A.vol(sets);const top=Math.max(...sets.map(x=>x.w));const best=sets.filter(x=>x.w===top).sort((p,q)=>(q.r||0)-(p.r||0))[0];
   if(!exTop[n]||top>exTop[n].w||(top===exTop[n].w&&(best.r||0)>(exTop[n].r||0)))exTop[n]={w:top,r:best.r}}
@@ -969,8 +969,8 @@ function buildReport(){
  for(let i=0;i<9;i++){const cx=840+(i%3)*90,cy=40+Math.floor(i/3)*70;x.save();x.translate(cx,cy);x.rotate(-0.5);x.strokeRect(-26,-3,52,6);x.strokeRect(-26,-14,8,28);x.strokeRect(18,-14,8,28);x.restore()}
  x.fillStyle='#fff';x.font=F(600,84,'o');x.fillText('Итоги недели',60,120);x.font=F(500,36);x.globalAlpha=.9;x.fillText(range,60,180);x.globalAlpha=1;
  // KPI
- const K=[[String(new Set(W.map(w=>w.d)).size),'тренировок из 3'],[String(exCount),'упражнений']];
- K.forEach((k,i)=>{const X=60+i*495;rr(X,270,465,170,26,CARD);x.fillStyle=i===0&&new Set(W.map(w=>w.d)).size>=3?BL:INK;x.font=F(600,68,'o');x.fillText(k[0],X+28,365);x.fillStyle=MUT;x.font=F(500,26);x.fillText(k[1],X+28,412)});
+ const K=[[String(new Set(W.map(w=>w.d)).size),'тренировок из 3',new Set(W.map(w=>w.d)).size-pDays],[String(exCount),'упражнений',exCount-pEx]];
+ K.forEach((k,i)=>{const X=60+i*495;rr(X,270,465,170,26,CARD);x.fillStyle=i===0&&new Set(W.map(w=>w.d)).size>=3?BL:INK;x.font=F(600,68,'o');x.fillText(k[0],X+28,365);x.fillStyle=MUT;x.font=F(500,26);x.fillText(k[1],X+28,412);const [dt,dc]=dl(k[2]);x.textAlign='right';x.fillStyle=dc;x.font=F(600,40,'o');x.fillText(dt,X+437,372);x.fillStyle=MUT;x.font=F(400,22);x.fillText('к прошлой неделе',X+437,314);x.textAlign='left'});
  let y=500;
  x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Группы мышц',60,y);y+=24;
  let gx=60;const gl=Object.entries(groups);
@@ -981,7 +981,7 @@ function buildReport(){
  else for(const r of recs.slice(0,3)){x.fillStyle=RD;x.beginPath();x.arc(74,y-10,9,0,7);x.fill();x.fillStyle=INK;x.font=F(600,30);x.fillText(fit(r.n,560),100,y);x.textAlign='right';x.fillStyle=RD;x.fillText(`${nf(r.w)} кг`,1020,y);x.fillStyle=MUT;x.font=F(400,24);x.fillText(`было ${nf(r.prev)}`,1020,y+30);x.textAlign='left';y+=72}
  y+=10;x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Максимальные веса',60,y);y+=48;
  if(!maxes.length){x.fillStyle=MUT;x.font=F(400,28);x.fillText('—',60,y);y+=50}
- else for(const [n,v] of maxes){x.fillStyle=INK;x.font=F(500,28);x.fillText(fit(n,640),60,y);x.textAlign='right';x.font=F(600,28);x.fillText(`${nf(v.w)}×${v.r==null?'макс':v.r}`,1020,y);x.textAlign='left';x.strokeStyle=LN;x.lineWidth=2;x.beginPath();x.moveTo(60,y+16);x.lineTo(1020,y+16);x.stroke();y+=52}
+ else for(const [n,v] of maxes){x.fillStyle=INK;x.font=F(500,28);x.fillText(fit(n,620),60,y);x.textAlign='right';x.font=F(600,28);x.fillText(`${nf(v.w)}×${v.r==null?'макс':v.r}`,1020,y);{const pv=pTop[n];const [mt,mc]=pv==null?['новое',MUT]:dl(v.w-pv);x.fillStyle=mc;x.font=F(500,24);x.fillText(mt,880,y);x.fillStyle=INK}x.textAlign='left';x.strokeStyle=LN;x.lineWidth=2;x.beginPath();x.moveTo(60,y+16);x.lineTo(1020,y+16);x.stroke();y+=52}
  // weight
  const top=y+24;const H=cur&&bw.length>1?380:150;rr(40,top,1000,H,28,CARD);
  x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Вес тела',76,top+58);
@@ -1000,7 +1000,7 @@ function buildReport(){
  const days=new Set(W.map(w=>w.d)).size;
  const cap=[`🏋️ Итоги недели ${range}`,`Тренировок: ${days} из 3`,gl.length?`Группы: ${gl.map(([g,c])=>c>1?g+' ×'+c:g).join(', ')}`:'',recs.length?`🏆 Рекорды: ${recs.slice(0,3).map(r=>`${r.n} ${nf(r.w)} кг`).join('; ')}`:'',cur?`⚖️ Вес: ${nf(cur.v)} кг${before?` (${cur.v-before.v>0?'+':cur.v-before.v<0?'−':''}${nf(Math.abs(cur.v-before.v))} за неделю)`:''}`:''].filter(Boolean).join('\n');
  const hash=JSON.stringify([a,W.map(w=>[w.d,w.t,w.e]),bw.slice(-12)]);
- return{canvas:FC,img:FC.toDataURL('image/png'),text:cap.slice(0,1000),week:a,hash}}
+ return{canvas:FC,img:FC.toDataURL('image/png'),text:'',week:a,hash}}
 async function uploadReport(send){const st=document.getElementById('rep-st');const say=t=>{if(st)st.textContent=t};
  let r;try{r=buildReport()}catch(e){say('Не получилось собрать отчёт: '+e.message);return}
  const pv=document.getElementById('rep-pv');if(pv)pv.src=r.img;
