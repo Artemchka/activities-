@@ -375,6 +375,38 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 .mslog th:first-child,.mslog td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
 .mslog th{font-size:12px;color:var(--mut);font-weight:600}
 @media(max-width:600px){.mscur{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== главная v11 ===== */
+#home>h1{display:none}
+#home #today{font:600 clamp(40px,11vw,64px)/1.02 Oswald,Impact,sans-serif;color:var(--ink);margin:4px 0 0;letter-spacing:-.01em;text-transform:none;max-width:none}
+#home #today em{font-style:normal;color:var(--trn)}
+#home .week{display:none}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 12px}
+.rg{display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;background:var(--card);border-radius:18px;padding:14px 8px 12px;position:relative}
+.rg svg{width:72px;height:72px;transform:rotate(-90deg)}
+.rg circle{fill:none;stroke:color-mix(in srgb,var(--c) 18%,transparent);stroke-width:5}
+.rg circle.p{stroke:var(--c);stroke-linecap:round;stroke-dasharray:113.1;stroke-dashoffset:113.1;transition:stroke-dashoffset .6s}
+.rg b{position:absolute;top:14px;left:0;right:0;height:72px;display:grid;place-items:center;font:600 20px Oswald,sans-serif}
+.rg span{font-size:12px;line-height:1.25;color:var(--mut);margin-top:6px}
+.rg .sn{height:72px;display:grid;place-items:center;font:600 46px/1 Oswald,sans-serif;color:var(--mut)}
+.rg.st.ok .sn{color:var(--trn)}
+.rg.ok{box-shadow:inset 0 0 0 2px var(--c)}
+.qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qa a,.qa button{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font:600 14px Inter,sans-serif;white-space:nowrap;text-decoration:none;border:0;cursor:pointer;padding:0 6px}
+.qa .q1{background:var(--trn);color:#fff}.qa .q2{background:var(--yel);color:var(--yink)}.qa .q3{background:var(--blue);color:#fff}
+.qst{font-size:13px;font-weight:600;color:var(--mut);min-height:18px;margin:8px 0 0!important}
+#home .tdc{margin-top:8px}
+#home .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+#home .tile{min-height:0;padding:14px 12px 12px;border-radius:16px;cursor:pointer}
+#home .tile h3{font-size:15px;padding-right:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#home .tile h3 a{color:inherit}
+#home .tile .ic,#home .tile .ln,#home .tile .go,#home .tile .tacts{display:none}
+#home .tile .k{margin:8px 0 0;gap:0}
+#home .tile .k>div:not(:first-child){display:none}
+#home .tile.t2 .k>div:first-child{display:none}#home .tile.t2 .k>div:nth-child(2){display:block}
+#home .tile .k b{font-size:24px}
+#home .tile .k span{font-size:11px;line-height:1.2;display:block;margin-top:2px}
+#home .tile .tst{font-size:11px;margin:4px 0 0;min-height:0}
+.loading .rg,.loading .qa{opacity:.5}
 </style>
 </head>
 <body>
@@ -391,6 +423,17 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  <h1>Мои активности</h1>
  <p id="today"></p>
  <div class="week" aria-label="Эта неделя"><span class="lab">Эта неделя:</span><a class="wp wp1" id="wk-t" href="#sport"><span class="dots"></span><span class="tx">тренировки</span></a><a class="wp wp2" id="wk-e" href="#english"><span class="dots"></span><span class="tx">уроки</span></a></div>
+ <div class="rings" id="rings">
+  <a class="rg" href="#sport" style="--c:var(--trn)"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="p" id="rg-t" cx="22" cy="22" r="18"/></svg><b id="rg-t2">0/3</b><span>Тренировки<br>за неделю</span></a>
+  <a class="rg" href="#english" style="--c:var(--yel)"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="p" id="rg-e" cx="22" cy="22" r="18"/></svg><b id="rg-e2">0/2</b><span>Уроки<br>за неделю</span></a>
+  <a class="rg st" href="#sport-progress" style="--c:var(--trn)"><div class="sn" id="st-n">0</div><span id="st-l">недель подряд<br>по 3 тренировки</span></a>
+ </div>
+ <div class="qa">
+  <a href="#sport" class="q1">+ Тренировка</a>
+  <button type="button" class="q2" id="qa-l">+ Урок</button>
+  <a href="#sport-meas" class="q3">+ Замер</a>
+ </div>
+ <p class="qst" id="qa-st" role="status"></p>
  <div class="tdc" id="tdc">
   <a href="#english" style="--c:var(--yel)"><span class="l"><i></i>Английский</span><b id="td-e">—</b><span id="td-e2">следующий урок</span></a>
   <a href="#sport" style="--c:var(--trn)"><span class="l"><i></i>Тренировка</span><b id="td-t">—</b><span id="td-t2">по кругу</span></a>
@@ -624,7 +667,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 window.__initSite=()=>{
 const $=s=>document.querySelector(s);
 const WD=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'],MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const greet=()=>{const h=new Date().getHours();$('#today').textContent=h>=6&&h<11?'Доброе утро, Артем':h>=11&&h<16?'Калайсын, Артем?':'Акоса Носи, Артем'};greet();setInterval(greet,60000);
+const greet=()=>{const h=new Date().getHours();$('#today').innerHTML=(h>=6&&h<11?'Доброе утро,<br><em>Артем</em>':h>=11&&h<16?'Калайсын,<br><em>Артем?</em>':'Акоса Носи,<br><em>Артем</em>')};greet();setInterval(greet,60000);
 let D=JSON.parse($('#data').textContent),ART=null,busy=false;const LK='life-lessons';
 const MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const plural=(k,a,b,c)=>{k=Math.abs(k)%100;const r=k%10;return k>10&&k<20?c:r===1?a:r>=2&&r<=4?b:c};
@@ -1008,13 +1051,14 @@ if(window.claude&&claude.use)claude.use('artifact').then(a=>{ART=a;if(!a)useLoca
 }
 </script>
 <script id="boot">
-window.__week=(id,done,goal,label)=>{const e=document.getElementById(id);if(!e)return;e.querySelector('.dots').innerHTML=Array.from({length:Math.max(goal,done)},(_,i)=>`<i class="${i<done?'f':''}"></i>`).join('');e.querySelector('.tx').textContent=`${label} ${done} из ${goal}`;e.classList.toggle('ok',done>=goal)};
+window.__week=(id,done,goal,label)=>{const e=document.getElementById(id);if(!e)return;e.querySelector('.dots').innerHTML=Array.from({length:Math.max(goal,done)},(_,i)=>`<i class="${i<done?'f':''}"></i>`).join('');e.querySelector('.tx').textContent=`${label} ${done} из ${goal}`;e.classList.toggle('ok',done>=goal);const r=document.getElementById(id==='wk-t'?'rg-t':'rg-e');if(r){const L=113.1;r.style.strokeDasharray=L;r.style.strokeDashoffset=L*(1-Math.min(1,goal?done/goal:0));document.getElementById(r.id+'2').textContent=done+'/'+goal;r.closest('.rg').classList.toggle('ok',done>=goal)}};
 window.__monday=()=>{const n=new Date();const m=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7));return m};
 
 (()=>{
 const TG=window.Telegram&&Telegram.WebApp;const inTG=!!(TG&&TG.initData);
 if(TG){try{TG.ready();TG.expand()}catch(e){}}
 document.documentElement.classList.add('loading');
+{const h=new Date().getHours(),t=document.getElementById('today');if(t)t.innerHTML=h>=6&&h<11?'Доброе утро,<br><em>Артем</em>':h>=11&&h<16?'Калайсын,<br><em>Артем?</em>':'Акоса Носи,<br><em>Артем</em>'}
 const CS=inTG&&TG.CloudStorage&&(!TG.isVersionAtLeast||TG.isVersionAtLeast('6.9'))?TG.CloudStorage:null;const CH=3500;
 const TO=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
 const get=keys=>TO(new Promise(res=>{if(CS){try{CS.getItems(keys,(e,v)=>res(e?{}:v||{}))}catch(_){res({})}}else{const o={};for(const k of keys){try{o[k]=localStorage.getItem('tg_'+k)||''}catch(_){o[k]=''}}res(o)}}),10000,'Telegram не ответил при чтении');
@@ -1126,7 +1170,16 @@ function todayCard(){const A=window.__diaryAPI;if(!A)return;const S=A.S;const $=
  const bw=(S.bw||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const c=bw[bw.length-1],p=bw[bw.length-2];
  if(c){$('td-w').textContent=String(c.v).replace('.',',')+' кг';const d=p?Math.round((c.v-p.v)*10)/10:0;const dt=new Date(c.d+'T00:00');$('td-w2').textContent=`${dt.getDate()} ${MG[dt.getMonth()]}`+(p&&d?` · ${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')} кг`:'')}
  else{$('td-w').textContent='—';$('td-w2').textContent='вес ещё не записан'}}
+function streak(){const A=window.__diaryAPI;if(!A)return;const S=A.S;const days=new Set(S.w.map(w=>w.d));const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const cnt=m=>{let c=0;for(let i=0;i<7;i++){const d=new Date(m);d.setDate(d.getDate()+i);if(days.has(iso(d)))c++}return c};
+ let m=window.__monday(),n=0;if(cnt(m)>=3)n++;m.setDate(m.getDate()-7);while(cnt(m)>=3){n++;m.setDate(m.getDate()-7)}
+ const w=n%10===1&&n%100!==11?'неделя':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'недели':'недель';
+ document.getElementById('st-n').textContent=n;document.getElementById('st-l').innerHTML=w+' подряд<br>по 3 тренировки';document.querySelector('.rg.st').classList.toggle('ok',n>0)}
 function ux(){
+ try{streak()}catch(e){}
+ document.getElementById('qa-l').onclick=()=>{const b=document.querySelector('.tile.t2 .lplus');if(b&&!b.disabled)b.click()};
+ {const src=document.querySelector('.tile.t2 .tst'),dst=document.getElementById('qa-st');if(src)new MutationObserver(()=>{dst.textContent=src.textContent}).observe(src,{childList:true,characterData:true,subtree:true})}
+ {const t2=document.querySelector('.tile.t2');if(t2)t2.addEventListener('click',e=>{if(!e.target.closest('button,a'))location.hash='english'})}
  todayCard();setInterval(todayCard,60000);addEventListener('hashchange',()=>setTimeout(todayCard,50));
  const ro=()=>{const h=location.hash.slice(1);const lg=document.querySelector('.bar .logo');if(lg)lg.classList.toggle('on',!h||h==='top')};ro();addEventListener('hashchange',ro);
  if(!TG)return;const ver=v=>!TG.isVersionAtLeast||TG.isVersionAtLeast(v);
