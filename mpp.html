@@ -275,8 +275,28 @@ html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
 .link{color:var(--accent);text-decoration:none;font-size:14px;display:block;text-align:center;padding:6px}
 .shares{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.shares .btn{background:var(--card);color:var(--accent);border:1.5px solid var(--accent);padding:12px 6px}
-.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 7px;min-width:0}.sum span{display:block;font-size:11px;color:var(--hint)}.sum b{display:block;font-size:16px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum i{display:block;font-style:normal;font-size:11px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum .ok b{color:var(--green)}
+.dsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.dsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 7px;min-width:0}.dsum span{display:block;font-size:11px;color:var(--hint)}.dsum b{display:block;font-size:16px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum i{display:block;font-style:normal;font-size:11px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum .ok b{color:var(--green)}
 .card.cmp{padding:10px 12px;margin-bottom:8px;cursor:pointer}.cmp .mpp{display:flex;align-items:center;gap:6px}.cmp .mpp b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmp .mpp em{font-style:normal;font-size:11px;font-weight:700;color:var(--yellow)}.cmp .mpp .badge{margin-left:2px}.cmp .chev{margin-left:auto;font-style:normal;color:var(--hint);font-size:18px;line-height:1}.cmp .mini{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:6px;margin-top:4px;font-size:13px;color:var(--hint);white-space:nowrap}.cmp .mini span{overflow:hidden;text-overflow:ellipsis}.cmp .mini b{color:var(--text)}.cmp .mini b.g{color:var(--green)}.cmp .mini b.r{color:var(--red)}.fold{border:1px solid var(--line);background:transparent;color:var(--hint);border-radius:20px;width:28px;height:24px;font-size:13px;line-height:1;padding:0}
+/* ===== Единый формат: 5 размеров шрифта и 3 вида кнопок ===== */
+:root{--f1:11px;--f2:13px;--f3:15px;--f4:17px;--f5:22px}
+h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hits span,.misses span,.gnc span,.conv,.tdate span,.pon,.tdue,.wr i,.ponote span,.fields.calls label,.fields label{font-size:var(--f2)}
+.badge,.status,.plan span,.wh span,.wr small,.fixed small,.dl,.sub,.tgroup,.potag,.dsum span,.dsum i,.cmp .mpp em,.tabs button,.nc span{font-size:var(--f1)}
+.nc span{letter-spacing:0}
+.dsum b,.fixed,.gnc b{font-size:var(--f4)}
+.mpp b,.cmp .mpp b{font-size:16px}
+.sum,.toast,.spec-h,.hits,.misses,.pol div,.wr,.row3 b,.plan b,.ttext,.link,.cmp .mini{font-size:var(--f3)}
+.cmp .mini{font-size:14px}
+.ponote input,.tdate input{font-size:16px}
+/* кнопки: основная (заливка), второстепенная (контур), маленькая (пилюля) */
+.btn{font-size:var(--f3);font-weight:600;border-radius:12px;padding:12px;min-height:46px;border:1.5px solid var(--accent)}
+.btn.ghost,.shares .btn{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.shares .btn{padding:12px 6px}
+.theme button{font-size:var(--f2);font-weight:600;border-radius:12px;padding:10px 0}
+.metric .top{font-size:14px}
+.add .btn{min-height:0}
+.po,.tquick button,.fold{font-size:var(--f2);font-weight:600;letter-spacing:0;border:1.5px solid var(--bd);border-radius:20px;padding:4px 12px;line-height:1.2;min-height:28px}
+.fold{width:auto;height:auto;padding:4px 10px;background:transparent;color:var(--hint)}
+.po.on{border-color:#facc15}
 </style>
 </head>
 <body>
@@ -517,7 +537,7 @@ function renderFact() {
   if (list.length) {
     const cell = (l, f, p, m) => '<div class="' + (p > 0 && f >= p ? 'ok' : '') + '"><span>' + l + '</span><b>' + (m ? money(f) : fmt(f)) + '</b><i>из ' + (m ? money(p) : fmtMeet(p)) + '</i></div>';
     const nHit = dayRows.filter(r => r.hit).length;
-    h = h.replace('<!--sum-->', '<div class="sum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
+    h = h.replace('<!--sum-->', '<div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>');
   }
   if (misses.length) h = h.replace('<!--hits-->', '<!--hits--><div class="misses"><b>🔴 Не в цели: ' + misses.length + ' из ' + list.length + '</b><span>' + misses.map(esc).join(', ') + '</span></div>');
@@ -1085,7 +1105,7 @@ function renderPlan() {
   });
   h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
   h += '<div class="hint" style="padding:0 6px 10px">План встреч считается сам: ' + DAY_MEET + ' встречи в день × ' + d.workdays.length + ' рабочих дней = ' + meetPlan + ' на каждого МПП.</div>';
-  if (Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">📋 Заполнить как в прошлом месяце</button>';
+  if (Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
   bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); });
   bindFields('plan', month);
