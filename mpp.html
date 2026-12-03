@@ -296,8 +296,8 @@ html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color
 const tg = window.Telegram && window.Telegram.WebApp;
 const $ = s => document.querySelector(s);
 const qs = new URLSearchParams(location.search);
-let API = qs.get('api');
-try { if (API) localStorage.setItem('mpp_api', API); else API = localStorage.getItem('mpp_api'); } catch (e) {}
+const API = 'https://script.google.com/macros/s/AKfycbzBp5zaM9jTmBqFFgl8DHrf7YnI-5dtZ43le4Qq0gny-dSUHH-zz1rSlT-kOwy7Bj7JFg/exec';
+try { if (localStorage.getItem('mpp_api') !== API) { Object.keys(localStorage).filter(k => k.indexOf('mpp_m_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('mpp_api', API); } } catch (e) {}
 
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_G = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
