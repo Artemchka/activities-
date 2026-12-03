@@ -276,6 +276,7 @@ html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color
 .link{color:var(--accent);text-decoration:none;font-size:14px;display:block;text-align:center;padding:6px}
 .shares{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.shares .btn{background:var(--card);color:var(--accent);border:1.5px solid var(--accent);padding:12px 6px}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 7px;min-width:0}.sum span{display:block;font-size:11px;color:var(--hint)}.sum b{display:block;font-size:16px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum i{display:block;font-style:normal;font-size:11px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum .ok b{color:var(--green)}
+.card.cmp{padding:10px 12px;margin-bottom:8px;cursor:pointer}.cmp .mpp{display:flex;align-items:center;gap:6px}.cmp .mpp b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmp .mpp em{font-style:normal;font-size:11px;font-weight:700;color:var(--yellow)}.cmp .mpp .badge{margin-left:2px}.cmp .chev{margin-left:auto;font-style:normal;color:var(--hint);font-size:18px;line-height:1}.cmp .mini{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:6px;margin-top:4px;font-size:13px;color:var(--hint);white-space:nowrap}.cmp .mini span{overflow:hidden;text-overflow:ellipsis}.cmp .mini b{color:var(--text)}.cmp .mini b.g{color:var(--green)}.cmp .mini b.r{color:var(--red)}.fold{border:1px solid var(--line);background:transparent;color:var(--hint);border-radius:20px;width:28px;height:24px;font-size:13px;line-height:1;padding:0}
 </style>
 </head>
 <body>
@@ -459,6 +460,7 @@ function renderFact() {
   const tot = zero(), totP = zero();
   const nd = d.workdays.length || 1;
   const dayRows = [];
+  if (S.openDate !== date) { S.openDate = date; const first = list.find(m => !facts[m.id]); S.open = first ? first.id : null; }
   list.forEach(m => {
     const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
     const auto = { meet: DAY_MEET, vol: p ? Math.round(num(p.vol) / nd) : 0, pay: p ? Math.round(num(p.pay) / nd) : 0 };
@@ -479,8 +481,18 @@ function renderFact() {
     const poRec = (d.po || []).find(x => x.date === date && x.id === m.id), poOn = !!poRec;
     const nc = newcOf(d, date, m.id);
     dayRows.push({ name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn });
+    if (S.open !== m.id && !e && !pe) {
+      const cell = (l, k, isM) => { const pv = num(dp[k]), fv = f ? num(f[k]) : null;
+        const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : late ? ' class="r"' : '') : '';
+        return '<span>' + l + ' <b' + c + '>' + (fv == null ? '—' : isM ? fmt(fv) : kShort(fv)) + '</b>/' + (isM ? fmt(pv) : kShort(pv)) + '</span>'; };
+      const tags = (nc ? '<em>НК ' + nc + '</em>' : '') + (poOn ? '<em>ПО</em>' : '');
+      h += '<div class="card cmp' + (hit ? ' hit' : miss ? ' miss' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + (hit ? '🎯 ' : '') + esc(m.name) + '</b>' + tags +
+        (f ? '' : '<span class="badge">не внесено</span>') + '<i class="chev">›</i></div>' +
+        '<div class="mini">' + cell('Встр', 'meet', 1) + cell('Об', 'vol') + cell('Опл', 'pay') + '</div></div>';
+      return;
+    }
     h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
-      '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '</div></div>' +
+      '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + (e || pe ? '' : '<button class="fold" data-fold="1" aria-label="Свернуть">⌃</button>') + '</div></div>' +
       noResultBanner(d, m.id, date) +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
       '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : p ? 'из месячного · встречи ' + DAY_MEET : 'встречи ' + DAY_MEET + ' по умолчанию') + '</i></div>' +
@@ -514,6 +526,8 @@ function renderFact() {
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
+  document.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} S.open = Number(el.dataset.open); render(); const c = document.querySelector('.crow'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+  document.querySelectorAll('[data-fold]').forEach(el => el.onclick = () => { S.open = null; render(); });
   const dayInfo = { date, rows: dayRows, tot, totP, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
   if ($('#shFact')) $('#shFact').onclick = () => shareDay('fact', dayInfo);
@@ -579,6 +593,7 @@ function noResultBanner(d, id, date) {
 }
 const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
+const kShort = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e5) / 10).toString().replace('.', ',') + 'м'; if (n >= 1e3) return Math.round(n / 1e3) + 'к'; return String(Math.round(n)); };
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
   return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" type="text" autocomplete="off" placeholder="' + (ph || '') + '" value="' + esc(val) + '"></div>';
