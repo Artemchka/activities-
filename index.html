@@ -969,8 +969,8 @@ function buildReport(){
  for(let i=0;i<9;i++){const cx=840+(i%3)*90,cy=40+Math.floor(i/3)*70;x.save();x.translate(cx,cy);x.rotate(-0.5);x.strokeRect(-26,-3,52,6);x.strokeRect(-26,-14,8,28);x.strokeRect(18,-14,8,28);x.restore()}
  x.fillStyle='#fff';x.font=F(600,84,'o');x.fillText('Итоги недели',60,120);x.font=F(500,36);x.globalAlpha=.9;x.fillText(range,60,180);x.globalAlpha=1;
  // KPI
- const K=[[String(new Set(W.map(w=>w.d)).size),'тренировок из 3'],[ton>=1000?nf(ton/1000)+' т':Math.round(ton)+' кг','тоннаж'],[String(exCount),'упражнений']];
- K.forEach((k,i)=>{const X=60+i*330;rr(X,270,300,170,26,CARD);x.fillStyle=i===0&&new Set(W.map(w=>w.d)).size>=3?BL:INK;x.font=F(600,68,'o');x.fillText(k[0],X+28,365);x.fillStyle=MUT;x.font=F(500,26);x.fillText(k[1],X+28,412)});
+ const K=[[String(new Set(W.map(w=>w.d)).size),'тренировок из 3'],[String(exCount),'упражнений']];
+ K.forEach((k,i)=>{const X=60+i*495;rr(X,270,465,170,26,CARD);x.fillStyle=i===0&&new Set(W.map(w=>w.d)).size>=3?BL:INK;x.font=F(600,68,'o');x.fillText(k[0],X+28,365);x.fillStyle=MUT;x.font=F(500,26);x.fillText(k[1],X+28,412)});
  let y=500;
  x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Группы мышц',60,y);y+=24;
  let gx=60;const gl=Object.entries(groups);
@@ -998,7 +998,7 @@ function buildReport(){
  const FC=document.createElement('canvas');FC.width=1080;FC.height=top+H+40;const fx=FC.getContext('2d');fx.drawImage(C,0,0);
  // caption
  const days=new Set(W.map(w=>w.d)).size;
- const cap=[`🏋️ Итоги недели ${range}`,`Тренировок: ${days} из 3 · тоннаж ${ton>=1000?nf(ton/1000)+' т':Math.round(ton)+' кг'}`,gl.length?`Группы: ${gl.map(([g,c])=>c>1?g+' ×'+c:g).join(', ')}`:'',recs.length?`🏆 Рекорды: ${recs.slice(0,3).map(r=>`${r.n} ${nf(r.w)} кг`).join('; ')}`:'',cur?`⚖️ Вес: ${nf(cur.v)} кг${before?` (${cur.v-before.v>0?'+':cur.v-before.v<0?'−':''}${nf(Math.abs(cur.v-before.v))} за неделю)`:''}`:''].filter(Boolean).join('\n');
+ const cap=[`🏋️ Итоги недели ${range}`,`Тренировок: ${days} из 3`,gl.length?`Группы: ${gl.map(([g,c])=>c>1?g+' ×'+c:g).join(', ')}`:'',recs.length?`🏆 Рекорды: ${recs.slice(0,3).map(r=>`${r.n} ${nf(r.w)} кг`).join('; ')}`:'',cur?`⚖️ Вес: ${nf(cur.v)} кг${before?` (${cur.v-before.v>0?'+':cur.v-before.v<0?'−':''}${nf(Math.abs(cur.v-before.v))} за неделю)`:''}`:''].filter(Boolean).join('\n');
  const hash=JSON.stringify([a,W.map(w=>[w.d,w.t,w.e]),bw.slice(-12)]);
  return{canvas:FC,img:FC.toDataURL('image/png'),text:cap.slice(0,1000),week:a,hash}}
 async function uploadReport(send){const st=document.getElementById('rep-st');const say=t=>{if(st)st.textContent=t};
