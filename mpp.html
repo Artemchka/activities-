@@ -506,16 +506,12 @@ setInterval(() => {
   const l = afterDeadline(); if (l !== _late) { _late = l; if (S.tab === 'fact') safeRender(); }
 }, 30000);
 // Сколько рабочих дней подряд у МПП нет результата (объём и оплаты = 0), считая назад от даты.
+// Считается только внутри текущего месяца: 1-го числа счётчик начинается заново.
 // Сегодняшний день до 17:30 не считается — день ещё идёт.
 function noResultDays(d, id, date) {
-  const days = [];
-  const prev = D[shiftMonth(d.month, -1)];
-  if (prev) days.push(...prev.workdays);
-  days.push(...d.workdays);
-  const facts = (prev ? prev.facts : []).concat(d.facts);
   const res = {};
-  facts.forEach(f => { if (f.id === id && (num(f.vol) > 0 || num(f.pay) > 0)) res[f.date] = true; });
-  let list = days.filter(x => x <= date).sort().reverse();
+  d.facts.forEach(f => { if (f.id === id && (num(f.vol) > 0 || num(f.pay) > 0)) res[f.date] = true; });
+  let list = d.workdays.filter(x => x <= date).sort().reverse();
   if (list[0] === TODAY && !res[TODAY] && !afterDeadline()) list = list.slice(1);
   let n = 0;
   for (const x of list) { if (res[x]) break; n++; }
@@ -875,7 +871,7 @@ function mppCard(r, st, d) {
   const cv = convText(r.fact.meet, r.newc);
   return '<div class="card"><div class="mpp"><b>' + esc(r.name) + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b></div>' +
     '<div class="row3">' + cell('Встречи', r.fact.meet, r.plan.meet, 0, null, 'meet') + cell('Объём', r.fact.vol, r.plan.vol, 1, 'vol', 'vol') + cell('Оплаты', r.fact.pay, r.plan.pay, 1, 'pay', 'pay') + '</div>' +
-    (cv ? '<div class="conv">🤝→🆕 ' + cv + '</div>' : r.fact.meet > 0 ? '<div class="conv muted">' + fmt(r.fact.meet) + ' ' + plural(r.fact.meet, 'встреча', 'встречи', 'встреч') + ', продаж новым пока нет</div>' : '') +
+    (cv ? '<div class="conv">' + cv + '</div>' : r.fact.meet > 0 ? '<div class="conv muted">' + fmt(r.fact.meet) + ' ' + plural(r.fact.meet, 'встреча', 'встречи', 'встреч') + ', продаж новым пока нет</div>' : '') +
     specLine(r) + needBlock(r, d, st) + '</div>';
 }
 
