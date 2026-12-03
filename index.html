@@ -389,7 +389,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 <main>
 <div class="wrap hero" id="home">
  <h1>Мои активности</h1>
- <p id="today">Сегодня — понедельник.</p>
+ <p id="today"></p>
  <div class="week" aria-label="Эта неделя"><span class="lab">Эта неделя:</span><a class="wp wp1" id="wk-t" href="#sport"><span class="dots"></span><span class="tx">тренировки</span></a><a class="wp wp2" id="wk-e" href="#english"><span class="dots"></span><span class="tx">уроки</span></a></div>
  <div class="tdc" id="tdc">
   <a href="#english" style="--c:var(--yel)"><span class="l"><i></i>Английский</span><b id="td-e">—</b><span id="td-e2">следующий урок</span></a>
@@ -624,7 +624,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 window.__initSite=()=>{
 const $=s=>document.querySelector(s);
 const WD=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'],MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const n=new Date();$('#today').textContent=`Сегодня ${WD[n.getDay()]}, ${n.getDate()} ${MON[n.getMonth()]}.`;
+const greet=()=>{const h=new Date().getHours();$('#today').textContent=h>=6&&h<11?'Доброе утро, Артем':h>=11&&h<16?'Калайсын, Артем?':'Акоса Носи, Артем'};greet();setInterval(greet,60000);
 let D=JSON.parse($('#data').textContent),ART=null,busy=false;const LK='life-lessons';
 const MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const plural=(k,a,b,c)=>{k=Math.abs(k)%100;const r=k%10;return k>10&&k<20?c:r===1?a:r>=2&&r<=4?b:c};
