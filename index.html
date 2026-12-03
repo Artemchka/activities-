@@ -361,6 +361,20 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  #sport input,#sport select,.band input,.band select{min-height:48px;font-size:16px}
  .pri{min-height:54px}
 }
+
+#meas .msg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+#meas .msg div:first-child{grid-column:1/-1}
+.mscur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.mscur div{background:var(--card);border-radius:14px;padding:12px 14px}
+.mscur span{display:block;font-size:13px;color:var(--mut)}
+.mscur b{display:block;font:600 26px/1.1 Oswald,sans-serif;margin:4px 0 2px}.mscur b small{font:500 14px Inter,sans-serif;color:var(--mut)}
+.mscur i{display:block;font-style:normal;font-size:12px;color:var(--mut);min-height:16px}
+.mscur i.up{color:#137a3e}.mscur i.dn{color:var(--trn)}
+.mslog{overflow-x:auto;margin-top:10px}.mslog table{border-collapse:collapse;font-size:14px;min-width:100%}
+.mslog th,.mslog td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.mslog th:first-child,.mslog td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+.mslog th{font-size:12px;color:var(--mut);font-weight:600}
+@media(max-width:600px){.mscur{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -421,7 +435,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  <p class="sub quote" id="quote"></p>
  <div class="kpi" id="kpi"></div>
  <form class="bwf" id="bwf" hidden=""><label for="bwi" style="color:#fff;margin:0">Мой вес, кг</label><input id="bwi" inputmode="decimal" placeholder="например, 82.5"><button type="submit">Сохранить</button><button type="button" class="ghost" id="bwc">Отмена</button><span id="bwm"></span></form>
- <nav><a href="#sport" data-tab="log">Записать</a><a href="#sport-progress" data-tab="progress">Прогресс</a><a href="#sport-history" data-tab="history">История</a></nav>
+ <nav><a href="#sport" data-tab="log">Записать</a><a href="#sport-progress" data-tab="progress">Прогресс</a><a href="#sport-meas" data-tab="meas">Замеры</a></nav>
 </div></div>
 <div class="dmain wrap">
  <div id="flash"></div>
@@ -446,7 +460,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  <section id="progress" hidden="">
   <div id="rep-box" style="margin-bottom:18px">
    <input id="rep-url" hidden autocomplete="off"><button type="button" id="rep-save" hidden>Сохранить</button>
-   <button type="button" id="rep-send" class="pri">Прислать отчёт за неделю в бота</button>
+   <button type="button" id="rep-send" class="pri">Отчёт</button>
    <p class="status" id="rep-st" role="status"></p>
    <img id="rep-pv" alt="" hidden>
   </div>
@@ -461,9 +475,28 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   <div class="sum" id="bwsum"></div>
   <div class="fig" id="bwfig" style="min-height:240px"><svg id="bwchart" role="img" aria-label="Вес тела по замерам"></svg></div>
   <p class="mut" id="bwcap"></p>
-  <h2 style="margin-top:28px">Нагрузка по неделям</h2>
-  <div id="weeks"></div>
+  <div id="weeks" hidden></div>
   <table class="stack" id="recs" hidden></table>
+ </section>
+ <section id="meas" hidden="">
+  <form id="msf" autocomplete="off">
+   <div class="msg">
+    <div><label for="ms-d">Дата</label><input type="date" id="ms-d"></div>
+    <div><label for="ms-w">Вес, кг</label><input id="ms-w" inputmode="decimal" placeholder="82,5"></div>
+    <div><label for="ms-waist">Талия, см</label><input id="ms-waist" inputmode="decimal" placeholder="—"></div>
+    <div><label for="ms-bic">Бицепс, см</label><input id="ms-bic" inputmode="decimal" placeholder="—"></div>
+    <div><label for="ms-chest">Грудь, см</label><input id="ms-chest" inputmode="decimal" placeholder="—"></div>
+    <div><label for="ms-back">Спина, см</label><input id="ms-back" inputmode="decimal" placeholder="—"></div>
+    <div><label for="ms-quad">Квадрицепс, см</label><input id="ms-quad" inputmode="decimal" placeholder="—"></div>
+   </div>
+   <p class="help">Заполни только то, что померил — пустые поля не сохраняются.</p>
+   <button class="pri" type="submit">Сохранить замеры</button>
+   <p class="status" id="ms-st" role="status"></p>
+  </form>
+  <h2 style="margin-top:26px">Последние замеры</h2>
+  <div class="mscur" id="ms-cur"></div>
+  <h2 style="margin-top:26px">История замеров</h2>
+  <div id="ms-log"></div>
  </section>
  <section id="history" hidden="">
   <div class="filters"><input id="q" placeholder="Поиск по упражнению или заметке"><button type="button" id="copy">Скопировать как текст</button></div>
@@ -911,8 +944,22 @@ function renderTile(){{const m=window.__monday();const ms=m.getFullYear()+'-'+St
 function renderAll(){renderTile();renderKpi();$('#exl').innerHTML=exNames().map(n=>`<option value="${esc(n)}">`).join('');renderTypeChips();renderHist();if(!$('#progress').hidden)renderProgress()}
 
 /* ---------- вкладки ---------- */
-function route(){const h=location.hash.slice(1);if(!h.startsWith('sport'))return;const tab=h==='sport-progress'?'progress':h==='sport-history'?'history':'log';
- for(const id of ['log','progress','history'])$('#'+id).hidden=id!==tab;$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));if(tab==='progress')renderProgress();if(tab==='history')renderHist()}
+/* ---------- замеры ---------- */
+const MSF=[['w','Вес','кг'],['waist','Талия','см'],['bic','Бицепс','см'],['chest','Грудь','см'],['back','Спина','см'],['quad','Квадрицепс','см']];
+function msAll(){const m={};for(const x of (S.bw||[]))(m[x.d]=m[x.d]||{d:x.d}).w=x.v;for(const x of (S.ms||[])){const o=m[x.d]=m[x.d]||{d:x.d};for(const [k] of MSF)if(k!=='w'&&x[k]!=null)o[k]=x[k]}return Object.values(m).sort((a,b)=>b.d.localeCompare(a.d))}
+function renderMeas(){if(!$('#ms-d').value)$('#ms-d').value=today();const all=msAll();
+ $('#ms-cur').innerHTML=MSF.map(([k,n,u])=>{const h=all.filter(x=>x[k]!=null);const c=h[0],p=h[1];if(!c)return `<div><span>${n}</span><b>—</b><i></i></div>`;const d=p?Math.round((c[k]-p[k])*10)/10:0;
+  return `<div><span>${n}</span><b>${num(c[k])} <small>${u}</small></b><i class="${d>0?'up':d<0?'dn':''}">${p?(d?(d>0?'+':'−')+num(Math.abs(d))+' '+u:'без изменений'):fd(c.d)}</i></div>`}).join('');
+ const rows=all.filter(x=>MSF.some(([k])=>k!=='w'&&x[k]!=null)||x.w!=null).slice(0,30);
+ $('#ms-log').innerHTML=rows.length?`<div class="mslog"><table><thead><tr><th>Дата</th>${MSF.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${fd(r.d)}</td>${MSF.map(([k])=>`<td>${r[k]!=null?num(r[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="mut">Замеров пока нет.</p>'}
+$('#msf').addEventListener('submit',e=>{e.preventDefault();const d=$('#ms-d').value||today();const o={d};let n=0,bad='';
+ for(const [k,nm] of MSF){const v=$('#ms-'+k).value.trim().replace(',','.');if(!v)continue;if(!/^\d{1,3}(\.\d+)?$/.test(v)||+v<10||+v>300){bad=nm;break}o[k]=+v;n++}
+ if(bad){$('#ms-st').textContent='Проверь поле «'+bad+'»';return}if(!n){$('#ms-st').textContent='Заполни хотя бы одно поле';return}
+ if(o.w!=null){S.bw=(S.bw||[]).filter(x=>x.d!==d);S.bw.push({d,v:o.w})}
+ const rest=Object.assign({},o);delete rest.w;if(Object.keys(rest).length>1){S.ms=S.ms||[];const ex=S.ms.find(x=>x.d===d);if(ex)Object.assign(ex,rest);else S.ms.push(rest)}
+ for(const [k] of MSF)$('#ms-'+k).value='';persist('Замеры сохранены');setTimeout(renderMeas,50)});
+function route(){const h=location.hash.slice(1);if(!h.startsWith('sport'))return;const tab=h==='sport-progress'?'progress':h==='sport-meas'?'meas':h==='sport-history'?'history':'log';
+ for(const id of ['log','progress','history','meas'])$('#'+id).hidden=id!==tab;$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));if(tab==='progress')renderProgress();if(tab==='history')renderHist();if(tab==='meas')renderMeas()}
 
 /* ---------- события ---------- */
 $('#rows').addEventListener('input',e=>{const r=e.target.closest('.row');if(r)hint(r);saveDraft()});
@@ -1055,11 +1102,11 @@ async function uploadReport(send){const st=document.getElementById('rep-st');con
  if(!send){try{if(localStorage.getItem('rep_hash')===r.hash+url)return}catch(e){}}
  if(send)say('Отправляю…');
  try{const res=await fetch(url,{method:'POST',body:JSON.stringify({initData:TG.initData,week:r.week,img:r.img,text:r.text,send:!!send})});let j=null;try{j=await res.json()}catch(e){}
-  if(j&&j.ok){try{localStorage.setItem('rep_hash',r.hash+url)}catch(e){}say(send?'Готово — отчёт отправлен в бота':'Отчёт этой недели обновлён, придёт в воскресенье в 20:00')}
+  if(j&&j.ok){try{localStorage.setItem('rep_hash',r.hash+url)}catch(e){}say(send?'Готово — отчёт отправлен в бота':'')}
   else say('Скрипт ответил ошибкой: '+((j&&j.err)||res.status))}
  catch(e){say('Не удалось связаться со скриптом: '+e.message)}}
 function repUI(){const box=document.getElementById('rep-box');if(!box)return;
- repUrl().then(u=>{document.getElementById('rep-url').value=u;document.getElementById('rep-st').textContent=u?'Отчёт будет приходить каждое воскресенье в 20:00':'Вставь адрес скрипта Google — инструкция в чате с Claude'});
+ repUrl().then(u=>{document.getElementById('rep-url').value=u;document.getElementById('rep-st').textContent=u?'':'Адрес скрипта не сохранён'});
  document.getElementById('rep-save').onclick=async()=>{const u=document.getElementById('rep-url').value.trim();if(u&&!/^https:\/\/script\.google\.com\//.test(u)){document.getElementById('rep-st').textContent='Адрес должен начинаться с https://script.google.com/';return}
   try{await set(REP_KEY,u);document.getElementById('rep-st').textContent='Адрес сохранён';uploadReport(false)}catch(e){document.getElementById('rep-st').textContent='Не удалось сохранить: '+e.message}};
  document.getElementById('rep-send').onclick=()=>uploadReport(true);
