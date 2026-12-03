@@ -410,6 +410,15 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   <div id="weeks"></div>
   <h2 style="margin-top:28px">Рекорды</h2>
   <table class="stack" id="recs"></table>
+  <h2 style="margin-top:28px">Отчёт в бота</h2>
+  <div id="rep-box" style="background:var(--card);border-radius:14px;padding:16px">
+   <p class="mut" style="margin:0 0 10px">Каждое воскресенье в 20:00 бот присылает картинку с итогами недели: тренировки, группы мышц, рекорды, максимальные веса и вес тела.</p>
+   <label for="rep-url">Адрес скрипта Google</label>
+   <input id="rep-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+   <div class="tools" style="margin-top:10px"><button type="button" id="rep-save">Сохранить</button><button type="button" id="rep-send">Прислать отчёт сейчас</button></div>
+   <p class="status" id="rep-st" role="status"></p>
+   <img id="rep-pv" alt="Превью отчёта" style="width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line);display:block">
+  </div>
  </section>
  <section id="history" hidden="">
   <div class="filters"><input id="q" placeholder="Поиск по упражнению или заметке"><button type="button" id="copy">Скопировать как текст</button></div>
@@ -896,6 +905,7 @@ $('#bwf').addEventListener('submit',e=>{e.preventDefault();const v=$('#bwi').val
 const ro=new ResizeObserver(draw);ro.observe($('#chart'));
 const robw=new ResizeObserver(()=>renderBwChart());robw.observe($('#bwchart'));
 
+window.__diaryAPI={get S(){return S},parse,vol,fmtSets};
 /* ---------- старт ---------- */
 function useLocalIfNewer(){try{const l=JSON.parse(localStorage.getItem(LK)||'null');if(l&&l.saved>S.saved){S=l;renderAll()}}catch(e){}}
 let draft=null;try{draft=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}
@@ -929,12 +939,92 @@ const put=(id,v)=>{document.getElementById(id).textContent=v.replace(/</g,'\\u00
 window.claude={use:n=>Promise.resolve(n==='artifact'?{publish:async html=>{
   const d=html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1],w=html.match(/<script type="application\/json" id="wdata">([\s\S]*?)<\/script>/)[1];
   await saveBoth(JSON.stringify(JSON.parse(d)),JSON.stringify(JSON.parse(w)));location.reload()}}:null)};
+/* ---------- еженедельный отчёт в бота ---------- */
+const REP_KEY='rep_url';
+async function repUrl(){try{const v=await get([REP_KEY]);return (v[REP_KEY]||'').trim()}catch(e){return ''}}
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const nf=v=>String(Math.round(v*10)/10).replace('.',',');
+function buildReport(){
+ const A=window.__diaryAPI,S=A.S;const s=window.__monday(),e=new Date(s);e.setDate(e.getDate()+6);const a=isoD(s),b=isoD(e);
+ const W=S.w.filter(w=>w.d>=a&&w.d<=b).sort((x,y)=>x.d.localeCompare(y.d));
+ let ton=0;const exTop={};let exCount=0;
+ for(const w of W)for(const [n,str] of w.e){const sets=A.parse(str).sets;if(!sets.length)continue;exCount++;ton+=A.vol(sets);const top=Math.max(...sets.map(x=>x.w));const best=sets.filter(x=>x.w===top).sort((p,q)=>(q.r||0)-(p.r||0))[0];
+  if(!exTop[n]||top>exTop[n].w||(top===exTop[n].w&&(best.r||0)>(exTop[n].r||0)))exTop[n]={w:top,r:best.r}}
+ const groups={};for(const w of W)for(const g of String(w.t||'').split(/[\/,+]/).map(x=>x.trim()).filter(Boolean)){const k=g[0].toUpperCase()+g.slice(1).toLowerCase();groups[k]=(groups[k]||0)+1}
+ const recs=[];for(const n in exTop){if(!exTop[n].w)continue;let prev=0,had=false;for(const w of S.w)if(w.d<a)for(const [m,str] of w.e)if(m===n){const ss=A.parse(str).sets;if(ss.length){had=true;prev=Math.max(prev,...ss.map(x=>x.w))}}if(had&&exTop[n].w>prev)recs.push({n,w:exTop[n].w,r:exTop[n].r,prev})}
+ recs.sort((p,q)=>q.w-p.w);
+ const maxes=Object.entries(exTop).filter(([,v])=>v.w>0).sort((p,q)=>q[1].w-p[1].w).slice(0,5);
+ const bw=(S.bw||[]).slice().sort((p,q)=>p.d.localeCompare(q.d));const cur=bw[bw.length-1];const before=bw.filter(x=>x.d<a).pop();const first=bw[0];
+ const range=s.getMonth()===e.getMonth()?`${s.getDate()}–${e.getDate()} ${MG[e.getMonth()]}`:`${s.getDate()} ${MG[s.getMonth()]} – ${e.getDate()} ${MG[e.getMonth()]}`;
+ // ---- canvas
+ const C=document.createElement('canvas');C.width=1080;C.height=1900;const x=C.getContext('2d');
+ const BL='#1d4fd6',RD='#e2331b',INK='#14161b',MUT='#5f6672',LN='#e4e6eb',CARD='#f5f6f8';
+ const F=(w,s,f)=>`${w} ${s}px ${f==='o'?'Oswald, Impact, sans-serif':'Inter, system-ui, sans-serif'}`;
+ const rr=(X,Y,w,h,r,fill)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();x.fillStyle=fill;x.fill()};
+ const fit=(t,max)=>{if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+ x.fillStyle='#fff';x.fillRect(0,0,1080,1900);
+ x.fillStyle=BL;x.fillRect(0,0,1080,230);
+ x.strokeStyle='rgba(255,255,255,.14)';x.lineWidth=3;
+ for(let i=0;i<9;i++){const cx=840+(i%3)*90,cy=40+Math.floor(i/3)*70;x.save();x.translate(cx,cy);x.rotate(-0.5);x.strokeRect(-26,-3,52,6);x.strokeRect(-26,-14,8,28);x.strokeRect(18,-14,8,28);x.restore()}
+ x.fillStyle='#fff';x.font=F(600,84,'o');x.fillText('Итоги недели',60,120);x.font=F(500,36);x.globalAlpha=.9;x.fillText(range,60,180);x.globalAlpha=1;
+ // KPI
+ const K=[[String(new Set(W.map(w=>w.d)).size),'тренировок из 3'],[ton>=1000?nf(ton/1000)+' т':Math.round(ton)+' кг','тоннаж'],[String(exCount),'упражнений']];
+ K.forEach((k,i)=>{const X=60+i*330;rr(X,270,300,170,26,CARD);x.fillStyle=i===0&&new Set(W.map(w=>w.d)).size>=3?BL:INK;x.font=F(600,68,'o');x.fillText(k[0],X+28,365);x.fillStyle=MUT;x.font=F(500,26);x.fillText(k[1],X+28,412)});
+ let y=500;
+ x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Группы мышц',60,y);y+=24;
+ let gx=60;const gl=Object.entries(groups);
+ if(!gl.length){x.fillStyle=MUT;x.font=F(400,28);x.fillText('Тренировок на этой неделе не было',60,y+40);y+=70}
+ else{let gy=y;x.font=F(600,28);for(const [g,c] of gl){const t=c>1?`${g} ×${c}`:g;const w=x.measureText(t).width+44;if(gx+w>1020){gx=60;gy+=66}rr(gx,gy,w,54,27,'#e7eefc');x.fillStyle=BL;x.fillText(t,gx+22,gy+37);gx+=w+12}y=gy+120}
+ x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Рекорды недели',60,y);y+=50;
+ if(!recs.length){x.fillStyle=MUT;x.font=F(400,28);x.fillText('Новых рекордов нет — держим уровень',60,y);y+=56}
+ else for(const r of recs.slice(0,3)){x.fillStyle=RD;x.beginPath();x.arc(74,y-10,9,0,7);x.fill();x.fillStyle=INK;x.font=F(600,30);x.fillText(fit(r.n,560),100,y);x.textAlign='right';x.fillStyle=RD;x.fillText(`${nf(r.w)} кг`,1020,y);x.fillStyle=MUT;x.font=F(400,24);x.fillText(`было ${nf(r.prev)}`,1020,y+30);x.textAlign='left';y+=72}
+ y+=10;x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Максимальные веса',60,y);y+=48;
+ if(!maxes.length){x.fillStyle=MUT;x.font=F(400,28);x.fillText('—',60,y);y+=50}
+ else for(const [n,v] of maxes){x.fillStyle=INK;x.font=F(500,28);x.fillText(fit(n,640),60,y);x.textAlign='right';x.font=F(600,28);x.fillText(`${nf(v.w)}×${v.r==null?'макс':v.r}`,1020,y);x.textAlign='left';x.strokeStyle=LN;x.lineWidth=2;x.beginPath();x.moveTo(60,y+16);x.lineTo(1020,y+16);x.stroke();y+=52}
+ // weight
+ const top=y+24;const H=cur&&bw.length>1?380:150;rr(40,top,1000,H,28,CARD);
+ x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Вес тела',76,top+58);
+ if(cur){x.textAlign='right';x.font=F(600,48,'o');x.fillText(`${nf(cur.v)} кг`,1004,top+62);x.textAlign='left';
+  const dw=before?cur.v-before.v:null,df=first&&first!==cur?cur.v-first.v:null;
+  x.fillStyle=MUT;x.font=F(400,24);x.fillText([dw!=null?`за неделю ${dw>0?'+':dw<0?'−':''}${nf(Math.abs(dw))} кг`:'',df!=null?`с ${+first.d.slice(8)} ${MG[+first.d.slice(5,7)-1]}: ${df>0?'+':df<0?'−':''}${nf(Math.abs(df))} кг`:''].filter(Boolean).join(' · ')||'один замер',76,top+100);
+  const P=bw.slice(-12);if(P.length>1&&H>190){const L=90,R=990,T=top+130,B=top+H-34;let lo=Math.min(...P.map(p=>p.v)),hi=Math.max(...P.map(p=>p.v));const pad=Math.max((hi-lo)*.2,.5);lo-=pad;hi+=pad;
+   const t0=new Date(P[0].d)-0,t1=new Date(P[P.length-1].d)-0||t0+1;const X=p=>L+(new Date(p.d)-t0)/(t1-t0)*(R-L),Y=v=>T+(hi-v)/(hi-lo)*(B-T);
+   x.strokeStyle=RD;x.lineWidth=6;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>i?x.lineTo(X(p),Y(p.v)):x.moveTo(X(p),Y(p.v)));x.stroke();
+   P.forEach((p,i)=>{x.beginPath();x.arc(X(p),Y(p.v),i===P.length-1?11:7,0,7);x.fillStyle=i===P.length-1?RD:'#fff';x.fill();x.lineWidth=4;x.strokeStyle=RD;x.stroke()});
+   x.fillStyle=MUT;x.font=F(400,22);x.fillText(`${+P[0].d.slice(8)} ${MG[+P[0].d.slice(5,7)-1].slice(0,3)}`,L-10,B+28);x.textAlign='right';x.fillText(`${+P[P.length-1].d.slice(8)} ${MG[+P[P.length-1].d.slice(5,7)-1].slice(0,3)}`,R+10,B+28);x.textAlign='left'}
+  else{x.fillStyle=MUT;x.font=F(400,24);if(H>190)x.fillText('График появится со второго замера',76,top+150)}}
+ else{x.fillStyle=MUT;x.font=F(400,26);x.fillText('Вес не записан — нажми «мой вес» в дневнике',76,top+104)}
+ const FC=document.createElement('canvas');FC.width=1080;FC.height=top+H+40;const fx=FC.getContext('2d');fx.drawImage(C,0,0);
+ // caption
+ const days=new Set(W.map(w=>w.d)).size;
+ const cap=[`🏋️ Итоги недели ${range}`,`Тренировок: ${days} из 3 · тоннаж ${ton>=1000?nf(ton/1000)+' т':Math.round(ton)+' кг'}`,gl.length?`Группы: ${gl.map(([g,c])=>c>1?g+' ×'+c:g).join(', ')}`:'',recs.length?`🏆 Рекорды: ${recs.slice(0,3).map(r=>`${r.n} ${nf(r.w)} кг`).join('; ')}`:'',cur?`⚖️ Вес: ${nf(cur.v)} кг${before?` (${cur.v-before.v>0?'+':cur.v-before.v<0?'−':''}${nf(Math.abs(cur.v-before.v))} за неделю)`:''}`:''].filter(Boolean).join('\n');
+ const hash=JSON.stringify([a,W.map(w=>[w.d,w.t,w.e]),bw.slice(-12)]);
+ return{canvas:FC,img:FC.toDataURL('image/png'),text:cap.slice(0,1000),week:a,hash}}
+async function uploadReport(send){const st=document.getElementById('rep-st');const say=t=>{if(st)st.textContent=t};
+ let r;try{r=buildReport()}catch(e){say('Не получилось собрать отчёт: '+e.message);return}
+ const pv=document.getElementById('rep-pv');if(pv)pv.src=r.img;
+ const url=await repUrl();if(!url){if(send)say('Сначала вставь адрес скрипта и нажми «Сохранить»');return}
+ if(!inTG){if(send)say('Отправка работает только внутри Telegram');return}
+ if(!send){try{if(localStorage.getItem('rep_hash')===r.hash+url)return}catch(e){}}
+ if(send)say('Отправляю…');
+ try{const res=await fetch(url,{method:'POST',body:JSON.stringify({initData:TG.initData,week:r.week,img:r.img,text:r.text,send:!!send})});let j=null;try{j=await res.json()}catch(e){}
+  if(j&&j.ok){try{localStorage.setItem('rep_hash',r.hash+url)}catch(e){}say(send?'Готово — отчёт отправлен в бота':'Отчёт этой недели обновлён, придёт в воскресенье в 20:00')}
+  else say('Скрипт ответил ошибкой: '+((j&&j.err)||res.status))}
+ catch(e){say('Не удалось связаться со скриптом: '+e.message)}}
+function repUI(){const box=document.getElementById('rep-box');if(!box)return;
+ repUrl().then(u=>{document.getElementById('rep-url').value=u;document.getElementById('rep-st').textContent=u?'Отчёт будет приходить каждое воскресенье в 20:00':'Вставь адрес скрипта Google — инструкция в чате с Claude'});
+ document.getElementById('rep-save').onclick=async()=>{const u=document.getElementById('rep-url').value.trim();if(u&&!/^https:\/\/script\.google\.com\//.test(u)){document.getElementById('rep-st').textContent='Адрес должен начинаться с https://script.google.com/';return}
+  try{await set(REP_KEY,u);document.getElementById('rep-st').textContent='Адрес сохранён';uploadReport(false)}catch(e){document.getElementById('rep-st').textContent='Не удалось сохранить: '+e.message}};
+ document.getElementById('rep-send').onclick=()=>uploadReport(true);
+ (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>uploadReport(false),800))}
+
 function start(){
  window.__TPL=(()=>{const c=document.documentElement.cloneNode(true);c.removeAttribute('data-theme');const keep=['data','app','wdata','wapp','boot'];c.querySelectorAll('script').forEach(x=>{if(!keep.includes(x.id))x.remove()});return '<!DOCTYPE html>\n'+c.outerHTML})();
  window.__initDiary();window.__initSite()}
 (async()=>{
  let d=null,w=null;try{[d,w]=await Promise.all([load('d'),load('w')])}catch(e){}
- if(d&&w){put('data',d);put('wdata',w);start();return}
+ if(d&&w){put('data',d);put('wdata',w);start();try{repUI()}catch(e){}return}
  document.getElementById('home').hidden=true;document.getElementById('imp').hidden=false;
  const m=document.getElementById('impm');
  document.getElementById('impgo').onclick=async()=>{let o;try{o=JSON.parse(document.getElementById('impt').value.trim())}catch(e){m.textContent='Не похоже на данные — скопируй ещё раз целиком';return}
