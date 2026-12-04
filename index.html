@@ -1125,10 +1125,10 @@ function buildReport(){
  else{let gy=y;x.font=F(600,28);for(const [g,c] of gl){const t=c>1?`${g} ×${c}`:g;const w=x.measureText(t).width+44;if(gx+w>1020){gx=60;gy+=66}rr(gx,gy,w,54,27,'#fde9e7');x.fillStyle='#d7261e';x.fillText(t,gx+22,gy+37);gx+=w+12}y=gy+120}
  x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Рекорды недели',60,y);y+=50;
  if(!recs.length){x.fillStyle=MUT;x.font=F(400,28);x.fillText('Новых рекордов нет — держим уровень',60,y);y+=56}
- else for(const r of recs.slice(0,3)){x.fillStyle=RD;x.beginPath();x.arc(74,y-10,9,0,7);x.fill();x.fillStyle=INK;x.font=F(600,30);x.fillText(fit(r.n,560),100,y);x.textAlign='right';x.fillStyle=RD;x.fillText(`${nf(r.w)} кг`,1020,y);x.fillStyle=MUT;x.font=F(400,24);x.fillText(`было ${nf(r.prev)}`,1020,y+30);x.textAlign='left';y+=72}
+ else for(const r of recs.slice(0,3)){x.fillStyle=GR;x.beginPath();x.arc(74,y-10,9,0,7);x.fill();x.fillStyle=INK;x.font=F(600,30);x.fillText(fit(r.n,560),100,y);x.textAlign='right';x.fillStyle=GR;x.fillText(`${nf(r.w)} кг`,1020,y);x.fillStyle=MUT;x.font=F(400,24);x.fillText(`было ${nf(r.prev)}`,1020,y+30);x.textAlign='left';y+=72}
  y+=10;x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Максимальные веса',60,y);y+=48;
  if(!maxes.length){x.fillStyle=MUT;x.font=F(400,28);x.fillText('—',60,y);y+=50}
- else for(const [n,v] of maxes){x.fillStyle=INK;x.font=F(500,28);x.fillText(fit(n,620),60,y);x.textAlign='right';x.font=F(600,28);x.fillText(`${nf(v.w)}×${v.r==null?'макс':v.r}`,1020,y);{const pv=pTop[n];const [mt,mc]=pv==null?['новое',MUT]:dl(v.w-pv);x.fillStyle=mc;x.font=F(500,24);x.fillText(mt,880,y);x.fillStyle=INK}x.textAlign='left';x.strokeStyle=LN;x.lineWidth=2;x.beginPath();x.moveTo(60,y+16);x.lineTo(1020,y+16);x.stroke();y+=52}
+ else for(const [n,v] of maxes){x.fillStyle=INK;x.font=F(500,28);x.fillText(fit(n,620),60,y);x.textAlign='right';x.font=F(600,28);{const pv=pTop[n];const [mt,mc]=pv==null?['новое',MUT]:dl(v.w-pv);x.fillStyle=pv!=null&&v.w!==pv?mc:INK;x.fillText(`${nf(v.w)}×${v.r==null?'макс':v.r}`,1020,y);x.fillStyle=mc;x.font=F(500,24);x.fillText(mt,880,y);x.fillStyle=INK}x.textAlign='left';x.strokeStyle=LN;x.lineWidth=2;x.beginPath();x.moveTo(60,y+16);x.lineTo(1020,y+16);x.stroke();y+=52}
  // weight
  const top=y+24;const H=cur&&bw.length>1?380:150;rr(40,top,1000,H,28,CARD);
  x.fillStyle=INK;x.font=F(600,38,'o');x.fillText('Вес тела',76,top+58);
