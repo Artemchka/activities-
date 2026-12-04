@@ -843,9 +843,9 @@ function drawDay(mode, I) {
     c.fillStyle = mode === 'plan' ? T : pv > 0 && fv >= pv ? G : T; c.font = F(800, 28);
     c.fillText(isM ? fmt(v) : mK(v), x + 12, ty + 56);
     if (mode === 'fact') { c.fillStyle = HN; c.font = F(500, 13); c.fillText('из ' + (isM ? fmt(pv) : mK(pv)), x + 12, ty + 78); }
-    if (showD) { const base = num(I.prevTot[k]), ff = v => isM ? fmt(v) : mK(v), t1 = 'месяц ' + ff(base) + ' ';
+    if (showD) { const ff = v => isM ? fmt(v) : mK(v), t1 = 'за месяц ';
       c.font = F(500, 12); c.fillStyle = HN; c.fillText(t1, x + 12, ty + 98); const w1 = c.measureText(t1).width;
-      c.font = F(700, 12); c.fillStyle = fv > 0 ? G : HN; c.fillText('+' + ff(fv), x + 12 + w1, ty + 98); }
+      c.font = F(700, 12); c.fillStyle = T; c.fillText(ff(num(I.prevTot[k]) + fv), x + 12 + w1, ty + 98); }
   });
   let y = ty + th + 22;
   if (mode === 'fact') {
