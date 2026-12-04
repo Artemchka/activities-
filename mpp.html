@@ -306,6 +306,8 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .thsw{display:flex;align-items:center;gap:8px;font-size:var(--f2);font-weight:500;color:var(--hint)}.sw.tsw{background:var(--line)}.sw.tsw.on{background:#facc15;box-shadow:0 0 10px rgba(250,204,21,.45)}h1>span small{margin-left:6px}
 .nm-link{cursor:pointer}.back{margin:2px 0 10px}.chead{display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 12px;gap:8px}.chip.g{background:var(--green)}.chip.r{background:var(--red)}.ctiles .bad b{color:var(--red)}.ctiles .nc b{color:var(--ytxt)}.cbars{display:flex;align-items:flex-end;gap:3px;height:92px;margin-top:8px}.cbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cbars i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--green)}.cbars i.z{background:var(--line)}.cbars i.v{background:#38bdf8}.cbars span{font-size:9px;color:var(--hint);margin-top:3px}.lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lrow:last-child{border:0}.lrow small{color:var(--hint);font-size:var(--f1)}.lrow b.g{color:var(--green)}.lrow b.r{color:var(--red)}.fields.medit{grid-template-columns:1fr 1fr 1fr}.mday{display:flex;align-items:center;gap:8px;margin:10px 0;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 10px}.mday input{flex:1;border:0;background:transparent;color:var(--text);font-size:16px;padding:10px 0;outline:none}
 .agr-h{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);padding:0;font:inherit;text-align:left;gap:8px}.agr-h span{font-size:var(--f2);color:var(--hint);white-space:nowrap}.agr textarea{width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:16px/1.4 inherit;font-family:inherit;resize:vertical;outline:none}.agr textarea:focus{border-color:var(--accent)}
+.rcmp .mini span{overflow:hidden;text-overflow:ellipsis}.rcmp .mini i{font-style:normal;font-size:var(--f1);color:var(--hint)}.rcmp .mpp em.pm{color:var(--hint)}.mpp .hd{display:flex;gap:6px;align-items:center}.del svg{display:block;margin:auto;color:var(--red)}
+.psum{flex-direction:column;gap:4px}
 </style>
 </head>
 <body>
@@ -348,7 +350,7 @@ const shortDate = d => { const a = ymd(d); return pad(a[2]) + '.' + pad(a[1]); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = x => { const n = Number(x); return isNaN(n) ? 0 : n; };
 const fmt = n => Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const money = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + ' млн'; if (n >= 1e3) return Math.round(n / 1e3) + ' тыс'; return String(Math.round(n)); };
+const money = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + ' М'; if (n >= 1e3) return Math.round(n / 1e3) + ' К'; return String(Math.round(n)); };
 const pf = x => x == null ? '—' : Math.round(x * 100) + '%';
 const zero = () => ({ meet: 0, vol: 0, pay: 0 });
 const add = (a, b) => { a.meet += num(b.meet); a.vol += num(b.vol); a.pay += num(b.pay); };
@@ -505,7 +507,7 @@ function renderFact() {
     const onVac = (d.vacations || []).some(v => v.mppId === m.id && v.from <= date && date <= v.to);
     const badge = e || pe ? '<span class="badge edit">изменено</span>'
       : onVac && !f ? '<span class="badge vac">в отпуске</span>'
-      : dayHit ? '<span class="badge day hitb">🎯 в цели</span>'
+      : dayHit ? '<span class="badge day hitb">в цели</span>'
       : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
     const hit = !e && !pe && dayHit;
     const miss = late && !hit && !e && !pe && !onVac && !!dp && (dp.vol > 0 || dp.pay > 0);
@@ -519,7 +521,7 @@ function renderFact() {
         const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : late ? ' class="r"' : '') : '';
         return '<span>' + l + ' <b' + c + '>' + (fv == null ? '—' : isM ? fmt(fv) : kShort(fv)) + '</b>/' + (isM ? fmt(pv) : kShort(pv)) + '</span>'; };
       const tags = (nc ? '<em>НК ' + nc + '</em>' : '') + (poOn ? '<em>ПО</em>' : '');
-      h += '<div class="card cmp' + (hit ? ' hit' : miss ? ' miss' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + (hit ? '🎯 ' : '') + esc(m.name) + '</b>' + tags +
+      h += '<div class="card cmp' + (hit ? ' hit' : miss ? ' miss' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + esc(m.name) + '</b>' + tags +
         (f ? '' : onVac ? '<span class="badge vac">в отпуске</span>' : '<span class="badge">не внесено</span>') + '<i class="chev">›</i></div>' +
         '<div class="mini">' + cell('Встр', 'meet', 1) + cell('Об', 'vol') + cell('Опл', 'pay') + '</div></div>';
       return;
@@ -586,7 +588,7 @@ function specBlock(d, m, p, f, e, date) {
   const r = ratio(total, num(p.taskPlan));
   const val = e && 'spec' in e ? e.spec : f && f.spec ? fmtIn(f.spec) : '';
   const due = p.taskDue ? ' <small class="sdue' + (p.taskDue < TODAY && r < 1 ? ' late' : '') + '">до ' + shortDate(p.taskDue) + '</small>' : '';
-  return '<div class="spec"><div class="spec-h"><span>⭐ ' + esc(p.task || 'Спецзадача') + due + '</span>' +
+  return '<div class="spec"><div class="spec-h"><span>' + esc(p.task || 'Спецзадача') + due + '</span>' +
     (p.taskPlan ? '<b style="color:' + col(r) + '">' + fmtIn(total) + ' из ' + fmtIn(p.taskPlan) + ' за месяц</b>' : '') + '</div>' +
     '<div class="fields one" data-kind="fact" data-id="' + m.id + '"><div><label>Сделано сегодня</label><input data-k="spec" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div></div></div>';
 }
@@ -617,12 +619,12 @@ function dayWord(n) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 
 function noResultBanner(d, id, date) {
   const n = noResultDays(d, id, date);
   if (n < 2) return '';
-  return '<div class="nores' + (n >= 4 ? ' hard' : '') + '">⚠️ ' + n + ' ' + dayWord(n) + ' без результата</div>';
+  return '<div class="nores' + (n >= 4 ? ' hard' : '') + '">' + n + ' ' + dayWord(n) + ' без результата</div>';
 }
 const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const mK = n => money(n).replace(' млн', ' М').replace(' тыс', ' К');
-const kShort = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e5) / 10).toString().replace('.', ',') + 'м'; if (n >= 1e3) return Math.round(n / 1e3) + 'к'; return String(Math.round(n)); };
+const kShort = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e5) / 10).toString().replace('.', ',') + 'М'; if (n >= 1e3) return Math.round(n / 1e3) + 'К'; return String(Math.round(n)); };
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
   return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" type="text" autocomplete="off" placeholder="' + (ph || '') + '" value="' + esc(val) + '"></div>';
@@ -717,7 +719,7 @@ async function saveFacts() {
   }
   const b1 = drafts.fact[date], b2 = drafts.dplan[date], b3 = drafts.gcalls[date];
   delete drafts.fact[date]; delete drafts.dplan[date]; delete drafts.gcalls[date];
-  haptic('success'); toast('Сохранено ✅'); render();
+  haptic('success'); toast('Сохранено'); render();
   busy(1);
   try { const j = await api('facts', { date, items, planItems, groupCalls }); j._fresh = true; accept(j); if (items.length) api('rebuild', { month }).catch(() => {}); }
   catch (e) { if (b1) drafts.fact[date] = b1; if (b2) drafts.dplan[date] = b2; if (b3) drafts.gcalls[date] = b3; haptic('error'); toast('Не сохранилось: ' + e.message); D[month] && (D[month]._fresh = false); }
@@ -821,7 +823,7 @@ function drawDay(mode, I) {
   rows.forEach(r => {
     const dp = r.dp || { meet: 0, vol: 0, pay: 0 }, f = r.f || { meet: 0, vol: 0, pay: 0 };
     c.fillStyle = mode === 'fact' ? (r.hit ? G : r.miss ? R : T) : T; c.font = F(600, 14);
-    let nm = (mode === 'fact' && r.hit ? '🎯 ' : '') + r.name; while (c.measureText(nm).width > 190 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    let nm = r.name; while (c.measureText(nm).width > 190 && nm.length > 3) nm = nm.slice(0, -2) + '…';
     c.fillText(nm, cols[0], y);
     [['meet', true], ['vol', false], ['pay', false]].forEach(([k, isM], i) => {
       c.font = F(700, 14);
@@ -934,6 +936,8 @@ function renderReport() {
   $('#share').onclick = () => shareReport(d, st);
   bindCardLinks(month);
   bindMonthEdit(d, st);
+  document.querySelectorAll('[data-ropen]').forEach(el => el.onclick = () => { S.repOpen = Number(el.dataset.ropen); try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
+  document.querySelectorAll('[data-rfold]').forEach(el => el.onclick = ev => { ev.stopPropagation(); S.repOpen = null; render(); });
   $('#sheet').onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(d.sheetUrl); else window.open(d.sheetUrl); };
 }
 const prevM = () => { S.repMonth = shiftMonth(S.repMonth, -1); render(); };
@@ -1146,7 +1150,7 @@ function poCard(st) {
 function specLine(r) {
   if (!r.task && !r.taskPlan) return '';
   const x = ratio(r.spec, r.taskPlan);
-  return '<div class="metric"><div class="top"><div>⭐ ' + esc(r.task || 'Спецзадача') + ' <span>' + fmtIn(r.spec) + (r.taskPlan ? ' из ' + fmtIn(r.taskPlan) : '') + '</span></div>' +
+  return '<div class="metric"><div class="top"><div>' + esc(r.task || 'Спецзадача') + ' <span>' + fmtIn(r.spec) + (r.taskPlan ? ' из ' + fmtIn(r.taskPlan) : '') + '</span></div>' +
     (r.taskPlan ? '<b style="color:' + col(x) + '">' + pf(x) + '</b>' : '') + '</div>' +
     (r.taskPlan ? '<div class="bar"><i style="width:' + Math.min(100, (x || 0) * 100) + '%;background:' + col(x) + '"></i></div>' : '') + '</div>';
 }
@@ -1156,7 +1160,13 @@ function mppCard(r, st, d) {
   const cell = (l, f, p, isM, k, key) => { const x = ratio(f, p); const c = k ? colT(x, targetNow(d, k)) : col(fc(x, st)); return '<div><span>' + l + '</span><b style="color:' + c + '">' + pf(x) + '</b><span>' + (isM ? money(f) : fmt(f)) + ' / ' + (isM ? money(p) : fmt(p)) + '</span>' + delta(x, prevRatio(d, st, r.id, key)) + '</div>'; };
   const cv = convText(r.fact.meet, r.newc);
   if (S.mEdit === r.id) return '<div class="card"><div class="mpp"><b>' + esc(r.name) + '</b></div>' + monthEditHtml(r, d) + '</div>';
-  return '<div class="card"><div class="mpp"><b class="nm-link" data-card="' + r.id + '">' + esc(r.name) + ' ›' + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b><button class="fold" data-medit="' + r.id + '">✎ Факт</button></div>' +
+  if (S.repOpen !== r.id) {
+    const c = (l, k, isM) => { const x = ratio(r.fact[k], r.plan[k]); const cc = k === 'meet' ? col(fc(x, st)) : colT(x, targetNow(d, k));
+      return '<span>' + l + ' <b style="color:' + cc + '">' + (isM ? fmt(r.fact[k]) : mK(r.fact[k])) + '</b>' + (x != null ? ' <i>' + pf(x) + '</i>' : '') + '</span>'; };
+    return '<div class="card cmp rcmp" data-ropen="' + r.id + '"><div class="mpp"><b>' + esc(r.name) + '</b>' + (r.newc ? '<em>НК ' + r.newc + '</em>' : '') + (r.po ? '<em class="pm">ПО ' + r.po + '</em>' : '') + '<i class="chev">›</i></div>' +
+      '<div class="mini">' + c('Встр', 'meet', 1) + c('Об', 'vol') + c('Опл', 'pay') + '</div></div>';
+  }
+  return '<div class="card"><div class="mpp"><b class="nm-link" data-card="' + r.id + '">' + esc(r.name) + ' ›' + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b><span class="hd"><button class="fold" data-medit="' + r.id + '">✎ Факт</button><button class="fold" data-rfold="1" aria-label="Свернуть">⌃</button></span></div>' +
     '<div class="row3">' + cell('Встречи', r.fact.meet, r.plan.meet, 0, null, 'meet') + cell('Объём', r.fact.vol, r.plan.vol, 1, 'vol', 'vol') + cell('Оплаты', r.fact.pay, r.plan.pay, 1, 'pay', 'pay') + '</div>' +
     (cv ? '<div class="conv">' + cv + '</div>' : r.fact.meet > 0 ? '<div class="conv muted">' + fmt(r.fact.meet) + ' ' + plural(r.fact.meet, 'встреча', 'встречи', 'встреч') + ', продаж новым пока нет</div>' : '') +
     specLine(r) + needBlock(r, d, st) + '</div>';
@@ -1241,7 +1251,7 @@ function renderPlan() {
       '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', 'Что', tv, 'Например: 3 пакета Премиум') + field('taskPlan', 'Сколько', tpv) +
         '<div><label>Когда</label><input data-k="taskDue" type="date" min="' + month + '-01" value="' + esc(tdv) + '"></div></div></div>';
   });
-  h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + mK(tot.vol) + ' · 💰 ' + mK(tot.pay) + '</b></div></div>';
+  h += '<div class="card"><div class="sum psum"><span>План группы</span><b>встречи ' + fmt(tot.meet) + ' · объём ' + mK(tot.vol) + ' · оплаты ' + mK(tot.pay) + '</b></div></div>';
   h += '<div class="hint" style="padding:0 6px 10px">' + (edit ? 'Измените цифры и нажмите «Сохранить планы». ' : 'Чтобы изменить планы, нажмите «✎ Изменить» вверху. ') + 'План встреч по умолчанию: ' + DAY_MEET + ' в день × ' + d.workdays.length + ' рабочих дней = ' + meetPlan + '.</div>';
   if (edit && Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
@@ -1273,7 +1283,7 @@ async function savePlans() {
   if (d) items.forEach(i => { if (!num(i.meet)) i.meet = DAY_MEET * d.workdays.length; });
   if (d) { items.forEach(i => d.plans[i.id] = { meet: i.meet, vol: i.vol, pay: i.pay, task: i.task || '', taskPlan: i.taskPlan || 0, taskDue: i.taskDue || '' }); cachePut(month, d); }
   const backup = drafts.plan[month]; delete drafts.plan[month]; S.planEdit = null;
-  haptic('success'); toast('Планы сохранены ✅'); render();
+  haptic('success'); toast('Планы сохранены'); render();
   busy(1);
   try { const j = await api('plans', { month, items }); j._fresh = true; accept(j); api('rebuild', { month }).catch(() => {}); }
   catch (e) { drafts.plan[month] = backup; haptic('error'); toast('Не сохранилось: ' + e.message); }
@@ -1288,7 +1298,7 @@ function renderTeam() {
   const light = document.documentElement.dataset.theme === 'light';
   let h = '<h1><span>Команда <small>' + d.mpp.filter(m => m.active).length + ' в группе</small></span><label class="thsw"><span>' + (light ? 'Светлая' : 'Тёмная') + '</span><button class="sw tsw' + (light ? ' on' : '') + '" id="themeSw" aria-label="Светлая тема"></button></label></h1><div class="card">';
   if (!d.mpp.length) h += '<div class="empty">Добавьте МПП вашей группы</div>';
-  d.mpp.forEach(m => h += '<div class="team' + (m.active ? '' : ' off') + '"><b>' + esc(m.name) + '</b><div class="tr"><button class="sw' + (m.active ? ' on' : '') + '" data-id="' + m.id + '"></button><button class="del" data-id="' + m.id + '">🗑</button></div></div>');
+  d.mpp.forEach(m => h += '<div class="team' + (m.active ? '' : ' off') + '"><b>' + esc(m.name) + '</b><div class="tr"><button class="sw' + (m.active ? ' on' : '') + '" data-id="' + m.id + '"></button><button class="del" data-id="' + m.id + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div>');
   h += '<div class="add"><input id="newName" placeholder="Имя МПП" autocomplete="off"><button class="btn" id="addBtn">Добавить</button></div></div>';
   const act = d.mpp.filter(m => m.active), nameOf = id => (d.mpp.find(m => m.id === id) || {}).name;
   const vacs = (d.vacations || []).filter(v => nameOf(v.mppId) && v.to >= TODAY).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
@@ -1304,7 +1314,7 @@ function renderTeam() {
     '<label class="tdate"><span>С</span><input type="date" id="vFrom" value="' + TODAY + '"></label><label class="tdate"><span>По</span><input type="date" id="vTo" value="' + shiftDate(TODAY, 13) + '"></label>' +
     '<button class="btn" id="vAdd">Добавить отпуск</button></div>';
   h += '</div>';
-  h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. 🗑 удаляет сотрудника полностью, вместе со всеми данными и отпусками.</div>';
+  h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. Корзина удаляет сотрудника полностью, вместе со всеми данными и отпусками.</div>';
   $('#app').innerHTML = h;
   $('#themeSw').onclick = () => { try { localStorage.setItem('mpp_theme', light ? 'dark' : 'light'); } catch (e) {} try { tg.HapticFeedback.selectionChanged(); } catch (x) {} applyTheme(); render(); };
   document.querySelectorAll('.sw[data-id]').forEach(b => b.onclick = async () => {
@@ -1394,7 +1404,7 @@ function renderRg() {
     '<div class="trow"><label class="tdate"><span>Срок</span><input type="date" id="tDue" min="' + TODAY + '"></label>' +
     '<div class="tquick"><button data-q="0">Сегодня</button><button data-q="1">Завтра</button><button data-q="7">Через неделю</button></div></div>' +
     '<button class="btn" id="tAdd">Добавить</button></div></div>';
-  if (!open.length) h += '<div class="card empty">Открытых задач нет 👌</div>';
+  if (!open.length) h += '<div class="card empty">Открытых задач нет</div>';
   groups.forEach(([name, cls, list]) => {
     if (!list.length) return;
     list.sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : a.id - b.id);
