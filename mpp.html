@@ -208,6 +208,7 @@ svg text{fill:var(--hint);font-size:10px}
 .wr small{display:block;font-size:11px;color:var(--hint)}
 .wr i{font-style:normal;color:var(--hint);font-size:12px}
 .wr b.t{color:var(--hint)}
+.wr em.abs{display:block;font-style:normal;font-size:12px;color:var(--hint);font-variant-numeric:tabular-nums;margin-top:1px}
 .wr.now{box-shadow:inset 0 0 0 1px var(--green)}
 .wr.future{opacity:.65}
 .crow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
@@ -808,9 +809,10 @@ function weeksCard(d, st) {
     const c = zero(); d.facts.forEach(f => { if (f.date <= cut) add(c, f); });
     const cell = k => {
       const t = TARGET[k][s], x = ratio(c[k], tp[k]);
-      if (state === 'future') return '<span><b class="t">' + pf(t) + '</b></span>';
+      const tAbs = '<em class="abs">' + mK(Math.round(t * num(tp[k]))) + '</em>';
+      if (state === 'future') return '<span><b class="t">' + pf(t) + '</b>' + tAbs + '</span>';
       const tt = state === 'now' ? targetAt(TODAY, d.workdays, k) : t;
-      return '<span><b style="color:' + colT(x, tt) + '">' + pf(x) + '</b><i> / ' + pf(t) + '</i></span>';
+      return '<span><b style="color:' + colT(x, tt) + '">' + pf(x) + '</b><i> / ' + pf(t) + '</i><em class="abs">' + mK(c[k]) + ' / ' + mK(Math.round(t * num(tp[k]))) + '</em></span>';
     };
     h += '<div class="wr ' + state + '"><span>' + WEEK_NAME[s] + '<small>' + from + '–' + to + ' · ' + W[s].length + ' раб. дн.' + (state === 'now' ? ' · сейчас' : '') + '</small></span>' + cell('vol') + cell('pay') + '</div>';
   }
