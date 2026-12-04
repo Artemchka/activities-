@@ -298,6 +298,8 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 .fold{width:auto;height:auto;padding:4px 10px;background:transparent;color:var(--hint)}
 .po.on{border-color:#facc15}
 .gbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.gbar>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 10px;margin:0}.gbar .fields.calls{border-top:1px solid var(--line);margin:0;padding:6px 8px 6px 10px}.gbar .fields.calls input{width:64px;padding:7px 8px}.gbar .gnc{border-top:1px solid var(--line);margin:0}.gbar .gnc b{font-size:var(--f3);padding:5px 10px}.gbar label,.gbar .gnc span{font-size:var(--f2);white-space:nowrap}.dsum+.gbar{margin-top:-4px}.gbar+.shares{margin:0 0 10px}
+.ttext.editable{cursor:text}.tedit textarea{width:100%;border:1px solid var(--accent);background:var(--card2);color:var(--text);border-radius:12px;padding:8px 10px;font:16px/1.35 inherit;font-family:inherit;resize:vertical;outline:none}.tedit-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.tedit-b .btn{min-height:0;padding:9px;font-size:var(--f2)}
+html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 </style>
 </head>
 <body>
@@ -527,11 +529,12 @@ function renderFact() {
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
   const dayNc = (d.newc || []).reduce((s2, c) => s2 + (c.date === date && list.some(m => m.id === c.id) ? num(c.count) : 0), 0);
   if (list.length) {
-    const cell = (l, f, p, m) => '<div class="' + (p > 0 && f >= p ? 'ok' : '') + '"><span>' + l + '</span><b>' + (m ? money(f) : fmt(f)) + '</b><i>из ' + (m ? money(p) : fmtMeet(p)) + '</i></div>';
+    const mM = n => money(n).replace(' млн', ' М').replace(' тыс', ' К');
+    const cell = (l, f, p, m) => '<div class="' + (p > 0 && f >= p ? 'ok' : '') + '"><span>' + l + '</span><b>' + (m ? mM(f) : fmt(f)) + '</b><i>из ' + (m ? mM(p) : fmtMeet(p)) + '</i></div>';
     const nHit = dayRows.filter(r => r.hit).length;
     h = h.replace('<!--sum-->', '<div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>' +
-      '<div class="gbar"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
+      '<div class="gbar"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
       '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов</span><b>' + dayNc + '</b></div></div>' +
       '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button></div>');
   }
@@ -573,7 +576,7 @@ function specBlock(d, m, p, f, e, date) {
   const val = e && 'spec' in e ? e.spec : f && f.spec ? fmtIn(f.spec) : '';
   return '<div class="spec"><div class="spec-h"><span>⭐ ' + esc(p.task || 'Спецзадача') + '</span>' +
     (p.taskPlan ? '<b style="color:' + col(r) + '">' + fmtIn(total) + ' из ' + fmtIn(p.taskPlan) + ' за месяц</b>' : '') + '</div>' +
-    '<div class="fields one" data-kind="fact" data-id="' + m.id + '"><div><label>Сделано сегодня</label><input data-k="spec" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div></div></div>';
+    '<div class="fields one" data-kind="fact" data-id="' + m.id + '"><div><label>Сделано сегодня</label><input data-k="spec" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div></div></div>';
 }
 // Дедлайн дня — 17:30 по Алматы
 function afterDeadline() {
@@ -612,7 +615,7 @@ function tfield(k, label, val, ph) {
   return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" type="text" autocomplete="off" placeholder="' + (ph || '') + '" value="' + esc(val) + '"></div>';
 }
 function field(k, label, val) {
-  return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
+  return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
 }
 function bindFields(kind, key) {
   document.querySelectorAll('.fields input').forEach(inp => {
@@ -1183,7 +1186,7 @@ function dueLabel(due) {
   if (diff === 1) return 'завтра';
   return 'до ' + dateLabel(due) + ', ' + DOW[utc(due).getUTCDay()];
 }
-let rgShowDone = false;
+let rgShowDone = false, rgEdit = null;
 function renderRg() {
   const month = TODAY.slice(0, 7);
   const d = needData(month); if (!d) return;
@@ -1236,6 +1239,23 @@ function renderRg() {
     const msg = 'Удалить задачу «' + t.text.slice(0, 60) + '»?';
     if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) tg.showConfirm(msg, go); else go(confirm(msg));
   });
+  document.querySelectorAll('.ttext.editable').forEach(el => el.onclick = () => { rgEdit = Number(el.dataset.edit); render(); });
+  const ta = $('#tEditText');
+  if (ta) {
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    $('#tEditCancel').onclick = () => { rgEdit = null; render(); };
+    $('#tEditSave').onclick = async () => {
+      const t = d.tasks.find(x => x.id === rgEdit), text = ta.value.trim();
+      rgEdit = null;
+      if (!t || !text || text === t.text) { render(); return; }
+      const oldId = t.id; t.text = text; t.id = -Date.now(); cachePut(month, d); haptic('success'); render();
+      // правка = новая задача с тем же сроком + удаление старой (сервер не трогаем)
+      busy(1);
+      try { await api('taskAdd', { month, text, due: t.due || '' }); const j = await api('taskDelete', { month, id: oldId }); j._fresh = true; accept(j); toast('Задача изменена'); }
+      catch (e) { toast('Не сохранилось: ' + e.message); if (D[month]) D[month]._fresh = false; load(month, true); }
+      finally { busy(-1); safeRender(); }
+    };
+  }
   document.querySelectorAll('.tduein').forEach(inp => inp.onchange = async () => {
     const t = d.tasks.find(x => x.id == inp.dataset.id); if (!t || t.id < 0) return;
     t.due = inp.value || ''; cachePut(month, d); render();
@@ -1245,7 +1265,9 @@ function renderRg() {
 function taskRow(t, cls) {
   const lbl = t.done ? (t.doneAt ? 'выполнено ' + shortDate(t.doneAt) : 'выполнено') : dueLabel(t.due);
   return '<div class="task ' + cls + '"><button class="tchk' + (t.done ? ' on' : '') + '" data-id="' + t.id + '" aria-label="Готово"></button>' +
-    '<div class="tbody"><div class="ttext">' + esc(t.text) + '</div>' +
+    '<div class="tbody">' + (rgEdit === t.id
+      ? '<div class="tedit"><textarea id="tEditText" rows="2" maxlength="500">' + esc(t.text) + '</textarea><div class="tedit-b"><button class="btn ghost" id="tEditCancel">Отмена</button><button class="btn" id="tEditSave">Сохранить</button></div></div>'
+      : '<div class="ttext' + (t.done || t.id < 0 ? '' : ' editable') + '" data-edit="' + t.id + '">' + esc(t.text) + '</div>') +
     (t.done ? '<div class="tdue">' + lbl + '</div>' : '<label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>') +
     '</div><button class="tdel" data-id="' + t.id + '" aria-label="Удалить">✕</button></div>';
 }
@@ -1274,8 +1296,40 @@ $('#save').onclick = () => saveFn && saveFn();
 function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.t); });
 
+// ===== Клавиатура: поле ввода всегда видно над клавиатурой =====
+const isTyping = el => el && el.matches && el.matches('input:not([type=date]):not([type=checkbox]),textarea');
+function keepInView(el) {
+  if (!isTyping(el) || document.activeElement !== el) return;
+  const vv = window.visualViewport, H = vv ? vv.height : window.innerHeight;
+  const tgH = tg && tg.viewportHeight ? Math.min(H, tg.viewportHeight) : H;
+  const box = el.closest('.card') || el, r = box.getBoundingClientRect(), ri = el.getBoundingClientRect();
+  // карточка целиком, если влезает; иначе — само поле на трети экрана
+  let dy = r.height < tgH - 40 ? r.bottom - (tgH - 16) : ri.top - tgH * 0.3;
+  if (r.top - dy < 12) dy = Math.min(dy, r.top - 12);
+  if (ri.top - dy < 12 || ri.bottom - dy > tgH - 12) dy = ri.top - tgH * 0.3;
+  if (Math.abs(dy) > 4) window.scrollBy({ top: dy, behavior: 'smooth' });
+}
+document.addEventListener('focusin', e => {
+  if (!isTyping(e.target)) return;
+  document.documentElement.classList.add('typing');
+  [120, 400, 750].forEach(t => setTimeout(() => keepInView(e.target), t));
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (!isTyping(document.activeElement)) document.documentElement.classList.remove('typing'); }, 120));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => keepInView(document.activeElement));
+try { tg.onEvent('viewportChanged', () => keepInView(document.activeElement)); } catch (e) {}
+// «Далее» на клавиатуре — к следующему полю этой карточки
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (e.key !== 'Enter' || !isTyping(el) || el.tagName === 'TEXTAREA' || !/^(numeric|decimal)$/.test(el.getAttribute('inputmode') || '')) return;
+  const card = el.closest('.card') || document;
+  const list = [...card.querySelectorAll('input[inputmode=numeric],input[inputmode=decimal]')].filter(x => x.offsetParent);
+  const i = list.indexOf(el);
+  e.preventDefault();
+  if (i >= 0 && i < list.length - 1) list[i + 1].focus(); else el.blur();
+}, true);
+
 (function init() {
-  if (tg) { tg.ready(); tg.expand(); applyTheme(); try { tg.onEvent('themeChanged', applyTheme); } catch (e) {}
+  if (tg) { tg.ready(); tg.expand(); try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {} applyTheme(); try { tg.onEvent('themeChanged', applyTheme); } catch (e) {}
     try { tg.MainButton.setParams({ color: '#22c55e', text_color: '#03140a' }); } catch (e) {} }
   if (!tg || !tg.initData) return gate('Откройте это приложение через Telegram-бота.');
   if (!API) return gate('Откройте приложение кнопкой в боте, чтобы оно подключилось к таблице.');
