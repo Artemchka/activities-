@@ -300,6 +300,7 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 .gbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.gbar>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 10px;margin:0}.gbar .fields.calls{border-top:1px solid var(--line);margin:0;padding:6px 8px 6px 10px}.gbar .fields.calls input{width:64px;padding:7px 8px}.gbar .gnc{border-top:1px solid var(--line);margin:0}.gbar .gnc b{font-size:var(--f3);padding:5px 10px}.gbar label,.gbar .gnc span{font-size:var(--f2);white-space:nowrap}.dsum+.gbar{margin-top:-4px}.gbar+.shares{margin:0 0 10px}
 .ttext.editable{cursor:text}.tedit textarea{width:100%;border:1px solid var(--accent);background:var(--card2);color:var(--text);border-radius:12px;padding:8px 10px;font:16px/1.35 inherit;font-family:inherit;resize:vertical;outline:none}.tedit-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.tedit-b .btn{min-height:0;padding:9px;font-size:var(--f2)}
 html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
+.fields input.ro{border-style:dashed;background:transparent;font-weight:700;pointer-events:none}h1 .fold{font-size:var(--f2);font-weight:600}h1 .fold.on{border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -384,7 +385,8 @@ async function api(action, body) {
 // План встреч на месяц всегда = 3 встречи в день × рабочие дни месяца
 function normMeet(j) {
   const mp = DAY_MEET * (j.workdays || []).length;
-  if (mp) Object.keys(j.plans || {}).forEach(id => { j.plans[id].meet = mp; });
+  // план встреч из таблицы; если не задан — 3 в день × рабочие дни
+  if (mp) Object.keys(j.plans || {}).forEach(id => { if (!num(j.plans[id].meet)) j.plans[id].meet = mp; });
   return j;
 }
 function accept(j) {
@@ -486,7 +488,7 @@ function renderFact() {
   if (S.openDate !== date) { S.openDate = date; const first = list.find(m => !facts[m.id]); S.open = first ? first.id : null; }
   list.forEach(m => {
     const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
-    const auto = { meet: DAY_MEET, vol: p ? Math.round(num(p.vol) / nd) : 0, pay: p ? Math.round(num(p.pay) / nd) : 0 };
+    const auto = { meet: p && num(p.meet) ? Math.round(num(p.meet) / nd) : DAY_MEET, vol: p ? Math.round(num(p.vol) / nd) : 0, pay: p ? Math.round(num(p.pay) / nd) : 0 };
     let dp = c ? { meet: c.meet, vol: c.vol, pay: c.pay } : auto;
     if (pe) { const t = {}; ['meet', 'vol', 'pay'].forEach(k => { const n = parseNum(pe[k]); t[k] = n == null || isNaN(n) ? 0 : n; }); dp = t; }
     const pv = k => pe ? pe[k] : dp ? fmtIn(dp[k]) : '';
@@ -518,7 +520,7 @@ function renderFact() {
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + (e || pe ? '' : '<button class="fold" data-fold="1" aria-label="Свернуть">⌃</button>') + '</div></div>' +
       noResultBanner(d, m.id, date) +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
-      '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : p ? 'из месячного · встречи ' + DAY_MEET : 'встречи ' + DAY_MEET + ' по умолчанию') + '</i></div>' +
+      '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : p ? 'из месячного · встречи ' + auto.meet : 'встречи ' + DAY_MEET + ' по умолчанию') + '</i></div>' +
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
       '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div>' +
@@ -1084,7 +1086,8 @@ function renderPlan() {
   const d = needData(month); if (!d) return;
   const list = d.mpp.filter(m => m.active);
   const dr = drafts.plan[month] || {};
-  let h = '<h1>Планы</h1>' + navHtml(monthLabel(month), 'на каждого МПП', false, false);
+  const edit = S.planEdit === month || Object.keys(dr).length > 0;
+  let h = '<h1>Планы <button class="fold' + (edit ? ' on' : '') + '" id="planEdit">' + (edit ? 'Готово' : '✎ Изменить') + '</button></h1>' + navHtml(monthLabel(month), edit ? 'режим редактирования' : 'на каждого МПП', false, false);
   if (!list.length) { $('#app').innerHTML = h + noTeam(); bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); }); setSave(null); return; }
   const tot = zero();
   const meetPlan = DAY_MEET * d.workdays.length;
@@ -1093,16 +1096,27 @@ function renderPlan() {
     const v = k => e && k in e ? e[k] : p ? fmt(p[k]) : '';
     const tv = e && 'task' in e ? e.task : p ? p.task || '' : '';
     const tpv = e && 'taskPlan' in e ? e.taskPlan : p && p.taskPlan ? fmtIn(p.taskPlan) : '';
-    if (p) add(tot, { meet: meetPlan, vol: p.vol, pay: p.pay });
+    if (p) add(tot, { meet: num(p.meet) || meetPlan, vol: p.vol, pay: p.pay });
     h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b><span class="badge' + (e ? ' edit">изменено' : p ? ' ok">задан' : '">не задан') + '</span></div>' +
-      '<div class="fields" data-kind="plan" data-id="' + m.id + '"><div><label>План встреч</label><div class="fixed">' + meetPlan + '<small>' + DAY_MEET + ' в день</small></div></div>' + field('vol', 'План объём', v('vol')) + field('pay', 'План оплаты', v('pay')) + '</div>' +
+      '<div class="fields" data-kind="plan" data-id="' + m.id + '">' + field('meet', 'План встреч', e && 'meet' in e ? e.meet : fmt(p && num(p.meet) ? p.meet : meetPlan)) + field('vol', 'План объём', v('vol')) + field('pay', 'План оплаты', v('pay')) + '</div>' +
       '<div class="sub" style="margin-top:12px">⭐ Спецзадача</div>' +
       '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', '', tv, 'Что сделать (например: 3 пакета Премиум)') + field('taskPlan', '', tpv) + '</div></div>';
   });
   h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
-  h += '<div class="hint" style="padding:0 6px 10px">План встреч считается сам: ' + DAY_MEET + ' встречи в день × ' + d.workdays.length + ' рабочих дней = ' + meetPlan + ' на каждого МПП.</div>';
-  if (Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
+  h += '<div class="hint" style="padding:0 6px 10px">' + (edit ? 'Измените цифры и нажмите «Сохранить планы». ' : 'Чтобы изменить планы, нажмите «✎ Изменить» вверху. ') + 'План встреч по умолчанию: ' + DAY_MEET + ' в день × ' + d.workdays.length + ' рабочих дней = ' + meetPlan + '.</div>';
+  if (edit && Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
+  if (!edit) document.querySelectorAll('.fields[data-kind=plan] input').forEach(i => { i.readOnly = true; i.tabIndex = -1; i.classList.add('ro'); });
+  $('#planEdit').onclick = () => {
+    if (edit && Object.keys(dr).length) {
+      const go = ok => { if (!ok) return; delete drafts.plan[month]; S.planEdit = null; render(); };
+      const msg = 'Выйти без сохранения? Изменения пропадут.';
+      if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) tg.showConfirm(msg, go); else go(confirm(msg));
+      return;
+    }
+    S.planEdit = edit ? null : month; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render();
+    if (!edit) setTimeout(() => { const f = document.querySelector('.fields[data-kind=plan] input'); if (f) f.focus(); }, 50);
+  };
   bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); });
   bindFields('plan', month);
   const cp = $('#copy');
@@ -1117,9 +1131,9 @@ async function savePlans() {
   const month = S.planMonth;
   const items = collect('plan', month); if (!items || !items.length) return;
   const d = D[month];
-  if (d) items.forEach(i => { i.meet = DAY_MEET * d.workdays.length; });
+  if (d) items.forEach(i => { if (!num(i.meet)) i.meet = DAY_MEET * d.workdays.length; });
   if (d) { items.forEach(i => d.plans[i.id] = { meet: i.meet, vol: i.vol, pay: i.pay, task: i.task || '', taskPlan: i.taskPlan || 0 }); cachePut(month, d); }
-  const backup = drafts.plan[month]; delete drafts.plan[month];
+  const backup = drafts.plan[month]; delete drafts.plan[month]; S.planEdit = null;
   haptic('success'); toast('Планы сохранены ✅'); render();
   busy(1);
   try { const j = await api('plans', { month, items }); j._fresh = true; accept(j); api('rebuild', { month }).catch(() => {}); }
