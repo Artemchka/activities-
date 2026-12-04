@@ -781,8 +781,9 @@ function weeksCard(d, st) {
 
 // --- Картинка дня: планы утром, факт вечером ---
 function drawDay(mode, I) {
-  const S2 = 2, W = 540, P = 24, rows = I.rows;
-  const H = 150 + rows.length * (mode === 'fact' ? 44 : 34) + (mode === 'fact' ? 110 : 70);
+  const S2 = 2, W = 540, P = 24, rows = I.rows, RH = mode === 'fact' ? 44 : 34;
+  const TOP = mode === 'fact' ? 222 : 196;
+  const H = TOP + 40 + rows.length * RH + 16;
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
   if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
@@ -791,8 +792,26 @@ function drawDay(mode, I) {
   c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
   c.fillStyle = T; c.font = F(800, 22); c.fillText(mode === 'plan' ? 'Планы на день' : 'Факт за день', P + 8, 50);
-  c.fillStyle = HN; c.font = F(400, 13); c.fillText(dateLabel(I.date) + ', ' + WD[utc(I.date).getUTCDay()], P + 8, 72);
-  let y = 108;
+  c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText(dateLabel(I.date) + ', ' + WD[utc(I.date).getUTCDay()], W - P - 8, 50); c.textAlign = 'left';
+  // группа — крупно, сверху
+  const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 16) / 3, ty = 70, th = mode === 'fact' ? 92 : 78;
+  [['Встречи', 'meet', true], ['Объём', 'vol', false], ['Оплаты', 'pay', false]].forEach(([l, k, isM], i) => {
+    const x = gx + i * (tw + 8), pv = num(I.totP[k]), fv = num(I.tot[k]);
+    c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(x, ty, tw, th, 12); c.fill();
+    c.fillStyle = HN; c.font = F(600, 12); c.fillText(l.toUpperCase(), x + 12, ty + 22);
+    const v = mode === 'plan' ? pv : fv;
+    c.fillStyle = mode === 'plan' ? T : pv > 0 && fv >= pv ? G : T; c.font = F(800, 28);
+    c.fillText(isM ? fmt(v) : mK(v), x + 12, ty + 56);
+    if (mode === 'fact') { c.fillStyle = HN; c.font = F(500, 13); c.fillText('из ' + (isM ? fmt(pv) : mK(pv)), x + 12, ty + 78); }
+  });
+  let y = ty + th + 22;
+  if (mode === 'fact') {
+    const hits = rows.filter(r => r.hit).length;
+    c.font = F(600, 13); let x = gx;
+    [['В цели дня ', HN], [hits + ' из ' + rows.length, hits ? G : T], ['   ·   Новых клиентов ', HN], [String(I.nc), I.nc ? Y : T], ['   ·   Звонков за ГЧ ', HN], [fmt(I.calls), T]]
+      .forEach(([t, col]) => { c.fillStyle = col; c.fillText(t, x, y); x += c.measureText(t).width; });
+    y += 26;
+  }
   const cols = [P + 8, 230, 330, 440];
   c.fillStyle = HN; c.font = F(600, 11);
   ['МПП', 'ВСТРЕЧИ', 'ОБЪЁМ', 'ОПЛАТЫ'].forEach((t, i) => c.fillText(t, cols[i], y));
@@ -809,26 +828,13 @@ function drawDay(mode, I) {
       else {
         const fv = num(f[k]), pv = num(dp[k]);
         c.fillStyle = !r.f ? HN : pv > 0 ? (fv >= pv ? G : R) : T;
-        c.fillText(r.f ? cell(fv, 0, isM) : '—', cols[i + 1], y);
+        c.fillText(r.f ? cell(fv, 0, isM) : (r.vac ? 'отпуск' : '—'), cols[i + 1], y);
         if (pv > 0) { c.fillStyle = HN; c.font = F(400, 11); c.fillText('план ' + (isM ? fmt(pv) : money(pv)), cols[i + 1], y + 15); }
       }
     });
     if (mode === 'fact' && (r.nc || r.po)) { c.fillStyle = Y; c.font = F(600, 10); c.fillText((r.nc ? 'НК ' + r.nc : '') + (r.nc && r.po ? ' · ' : '') + (r.po ? 'ПО' : ''), cols[0], y + 15); }
-    y += mode === 'fact' ? 44 : 34;
+    y += RH;
   });
-  c.fillStyle = '#223028'; c.fillRect(P + 8, y - 18, W - 2 * P - 16, 1);
-  c.fillStyle = T; c.font = F(700, 14); c.fillText('Группа', cols[0], y + 6);
-  [['meet', true], ['vol', false], ['pay', false]].forEach(([k, isM], i) => {
-    const v = mode === 'plan' ? I.totP[k] : I.tot[k];
-    c.fillStyle = mode === 'plan' ? T : (num(v) >= num(I.totP[k]) && num(I.totP[k]) > 0 ? G : T);
-    c.fillText(isM ? fmt(v) : money(v), cols[i + 1], y + 6);
-    if (mode === 'fact') { c.fillStyle = HN; c.font = F(400, 11); c.fillText('план ' + (isM ? fmt(I.totP[k]) : money(I.totP[k])), cols[i + 1], y + 22); c.font = F(700, 14); }
-  });
-  if (mode === 'fact') {
-    const hits = rows.filter(r => r.hit).length;
-    c.fillStyle = T; c.font = F(600, 13);
-    c.fillText('В цели дня: ' + hits + ' из ' + rows.length + '   ·   Новых клиентов: ' + I.nc + '   ·   Звонков за ГЧ: ' + fmt(I.calls), P + 8, y + 52);
-  }
   return cv;
 }
 async function shareDay(mode, I) {
