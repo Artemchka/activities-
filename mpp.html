@@ -909,7 +909,7 @@ async function shareReport(d, st) {
     await api('shareImage', { png, caption: 'Итоги группы · ' + monthLabel(d.month) + (st.isCurrent ? ' · на ' + dateLabel(TODAY) : '') });
     haptic('success'); toast('Картинка в чате с ботом — её можно переслать');
   } catch (e) { haptic('error'); toast('Не отправилось: ' + e.message); }
-  finally { b.disabled = false; b.textContent = 'Отправить итоги картинкой в чат'; }
+  finally { b.disabled = false; b.textContent = 'Отчёт'; }
 }
 
 // --- Итоги ---
@@ -922,12 +922,12 @@ function renderReport() {
   setSave(null);
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); return; }
 
+  h += '<button class="btn ghost" id="share" style="margin:0 0 10px">Отчёт</button>';
   h += groupCard(st.total, st, d) + weeksCard(d, st) + newcCard(st) + poCard(st) + callsCard(d);
   h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана · пунктир — целевой график</div>' + chart(d, st) + '</div>';
 
   const rows = st.rows.slice().sort((a, b) => (ratio(b.fact.vol, b.plan.vol) ?? -1) - (ratio(a.fact.vol, a.plan.vol) ?? -1));
   rows.forEach(r => h += mppCard(r, st, d));
-  h += '<button class="btn" id="share" style="margin:4px 0 8px">Отправить итоги картинкой в чат</button>';
   h += '<a class="link" href="#" id="sheet">Открыть Google Таблицу ↗</a>';
   $('#app').innerHTML = h;
   bindNav(prevM, nextM);
