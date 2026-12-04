@@ -305,6 +305,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .fields[data-kind=plan] input{height:44px;padding:0 10px;line-height:44px}.fields.task input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;padding:0 10px;line-height:44px;text-align:left;font-size:16px}.fields.task input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}.fields.task input[type=date]::-webkit-calendar-picker-indicator{margin:0;opacity:.6}.fields.task{align-items:stretch;row-gap:10px}.fields[data-kind=plan] label{margin-bottom:4px}.psub{margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}.fields[data-kind=plan]:not(.task){grid-template-columns:1fr 1fr 1fr}
 .thsw{display:flex;align-items:center;gap:8px;font-size:var(--f2);font-weight:500;color:var(--hint)}.sw.tsw{background:var(--line)}.sw.tsw.on{background:#facc15;box-shadow:0 0 10px rgba(250,204,21,.45)}h1>span small{margin-left:6px}
 .nm-link{cursor:pointer}.back{margin:2px 0 10px}.chead{display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 12px;gap:8px}.chip.g{background:var(--green)}.chip.r{background:var(--red)}.ctiles .bad b{color:var(--red)}.ctiles .nc b{color:var(--ytxt)}.cbars{display:flex;align-items:flex-end;gap:3px;height:92px;margin-top:8px}.cbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cbars i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--green)}.cbars i.z{background:var(--line)}.cbars i.v{background:#38bdf8}.cbars span{font-size:9px;color:var(--hint);margin-top:3px}.lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lrow:last-child{border:0}.lrow small{color:var(--hint);font-size:var(--f1)}.lrow b.g{color:var(--green)}.lrow b.r{color:var(--red)}.fields.medit{grid-template-columns:1fr 1fr 1fr}.mday{display:flex;align-items:center;gap:8px;margin:10px 0;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 10px}.mday input{flex:1;border:0;background:transparent;color:var(--text);font-size:16px;padding:10px 0;outline:none}
+.agr-h{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);padding:0;font:inherit;text-align:left;gap:8px}.agr-h span{font-size:var(--f2);color:var(--hint);white-space:nowrap}.agr textarea{width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:16px/1.4 inherit;font-family:inherit;resize:vertical;outline:none}.agr textarea:focus{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -956,6 +957,9 @@ function renderCard() {
     metric('Встречи', r.fact.meet, r.plan.meet, st, false, null) + needBlock(r, d, st) + '</div>';
   else h += '<div class="card"><div class="mpp"><b>Месяц</b><button class="fold" data-medit="' + id + '">✎ Факт</button></div><div class="hint">План не задан.</div>' +
     '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + mK(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + mK(r.fact.pay) + '</b></div></div></div>';
+  const agr = (d.agreements || {})[id] || '', agrN = agr.split('\n').filter(x => x.trim()).length;
+  h += '<div class="card agr"><button class="agr-h" id="agrToggle"><b>Договорённости по итогам месяца</b><span>' + (agrN ? agrN + ' ' + plural(agrN, 'пункт', 'пункта', 'пунктов') : 'пусто') + ' ' + (S.agrOpen ? '▴' : '▾') + '</span></button>' +
+    (S.agrOpen ? '<textarea id="agrText" rows="5" maxlength="3000" placeholder="Каждый пункт с новой строки. Например:\n— 15 встреч в неделю\n— разбор отказов по пятницам">' + esc(agr) + '</textarea><button class="btn" id="agrSave" style="margin-top:8px">Сохранить</button>' : '') + '</div>';
   const nr = isCur ? noResultDays(d, id, TODAY) : 0;
   const conv = r.newc > 0 ? fmtIn(Math.round(r.fact.meet / r.newc * 10) / 10) : '—';
   h += '<div class="dsum ctiles"><div class="' + (nr >= 2 ? 'bad' : '') + '"><span>Без результата</span><b>' + nr + ' ' + plural(nr, 'день', 'дня', 'дней') + '</b></div>' +
@@ -993,6 +997,18 @@ function renderCard() {
   $('#app').innerHTML = h;
   $('#cardBack').onclick = closeCard;
   bindMonthEdit(d, st);
+  $('#agrToggle').onclick = () => { S.agrOpen = !S.agrOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
+  const as = $('#agrSave');
+  if (as) as.onclick = async () => {
+    const text = $('#agrText').value.trim();
+    if (text === agr.trim()) { S.agrOpen = false; render(); return; }
+    d.agreements = Object.assign({}, d.agreements || {}); if (text) d.agreements[id] = text; else delete d.agreements[id];
+    cachePut(month, d); S.agrOpen = false; haptic('success'); render();
+    busy(1);
+    try { const j = await api('agrSet', { month, id, text }); j._fresh = true; accept(j); toast('Договорённости сохранены'); }
+    catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(month, true); }
+    finally { busy(-1); safeRender(); }
+  };
 }
 
 // ===== Ручная правка факта за месяц (если не было возможности вносить по дням) =====
@@ -1461,7 +1477,7 @@ function setSave(label, fn) {
 if (useMain) tg.MainButton.onClick(() => { if (document.activeElement) document.activeElement.blur(); saveFn && saveFn(); });
 $('#save').onclick = () => saveFn && saveFn();
 function go(t) { S.tab = t; S.card = null; render(); window.scrollTo(0, 0); }
-function openCard(id, month) { S.card = { id, month, y: window.scrollY }; S.mEdit = null; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); }
+function openCard(id, month) { S.card = { id, month, y: window.scrollY }; S.mEdit = null; S.agrOpen = false; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); }
 function closeCard() { const y = S.card ? S.card.y : 0; S.card = null; S.mEdit = null; render(); window.scrollTo(0, y); }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.t); });
 
