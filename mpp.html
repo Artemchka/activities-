@@ -304,6 +304,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .badge.vac{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .badge.vac{background:#e3eefc;color:#1d5fb8}.vacrow>div:first-child{display:flex;flex-direction:column;min-width:0}.vacrow .vd{font-size:var(--f2);color:var(--hint)}.vacrow .tr{display:flex;align-items:center;gap:8px}.vadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vadd select{grid-column:1/3;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}.vadd .tdate{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 8px;min-width:0}.vadd .tdate input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;outline:none}.vadd .btn{grid-column:1/3}
 .fields[data-kind=plan] input{height:44px;padding:0 10px;line-height:44px}.fields.task input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;padding:0 10px;line-height:44px;text-align:left;font-size:16px}.fields.task input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}.fields.task input[type=date]::-webkit-calendar-picker-indicator{margin:0;opacity:.6}.fields.task{align-items:stretch;row-gap:10px}.fields[data-kind=plan] label{margin-bottom:4px}.psub{margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}.fields[data-kind=plan]:not(.task){grid-template-columns:1fr 1fr 1fr}
 .thsw{display:flex;align-items:center;gap:8px;font-size:var(--f2);font-weight:500;color:var(--hint)}.sw.tsw{background:var(--line)}.sw.tsw.on{background:#facc15;box-shadow:0 0 10px rgba(250,204,21,.45)}h1>span small{margin-left:6px}
+.nm-link{cursor:pointer}.back{margin:2px 0 10px}.chead{display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 12px;gap:8px}.chip.g{background:var(--green)}.chip.r{background:var(--red)}.ctiles .bad b{color:var(--red)}.ctiles .nc b{color:var(--ytxt)}.cbars{display:flex;align-items:flex-end;gap:3px;height:92px;margin-top:8px}.cbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cbars i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--green)}.cbars i.z{background:var(--line)}.cbars i.v{background:#38bdf8}.cbars span{font-size:9px;color:var(--hint);margin-top:3px}.lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lrow:last-child{border:0}.lrow small{color:var(--hint);font-size:var(--f1)}.lrow b.g{color:var(--green)}.lrow b.r{color:var(--red)}.fields.medit{grid-template-columns:1fr 1fr 1fr}.mday{display:flex;align-items:center;gap:8px;margin:10px 0;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 10px}.mday input{flex:1;border:0;background:transparent;color:var(--text);font-size:16px;padding:10px 0;outline:none}
 </style>
 </head>
 <body>
@@ -450,6 +451,7 @@ const col = x => x == null ? 'var(--c-pace)' : x >= 1 ? 'var(--green)' : x >= .9
 // ===== отрисовка =====
 function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+  if (S.card) return renderCard();
   ({ fact: renderFact, report: renderReport, plan: renderPlan, team: renderTeam, rg: renderRg })[S.tab]();
 }
 
@@ -521,7 +523,7 @@ function renderFact() {
         '<div class="mini">' + cell('Встр', 'meet', 1) + cell('Об', 'vol') + cell('Опл', 'pay') + '</div></div>';
       return;
     }
-    h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b>' + esc(m.name) + '</b><div class="hd">' +
+    h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' ›</b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + (e || pe ? '' : '<button class="fold" data-fold="1" aria-label="Свернуть">⌃</button>') + '</div></div>' +
       noResultBanner(d, m.id, date) +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
@@ -551,6 +553,7 @@ function renderFact() {
   bindFields('fact', date);
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} S.open = Number(el.dataset.open); render(); const c = document.querySelector('.crow'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   document.querySelectorAll('[data-fold]').forEach(el => el.onclick = () => { S.open = null; render(); });
+  bindCardLinks(month);
   const dayInfo = { date, rows: dayRows, tot, totP, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
   if ($('#shFact')) $('#shFact').onclick = () => shareDay('fact', dayInfo);
@@ -921,10 +924,111 @@ function renderReport() {
   $('#app').innerHTML = h;
   bindNav(prevM, nextM);
   $('#share').onclick = () => shareReport(d, st);
+  bindCardLinks(month);
+  bindMonthEdit(d, st);
   $('#sheet').onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(d.sheetUrl); else window.open(d.sheetUrl); };
 }
 const prevM = () => { S.repMonth = shiftMonth(S.repMonth, -1); render(); };
 const nextM = () => { S.repMonth = shiftMonth(S.repMonth, 1); render(); };
+
+// ===== Карточка менеджера =====
+function bindCardLinks(month) {
+  document.querySelectorAll('[data-card]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openCard(Number(el.dataset.card), month); });
+}
+function vacOf(d, id) { return (d.vacations || []).filter(v => v.mppId === id); }
+function renderCard() {
+  const { id, month } = S.card;
+  const d = needData(month); if (!d) return;
+  setSave(null);
+  const st = stats(d), r = st.rows.find(x => x.id === id);
+  if (!r) { S.card = null; return render(); }
+  const isCur = month === TODAY.slice(0, 7), upto = isCur ? TODAY : d.workdays[d.workdays.length - 1] || month + '-31';
+  let status = '';
+  if (r.hasPlan && st.done) {
+    const ok = (ratio(r.fact.vol, r.plan.vol) || 0) >= targetNow(d, 'vol') && (ratio(r.fact.pay, r.plan.pay) || 0) >= targetNow(d, 'pay');
+    status = '<span class="chip ' + (ok ? 'g' : 'r') + '">' + (ok ? 'в графике' : 'отстаёт') + '</span>';
+  }
+  let h = '<button class="fold back" id="cardBack">‹ Назад</button>' +
+    '<div class="chead"><div><h1 style="margin:0">' + esc(r.name) + '</h1><div class="hint">' + monthLabel(month).toLowerCase() + ' · рабочих дней ' + st.done + ' из ' + st.days + '</div></div>' + status + '</div>';
+  if (S.mEdit === id) h += '<div class="card"><b>Факт за месяц</b>' + monthEditHtml(r, d) + '</div>';
+  else if (r.hasPlan) h += '<div class="card"><div class="mpp"><b>Месяц</b><button class="fold" data-medit="' + id + '">✎ Факт</button></div>' +
+    metric('Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol')) + metric('Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay')) +
+    metric('Встречи', r.fact.meet, r.plan.meet, st, false, null) + needBlock(r, d, st) + '</div>';
+  else h += '<div class="card"><div class="mpp"><b>Месяц</b><button class="fold" data-medit="' + id + '">✎ Факт</button></div><div class="hint">План не задан.</div>' +
+    '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + mK(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + mK(r.fact.pay) + '</b></div></div></div>';
+  const nr = isCur ? noResultDays(d, id, TODAY) : 0;
+  const conv = r.newc > 0 ? fmtIn(Math.round(r.fact.meet / r.newc * 10) / 10) : '—';
+  h += '<div class="dsum ctiles"><div class="' + (nr >= 2 ? 'bad' : '') + '"><span>Без результата</span><b>' + nr + ' ' + plural(nr, 'день', 'дня', 'дней') + '</b></div>' +
+    '<div><span>Конверсия</span><b>' + conv + '</b><i>встреч/продажа</i></div>' +
+    '<div class="' + (r.newc ? 'nc' : '') + '"><span>Новые клиенты</span><b>' + r.newc + '</b></div>' +
+    '<div><span>ПО</span><b>' + r.po + '</b></div></div>';
+  const vac = vacOf(d, id), inVac = x => vac.some(v => v.from <= x && x <= v.to);
+  const days = d.workdays.filter(x => x <= upto || inVac(x));
+  if (days.length) {
+    const vals = days.map(x => { const f = d.facts.find(y => y.id === id && y.date === x); return f ? num(f.vol) : 0; });
+    const mx = Math.max(1, ...vals);
+    h += '<div class="card"><div class="mpp"><b>Объём по дням</b><span class="hint">макс. ' + mK(mx) + '</span></div><div class="cbars">' +
+      days.map((x, i) => '<div><i class="' + (inVac(x) && !vals[i] ? 'v' : vals[i] ? '' : 'z') + '" style="height:' + (inVac(x) && !vals[i] ? 12 : vals[i] ? Math.max(6, Math.round(vals[i] / mx * 70)) : 3) + 'px"></i><span>' + x.slice(8) + '</span></div>').join('') +
+      '</div>' + (days.some(inVac) ? '<div class="hint" style="margin-top:6px">Голубым — отпуск</div>' : '') + '</div>';
+  }
+  const p = d.plans[id];
+  if (r.task || r.taskPlan) {
+    const x = ratio(r.spec, r.taskPlan);
+    h += '<div class="card"><div class="mpp"><b>Спецзадача</b>' + (p && p.taskDue ? '<span class="hint">до ' + shortDate(p.taskDue) + '</span>' : '') + '</div>' +
+      '<div class="metric" style="margin-top:0"><div class="top"><div>' + esc(r.task || 'Спецзадача') + ' <span>' + fmtIn(r.spec) + (r.taskPlan ? ' из ' + fmtIn(r.taskPlan) : '') + '</span></div>' + (r.taskPlan ? '<b style="color:' + col(x) + '">' + pf(x) + '</b>' : '') + '</div>' +
+      (r.taskPlan ? '<div class="bar"><i style="width:' + Math.min(100, (x || 0) * 100) + '%;background:' + col(x) + '"></i></div>' : '') + '</div></div>';
+  }
+  const fs = d.facts.filter(f => f.id === id).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 7);
+  h += '<div class="card"><div class="mpp"><b>Последние дни</b><span class="hint">встр · объём · оплаты</span></div>';
+  if (!fs.length) h += '<div class="hint">Факта в этом месяце ещё нет</div>';
+  fs.forEach(f => {
+    const po = (d.po || []).find(x => x.id === id && x.date === f.date);
+    const c = k => num(f[k]) > 0 ? ' class="g"' : ' class="r"';
+    h += '<div class="lrow"><span>' + dateLabel(f.date) + (po ? ' <small>ПО' + (po.note ? ': ' + esc(po.note) : '') + '</small>' : '') + '</span><span>' + fmt(f.meet) + ' · <b' + c('vol') + '>' + mK(f.vol) + '</b> · <b' + c('pay') + '>' + mK(f.pay) + '</b></span></div>';
+  });
+  h += '</div>';
+  const vs = vac.filter(v => v.to >= TODAY);
+  if (vs.length) h += '<div class="card"><b>Отпуск</b>' + vs.map(v => { const n = Math.round((utc(v.to) - utc(v.from)) / 864e5) + 1, now = v.from <= TODAY;
+    return '<div class="lrow"><span>' + shortDate(v.from) + ' – ' + shortDate(v.to) + ' · ' + n + ' ' + plural(n, 'день', 'дня', 'дней') + '</span><span class="badge' + (now ? ' vac' : '') + '">' + (now ? 'сейчас' : 'через ' + Math.round((utc(v.from) - utc(TODAY)) / 864e5) + ' дн.') + '</span></div>'; }).join('') + '</div>';
+  $('#app').innerHTML = h;
+  $('#cardBack').onclick = closeCard;
+  bindMonthEdit(d, st);
+}
+
+// ===== Ручная правка факта за месяц (если не было возможности вносить по дням) =====
+function lastFactDay(d) {
+  if (d.month === TODAY.slice(0, 7)) return TODAY;
+  const w = d.workdays.filter(x => x <= TODAY); return w[w.length - 1] || d.month + '-01';
+}
+function monthEditHtml(r, d) {
+  const day = lastFactDay(d);
+  const fld = (k, l, v) => '<div><label>' + l + '</label><input data-mk="' + k + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="' + esc(fmtIn(v)) + '"></div>';
+  return '<div class="hint" style="margin:6px 0 10px">Итог за месяц. Разница с уже внесённым добавится к факту за выбранный день.</div>' +
+    '<div class="fields medit">' + fld('meet', 'Встречи', r.fact.meet) + fld('vol', 'Объём', r.fact.vol) + fld('pay', 'Оплаты', r.fact.pay) + '</div>' +
+    '<label class="tdate mday"><span>Записать на</span><input type="date" id="mDay" min="' + d.month + '-01" max="' + day + '" value="' + day + '"></label>' +
+    '<div class="tedit-b"><button class="btn ghost" id="mCancel">Отмена</button><button class="btn" id="mSave">Сохранить</button></div>';
+}
+function bindMonthEdit(d, st) {
+  document.querySelectorAll('[data-medit]').forEach(b => b.onclick = ev => { ev.stopPropagation(); S.mEdit = Number(b.dataset.medit); render(); });
+  const save = $('#mSave'); if (!save) return;
+  $('#mCancel').onclick = () => { S.mEdit = null; render(); };
+  save.onclick = async () => {
+    const id = S.mEdit, r = st.rows.find(x => x.id === id), date = $('#mDay').value;
+    if (!r || !date || date.slice(0, 7) !== d.month) { toast('Выберите день в этом месяце'); return; }
+    const want = {};
+    for (const k of ['meet', 'vol', 'pay']) { const n = parseNum(document.querySelector('[data-mk=' + k + ']').value); if (n == null || isNaN(n) || n < 0) { toast('Проверьте числа'); return; } want[k] = n; }
+    if (['meet', 'vol', 'pay'].every(k => want[k] === num(r.fact[k]))) { S.mEdit = null; render(); return; }
+    const f0 = d.facts.find(f => f.id === id && f.date === date) || { meet: 0, vol: 0, pay: 0, spec: 0 };
+    const it = { id, spec: num(f0.spec) };
+    for (const k of ['meet', 'vol', 'pay']) { it[k] = num(f0[k]) + (want[k] - num(r.fact[k])); if (it[k] < 0) { toast('Нельзя уменьшить ниже внесённого за другие дни — поправьте их во вкладке «День»'); return; } }
+    d.facts = d.facts.filter(f => !(f.id === id && f.date === date)).concat([Object.assign({ date }, it)]); cachePut(d.month, d);
+    S.mEdit = null; haptic('success'); render();
+    busy(1);
+    try { const j = await api('facts', { date, items: [it], planItems: [], groupCalls: null }); j._fresh = true; accept(j); toast('Факт за месяц обновлён'); api('rebuild', { month: d.month }).catch(() => {}); }
+    catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
+    finally { busy(-1); safeRender(); }
+  };
+}
 
 // --- Сколько нужно в день до конца месяца ---
 function remainingDays(d) {
@@ -1028,7 +1132,8 @@ function mppCard(r, st, d) {
     '<div class="row3"><div><span>Встречи</span><b>' + fmt(r.fact.meet) + '</b></div><div><span>Объём</span><b>' + money(r.fact.vol) + '</b></div><div><span>Оплаты</span><b>' + money(r.fact.pay) + '</b></div></div></div>';
   const cell = (l, f, p, isM, k, key) => { const x = ratio(f, p); const c = k ? colT(x, targetNow(d, k)) : col(fc(x, st)); return '<div><span>' + l + '</span><b style="color:' + c + '">' + pf(x) + '</b><span>' + (isM ? money(f) : fmt(f)) + ' / ' + (isM ? money(p) : fmt(p)) + '</span>' + delta(x, prevRatio(d, st, r.id, key)) + '</div>'; };
   const cv = convText(r.fact.meet, r.newc);
-  return '<div class="card"><div class="mpp"><b>' + esc(r.name) + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b></div>' +
+  if (S.mEdit === r.id) return '<div class="card"><div class="mpp"><b>' + esc(r.name) + '</b></div>' + monthEditHtml(r, d) + '</div>';
+  return '<div class="card"><div class="mpp"><b class="nm-link" data-card="' + r.id + '">' + esc(r.name) + ' ›' + (r.newc ? ' <span class="potag y">НК ×' + r.newc + '</span>' : '') + (r.po ? ' <span class="potag">ПО ×' + r.po + '</span>' : '') + '</b><button class="fold" data-medit="' + r.id + '">✎ Факт</button></div>' +
     '<div class="row3">' + cell('Встречи', r.fact.meet, r.plan.meet, 0, null, 'meet') + cell('Объём', r.fact.vol, r.plan.vol, 1, 'vol', 'vol') + cell('Оплаты', r.fact.pay, r.plan.pay, 1, 'pay', 'pay') + '</div>' +
     (cv ? '<div class="conv">' + cv + '</div>' : r.fact.meet > 0 ? '<div class="conv muted">' + fmt(r.fact.meet) + ' ' + plural(r.fact.meet, 'встреча', 'встречи', 'встреч') + ', продаж новым пока нет</div>' : '') +
     specLine(r) + needBlock(r, d, st) + '</div>';
@@ -1355,7 +1460,9 @@ function setSave(label, fn) {
 }
 if (useMain) tg.MainButton.onClick(() => { if (document.activeElement) document.activeElement.blur(); saveFn && saveFn(); });
 $('#save').onclick = () => saveFn && saveFn();
-function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
+function go(t) { S.tab = t; S.card = null; render(); window.scrollTo(0, 0); }
+function openCard(id, month) { S.card = { id, month, y: window.scrollY }; S.mEdit = null; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); }
+function closeCard() { const y = S.card ? S.card.y : 0; S.card = null; S.mEdit = null; render(); window.scrollTo(0, y); }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.t); });
 
 // ===== Клавиатура: поле ввода всегда видно над клавиатурой =====
