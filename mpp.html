@@ -125,6 +125,7 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .fpill{flex:none;font-size:var(--f1);font-weight:700;padding:2px 8px;border-radius:10px;background:var(--line);color:var(--hint)}.fpill.g{background:var(--sg);color:var(--green)}.fpill.y{background:rgba(227,178,60,.15);color:var(--yellow)}.fpill.r{background:var(--missbg);color:var(--red)}.fpill.b{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .fpill.b{background:#e3eefc;color:#1d5fb8}
 .row3.fc2{grid-template-columns:1fr 1fr}.row3.fc2 small{display:block;font-size:var(--f1);color:var(--hint)}.row3.fc2 i{font-style:normal;font-size:var(--f2)}
 .fres{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.card .flbl+.fres{border-top:0}.fres b{font-size:var(--f3)}.fres small{display:block;font-size:var(--f2);color:var(--hint);margin-top:1px}.fres span{font-weight:800;white-space:nowrap;font-size:var(--f3)}.fres i{font-style:normal;font-size:var(--f2)}
+.clq{width:100%;margin:10px 0 4px;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:9px 10px;font-size:16px;outline:none}
 .fsub{margin:0 0 6px;padding:0 0 0 10px;border-left:2px solid var(--line)}
 .fcov{padding-top:6vh;overflow-y:auto;align-items:flex-start}.fcbox{margin-bottom:30px}.fcbox label{display:block;font-size:var(--f2);color:var(--hint);margin:10px 0 4px}.fcbox input:not([type=checkbox]),.fcbox select{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none;min-width:0}.fcbox input:focus{border-color:var(--accent)}
 .fg1,.fg2,.fg3{display:grid;gap:8px}.fg2{grid-template-columns:1fr 1fr}.fg3{grid-template-columns:1fr 1fr 1fr}
@@ -1039,7 +1040,7 @@ function renderCard() {
   const agr = (d.agreements || {})[id] || '', agrN = agr.split('\n').filter(x => x.trim()).length;
   h += '<div class="card agr"><button class="agr-h" id="agrToggle"><b>Договорённости по итогам месяца</b><span>' + (agrN ? agrN + ' ' + plural(agrN, 'пункт', 'пункта', 'пунктов') : 'пусто') + ' ' + (S.agrOpen ? '▴' : '▾') + '</span></button>' +
     (S.agrOpen ? '<textarea id="agrText" rows="5" maxlength="3000" placeholder="Каждый пункт с новой строки. Например:\n— 15 встреч в неделю\n— разбор отказов по пятницам">' + esc(agr) + '</textarea><button class="btn" id="agrSave" style="margin-top:8px">Сохранить</button>' : '') + '</div>';
-  h += fcCardHtml(d, r.name);
+  h += fcCardHtml(d, r.name) + clCardHtml(d, r.name);
   const nr = isCur ? noResultDays(d, id, TODAY) : 0;
   const conv = r.newc > 0 ? fmtIn(Math.round(r.fact.meet / r.newc * 10) / 10) : '—';
   h += '<div class="dsum ctiles"><div class="' + (nr >= 2 ? 'bad' : '') + '"><span>Без результата</span><b>' + nr + ' ' + plural(nr, 'день', 'дня', 'дней') + '</b></div>' +
@@ -1077,7 +1078,7 @@ function renderCard() {
   $('#app').innerHTML = h;
   $('#cardBack').onclick = closeCard;
   bindMonthEdit(d, st);
-  bindFcCard(d);
+  bindFcCard(d); bindClCard(d, r.name);
   $('#agrToggle').onclick = () => { S.agrOpen = !S.agrOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
   const as = $('#agrSave');
   if (as) as.onclick = async () => {
@@ -1847,6 +1848,30 @@ function fcCardHtml(d, name) {
   }
   return h + '</div>';
 }
+// База клиентов менеджера (лист «Клиенты»)
+function clCardHtml(d, name) {
+  const all = (d.clients || []).filter(c => c.mpp === name);
+  if (!all.length) return '';
+  const sum = all.reduce((s, c) => s + num(c.sum), 0);
+  let h = '<div class="card agr"><button class="agr-h" id="clT"><b>Клиенты</b><span>' + all.length + ' ' + plural(all.length, 'клиент', 'клиента', 'клиентов') + (sum ? ' · ' + mK(sum) : '') + ' ' + (S.clOpen ? '▴' : '▾') + '</span></button>';
+  if (S.clOpen) h += '<input id="clQ" class="clq" placeholder="Поиск клиента" autocomplete="off" value="' + esc(S.clQ || '') + '"><div id="clBox"></div>';
+  return h + '</div>';
+}
+function bindClCard(d, name) {
+  const t = $('#clT'); if (!t) return;
+  t.onclick = () => { S.clOpen = !S.clOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
+  const box = $('#clBox'); if (!box) return;
+  const fill = () => {
+    const q = (S.clQ || '').toLowerCase();
+    const rows = (d.clients || []).filter(c => c.mpp === name && (!q || (c.client + ' ' + c.tags + ' ' + c.cm).toLowerCase().includes(q)))
+      .sort((a, b) => num(b.sum) - num(a.sum) || a.client.localeCompare(b.client, 'ru'));
+    box.innerHTML = rows.length ? rows.map(c => '<div class="frow" style="cursor:default"><div class="ft"><b>' + esc(c.client) + '</b>' + (num(c.sum) ? '<span>' + mK(c.sum) + '</span>' : '') + '</div>' +
+      '<div class="fs"><span>' + esc(c.tags) + (c.term ? ' · ' + esc(c.term) + ' мес' : '') + '</span>' + (c.end ? '<span>до ' + esc(c.end) + '</span>' : '') + '</div>' +
+      (c.cm || c.act ? '<div class="fc">' + esc([c.act, c.cm].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>').join('') : '<div class="hint" style="padding-top:8px">Ничего не найдено</div>';
+  };
+  fill();
+  $('#clQ').oninput = e => { S.clQ = e.target.value; fill(); };
+}
 function bindFcCard(d) {
   const t = $('#fcCardT'); if (!t) return;
   t.onclick = () => { S.fcCardOpen = !S.fcCardOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
@@ -1855,7 +1880,7 @@ function bindFcCard(d) {
 }
 
 function go(t) { if (t === 'fc' && S.tab === 'fc') S.fcList = null; S.tab = t; S.card = null; render(); window.scrollTo(0, 0); }
-function openCard(id, month) { S.card = { id, month, y: window.scrollY }; S.mEdit = null; S.agrOpen = false; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); }
+function openCard(id, month) { S.card = { id, month, y: window.scrollY }; S.mEdit = null; S.agrOpen = false; S.clQ = ''; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); }
 function closeCard() { const y = S.card ? S.card.y : 0; S.card = null; S.mEdit = null; render(); window.scrollTo(0, y); }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.t); });
 
