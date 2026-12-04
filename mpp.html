@@ -112,14 +112,20 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .fields label{display:block;font-size:12px;color:var(--hint);margin-bottom:3px}
 .fields input{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px 8px;font-size:16px;font-variant-numeric:tabular-nums;outline:none}
 .fields input:focus{border-color:var(--accent)}
-.hasadd{position:relative}.hasadd input{padding-right:30px}
-.addb{position:absolute;right:4px;bottom:5px;width:24px;height:calc(100% - 10px);max-height:34px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;font-size:18px;font-weight:700;line-height:1;padding:0}
-.addov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 0}
-.addbox{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.addh{font-weight:800;font-size:17px;margin-bottom:4px}.addcur{color:var(--hint);font-size:14px;margin-bottom:10px}.addcur b{color:var(--text)}
-.addbox input{width:100%;border:1px solid var(--accent);background:var(--card2);color:var(--text);border-radius:10px;padding:12px 10px;font-size:18px;outline:none}
-.addres{min-height:20px;margin:8px 0 10px;color:var(--green);font-weight:700;font-size:14px}
-.addbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hasadd{position:relative}
+.addb{position:absolute;top:-7px;right:-5px;width:22px;height:22px;border-radius:50%;border:2px solid var(--card);background:var(--accent);color:var(--accent-text);font-size:15px;font-weight:800;line-height:18px;padding:0;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:1}
+.addb:active{transform:scale(.9)}
+.addov{position:fixed;inset:0;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 0;animation:addf .15s ease-out}
+@keyframes addf{from{opacity:0}to{opacity:1}}
+.addbox{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:addu .18s ease-out}
+@keyframes addu{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.addh{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hint)}
+.addcur{display:flex;align-items:baseline;justify-content:space-between;margin:6px 0 14px}.addcur span{color:var(--hint);font-size:13px}.addcur b{font-size:26px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.addin{display:flex;align-items:center;gap:8px;border:1.5px solid var(--accent);background:var(--card2);border-radius:14px;padding:0 12px}
+.addin i{font-style:normal;font-size:24px;font-weight:800;color:var(--accent)}
+.addbox .addin input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);padding:13px 0;font-size:20px;font-weight:700;outline:none;font-variant-numeric:tabular-nums}
+.addres{display:flex;justify-content:space-between;align-items:baseline;min-height:22px;margin:12px 2px 14px;font-size:13px;color:var(--hint)}.addres b{font-size:17px;color:var(--green);font-variant-numeric:tabular-nums}
+.addbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.addbtns .btn{min-height:46px}.addbtns .btn.out{background:transparent;color:var(--text);border:1.5px solid var(--bd)}
 .sum{display:flex;justify-content:space-between;font-size:14px}
 .sum span{color:var(--hint)}
 .big{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
@@ -652,13 +658,13 @@ function field(k, label, val, plus) {
 function openAdd(inp) {
   const cur = parseNum(inp.value) || 0, name = inp.dataset.k === 'pay' ? 'оплатам' : 'объёму';
   const ov = document.createElement('div'); ov.className = 'addov';
-  ov.innerHTML = '<div class="addbox"><div class="addh">Прибавить к ' + name + '</div><div class="addcur">Сейчас: <b>' + mK(cur) + '</b></div>' +
-    '<input inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Новая сумма, например 250к">' +
-    '<div class="addres"></div><div class="addbtns"><button class="btn" data-x="0">Отмена</button><button class="btn pri" data-x="1">Прибавить</button></div></div>';
+  ov.innerHTML = '<div class="addbox"><div class="addh">Прибавить к ' + name + '</div><div class="addcur"><span>Сейчас</span><b>' + mK(cur) + '</b></div>' +
+    '<div class="addin"><i>+</i><input inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="250к или 1,5м"></div>' +
+    '<div class="addres"></div><div class="addbtns"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Прибавить</button></div></div>';
   document.body.appendChild(ov);
   const ai = ov.querySelector('input'), res = ov.querySelector('.addres');
   const close = () => ov.remove();
-  const calc = () => { const n = parseNum(ai.value); res.textContent = n && !isNaN(n) ? 'Будет: ' + mK(cur + n) : ''; return n; };
+  const calc = () => { const n = parseNum(ai.value); res.innerHTML = n && !isNaN(n) ? '<span>Станет</span><b>' + mK(cur + n) + '</b>' : ''; return n; };
   const ok = () => { const n = calc(); if (!n || isNaN(n)) { toast('Введите сумму: 250000, 250к или 1,5м'); return; }
     inp.value = fmtIn(cur + n); inp.dispatchEvent(new Event('input')); try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} close(); toast('+' + mK(n) + ' → ' + mK(cur + n)); };
   ai.oninput = calc;
