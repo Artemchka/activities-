@@ -638,8 +638,9 @@ function bindFields(kind, key) {
       const kd = box.dataset.kind || kind;
       const store = drafts[kd][key] = drafts[kd][key] || {};
       const rec = store[id] = {};
-      box.closest('.card').querySelectorAll('.fields[data-kind="' + kd + '"] input').forEach(i => rec[i.dataset.k] = i.value);
-      const badge = box.closest('.card').querySelector('.badge');
+      const scope = box.closest('.card') || box;
+      scope.querySelectorAll('.fields[data-kind="' + kd + '"] input').forEach(i => rec[i.dataset.k] = i.value);
+      const badge = box.closest('.card') ? scope.querySelector('.badge') : null;
       if (badge) { badge.className = 'badge edit'; badge.textContent = 'изменено'; }
       setSave(kind === 'fact' ? 'Сохранить' : 'Сохранить планы', kind === 'fact' ? saveFacts : savePlans);
     };
