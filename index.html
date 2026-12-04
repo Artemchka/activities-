@@ -407,6 +407,12 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 #home .tile .k span{font-size:11px;line-height:1.2;display:block;margin-top:2px}
 #home .tile .tst{font-size:11px;margin:4px 0 0;min-height:0}
 .loading .rg,.loading .qa{opacity:.5}
+
+.feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 16px}
+#feel button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+#feel .f3.on{background:#1f9d55!important;border-color:#1f9d55!important;color:#fff!important}
+#feel .f2.on{background:var(--yel)!important;border-color:var(--yel)!important;color:var(--yink)!important}
+#feel .f1.on{background:var(--trn)!important;border-color:var(--trn)!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -493,7 +499,9 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
    <p class="help">У каждого упражнения строки подходов: <b>вес</b>, <b>повторы</b> и <b>сколько таких подходов</b>. Вес пустой — со своим весом, повторы пустые — на максимум. «+ Подход» копирует последнюю строку.</p>
    <div id="rows"></div>
    <div class="tools"><button type="button" id="add">+ Упражнение</button></div>
-   <label for="fn">Заметка</label><textarea id="fn" placeholder="Самочувствие, суперсеты, что не понравилось"></textarea>
+   <label>Самочувствие</label>
+   <div class="feel" id="feel"><input type="hidden" id="ff"><button type="button" data-f="3" class="f3">Отличное</button><button type="button" data-f="2" class="f2">Среднее</button><button type="button" data-f="1" class="f1">Плохое</button></div>
+   <label for="fn">Заметка</label><textarea id="fn" placeholder="Суперсеты, что не понравилось"></textarea>
    <p></p>
    <button class="pri" type="submit" id="save">Сохранить тренировку</button>
    <p class="status" id="st" role="status"></p>
@@ -913,8 +921,10 @@ function hint(row){const n=row.querySelector('.nm').value.trim(),rs=rowStr(row),
  const last=sessions(n).filter(x=>x.d<($('#fd').value||'9'));if(last.length){const l=last[last.length-1];out.push(`прошлый раз ${fd(l.d)}: ${esc(fmtSets(l.sets))}`)}
  h.innerHTML=out.join(' · ')}
 function collect(){return $$('#rows .row').map(r=>[r.querySelector('.nm').value.trim(),rowStr(r).str]).filter(([n,s])=>n||s)}
-function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({id:editId,d:$('#fd').value,t:$('#ft').value,n:$('#fn').value,e:collect()}))}catch(e){}}
-function loadForm(w){editId=w.id||null;$('#fd').value=w.d||today();$('#ft').value=w.t||'';$('#fn').value=w.n||'';setRows(w.e||[]);renderTypeChips();$('#save').textContent=editId?'Сохранить изменения':'Сохранить тренировку'}
+function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({id:editId,d:$('#fd').value,t:$('#ft').value,n:$('#fn').value,f:$('#ff').value,e:collect()}))}catch(e){}}
+function loadForm(w){editId=w.id||null;$('#fd').value=w.d||today();$('#ft').value=w.t||'';$('#fn').value=w.n||'';setFeel(w.f||'');setRows(w.e||[]);renderTypeChips();$('#save').textContent=editId?'Сохранить изменения':'Сохранить тренировку'}
+function setFeel(v){$('#ff').value=v?String(v):'';$$('#feel button').forEach(b=>b.classList.toggle('on',b.dataset.f===$('#ff').value))}
+$('#feel').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;setFeel($('#ff').value===b.dataset.f?'':b.dataset.f);saveDraft()});
 function nextType(){const l=sorted()[0];const i=l?ROT.indexOf(l.t):-1;return ROT[(i+1)%ROT.length]}
 function lastOfType(t){return sorted().find(w=>w.t===t)}
 function templateFor(t){const l=lastOfType(t);return{d:today(),t,n:'',e:l?l.e.map(([n,s])=>[n,s]):[]}}
@@ -1019,7 +1029,7 @@ $('#f').addEventListener('submit',e=>{e.preventDefault();const d=$('#fd').value,
  if(!d)return status('Укажи дату.');if(!ex.length)return status('Добавь хотя бы одно упражнение.');
  const badRow=$$('#rows .row').find(r=>rowStr(r).bad);if(badRow)return status(`Проверь подсвеченные поля в «${badRow.querySelector('.nm').value.trim()||'упражнении'}».`);const bad=ex.find(([n,s])=>!n||parse(s).errs.length);if(bad)return status(bad[0]?`Проверь подходы в «${bad[0]}».`:'У одного из упражнений нет названия.');
  const prs=[];for(const [n,s] of ex){const sets=parse(s).sets;if(!sets.length)continue;const before=sessions(n).filter(x=>x.id!==editId&&x.d<=d);const best=before.length?Math.max(...before.map(x=>x.top)):0;const top=Math.max(...sets.map(x=>x.w));if(before.length&&top>best)prs.push(`${n} ${num(top)} кг`)}
- const w={id:editId||'w'+Date.now().toString(36),d,t:$('#ft').value.trim(),n:$('#fn').value.trim(),e:ex};
+ const w={id:editId||'w'+Date.now().toString(36),d,t:$('#ft').value.trim(),n:$('#fn').value.trim(),e:ex};if($('#ff').value)w.f=+$('#ff').value;
  if(editId)S.w=S.w.map(x=>x.id===editId?w:x);else S.w.push(w);
  const msg=(editId?'Тренировка обновлена.':'Тренировка сохранена.')+(prs.length?' Новый рекорд: '+prs.join(', ')+'!':'');
  editId=null;loadForm(templateFor(ROT[(ROT.indexOf(w.t)+1)%ROT.length]||nextType()));persist(msg)});
@@ -1165,7 +1175,7 @@ function todayCard(){const A=window.__diaryAPI;if(!A)return;const S=A.S;const $=
  const nx=document.querySelector('.nx-t'),nd=document.querySelector('.nx-d');$('td-e').textContent=nx?nx.textContent:'—';
  const dd=nd?nd.textContent.replace(/^следующее занятие\s*·?\s*/,''):'';$('td-e2').textContent=(dd||'следующий урок').replace(/^в вторник/,'во вторник');
  const ws=S.w.slice().sort((a,b)=>b.d.localeCompare(a.d));const l=ws[0];const t1=($('t1n')||{}).textContent||'';const nt=(t1.match(/по кругу — (.+)$/)||[])[1]||'';
- if(l){const t0=new Date();t0.setHours(0,0,0,0);const ld=new Date(l.d+'T00:00');const days=Math.round((t0-ld)/864e5);$('td-t').textContent=nt?nt[0].toUpperCase()+nt.slice(1):'—';$('td-t2').textContent=days<=0?'сегодня уже была тренировка':days===1?'последняя — вчера':`последняя — ${days} дн. назад`}
+ if(l){const t0=new Date();t0.setHours(0,0,0,0);const ld=new Date(l.d+'T00:00');const days=Math.round((t0-ld)/864e5);$('td-t').textContent=nt?nt[0].toUpperCase()+nt.slice(1):'—';$('td-t2').textContent=(days<=0?'сегодня уже была тренировка':days===1?'последняя — вчера':`последняя — ${days} дн. назад`)+(l.f?' · '+['','плохо','средне','отлично'][l.f]:'')}
  else{$('td-t').textContent='Начать';$('td-t2').textContent='тренировок пока нет'}
  const bw=(S.bw||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const c=bw[bw.length-1],p=bw[bw.length-2];
  if(c){$('td-w').textContent=String(c.v).replace('.',',')+' кг';const d=p?Math.round((c.v-p.v)*10)/10:0;const dt=new Date(c.d+'T00:00');$('td-w2').textContent=`${dt.getDate()} ${MG[dt.getMonth()]}`+(p&&d?` · ${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')} кг`:'')}
