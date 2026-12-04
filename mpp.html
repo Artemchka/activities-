@@ -112,6 +112,14 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .fields label{display:block;font-size:12px;color:var(--hint);margin-bottom:3px}
 .fields input{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px 8px;font-size:16px;font-variant-numeric:tabular-nums;outline:none}
 .fields input:focus{border-color:var(--accent)}
+.hasadd{position:relative}.hasadd input{padding-right:30px}
+.addb{position:absolute;right:4px;bottom:5px;width:24px;height:calc(100% - 10px);max-height:34px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;font-size:18px;font-weight:700;line-height:1;padding:0}
+.addov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 0}
+.addbox{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.addh{font-weight:800;font-size:17px;margin-bottom:4px}.addcur{color:var(--hint);font-size:14px;margin-bottom:10px}.addcur b{color:var(--text)}
+.addbox input{width:100%;border:1px solid var(--accent);background:var(--card2);color:var(--text);border-radius:10px;padding:12px 10px;font-size:18px;outline:none}
+.addres{min-height:20px;margin:8px 0 10px;color:var(--green);font-weight:700;font-size:14px}
+.addbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sum{display:flex;justify-content:space-between;font-size:14px}
 .sum span{color:var(--hint)}
 .big{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
@@ -536,7 +544,7 @@ function renderFact() {
       '<div class="sub">План на день <i>' + (pe ? 'изменён' : c ? 'свой' : p ? 'из месячного · встречи ' + auto.meet : 'встречи ' + DAY_MEET + ' по умолчанию') + '</i></div>' +
       '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>' +
       '<div class="sub">Факт за день</div>' +
-      '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol')) + field('pay', '', v('pay')) + '</div>' +
+      '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol'), 1) + field('pay', '', v('pay'), 1) + '</div>' +
       specBlock(d, m, p, f, e, date) + '</div>' +
       '<div class="nc' + (nc ? ' on' : '') + '" data-id="' + m.id + '"><button class="ncp" data-id="' + m.id + '" aria-label="Продажа новому клиенту">+</button>' +
       '<b>' + nc + '</b><span>новый<br>клиент</span>' + (nc ? '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать">−</button>' : '<i></i>') + '</div></div>';
@@ -560,11 +568,9 @@ function renderFact() {
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} S.open = Number(el.dataset.open); render(); const c = document.querySelector('.crow'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   document.querySelectorAll('[data-fold]').forEach(el => el.onclick = () => { S.open = null; render(); });
   bindCardLinks(month);
-  // предыдущий рабочий день (может быть в прошлом месяце, если он загружен)
-  let prevDate = null, prevTot = null;
-  { const wd = d.workdays.filter(x => x < date); let pd = d, pdate = wd[wd.length - 1];
-    if (!pdate) { const pm = D[shiftMonth(month, -1)]; if (pm) { const w2 = pm.workdays.filter(x => x < date); pdate = w2[w2.length - 1]; pd = pm; } }
-    if (pdate) { prevDate = pdate; prevTot = zero(); const ids = new Set(list.map(m => m.id)); pd.facts.filter(f => f.date === pdate && ids.has(f.id)).forEach(f => add(prevTot, f)); } }
+  // накопительно с начала месяца по вчерашний день: к нему прибавляется факт сегодняшнего дня
+  const prevDate = d.workdays.filter(x => x < date).pop() || null, prevTot = zero();
+  { const ids = new Set(list.map(m => m.id)); d.facts.filter(f => f.date < date && ids.has(f.id)).forEach(f => add(prevTot, f)); }
   const dayInfo = { date, rows: dayRows, tot, totP, prevDate, prevTot, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
   if ($('#shFact')) $('#shFact').onclick = () => shareDay('fact', dayInfo);
@@ -637,10 +643,32 @@ const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',')
 function tfield(k, label, val, ph) {
   return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" type="text" autocomplete="off" placeholder="' + (ph || '') + '" value="' + esc(val) + '"></div>';
 }
-function field(k, label, val) {
-  return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div>';
+function field(k, label, val, plus) {
+  return '<div' + (plus ? ' class="hasadd"' : '') + '>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '">' +
+    (plus ? '<button type="button" class="addb" aria-label="Прибавить сумму">+</button>' : '') + '</div>';
+}
+// Калькулятор: «+» у поля прибавляет новую сумму к уже внесённой
+function openAdd(inp) {
+  const cur = parseNum(inp.value) || 0, name = inp.dataset.k === 'pay' ? 'оплатам' : 'объёму';
+  const ov = document.createElement('div'); ov.className = 'addov';
+  ov.innerHTML = '<div class="addbox"><div class="addh">Прибавить к ' + name + '</div><div class="addcur">Сейчас: <b>' + mK(cur) + '</b></div>' +
+    '<input inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Новая сумма, например 250к">' +
+    '<div class="addres"></div><div class="addbtns"><button class="btn" data-x="0">Отмена</button><button class="btn pri" data-x="1">Прибавить</button></div></div>';
+  document.body.appendChild(ov);
+  const ai = ov.querySelector('input'), res = ov.querySelector('.addres');
+  const close = () => ov.remove();
+  const calc = () => { const n = parseNum(ai.value); res.textContent = n && !isNaN(n) ? 'Будет: ' + mK(cur + n) : ''; return n; };
+  const ok = () => { const n = calc(); if (!n || isNaN(n)) { toast('Введите сумму: 250000, 250к или 1,5м'); return; }
+    inp.value = fmtIn(cur + n); inp.dispatchEvent(new Event('input')); try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} close(); toast('+' + mK(n) + ' → ' + mK(cur + n)); };
+  ai.oninput = calc;
+  ai.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } };
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelector('[data-x="1"]').onclick = ok;
+  setTimeout(() => ai.focus(), 30);
 }
 function bindFields(kind, key) {
+  document.querySelectorAll('.fields .addb').forEach(b => b.onclick = e => { e.preventDefault(); openAdd(b.parentNode.querySelector('input')); });
   document.querySelectorAll('.fields input').forEach(inp => {
     inp.oninput = () => {
       const box = inp.parentNode.parentNode;
@@ -815,8 +843,9 @@ function drawDay(mode, I) {
     c.fillStyle = mode === 'plan' ? T : pv > 0 && fv >= pv ? G : T; c.font = F(800, 28);
     c.fillText(isM ? fmt(v) : mK(v), x + 12, ty + 56);
     if (mode === 'fact') { c.fillStyle = HN; c.font = F(500, 13); c.fillText('из ' + (isM ? fmt(pv) : mK(pv)), x + 12, ty + 78); }
-    if (showD) { const dv = fv - num(I.prevTot[k]); c.font = F(700, 12); c.fillStyle = dv > 0 ? G : dv < 0 ? R : HN;
-      c.fillText((dv > 0 ? '▲ +' : dv < 0 ? '▼ −' : '= ') + (dv ? (isM ? fmt(Math.abs(dv)) : mK(Math.abs(dv))) : '0') + ' к ' + WD[utc(I.prevDate).getUTCDay()], x + 12, ty + 98); }
+    if (showD) { const base = num(I.prevTot[k]), ff = v => isM ? fmt(v) : mK(v), t1 = 'месяц ' + ff(base) + ' ';
+      c.font = F(500, 12); c.fillStyle = HN; c.fillText(t1, x + 12, ty + 98); const w1 = c.measureText(t1).width;
+      c.font = F(700, 12); c.fillStyle = fv > 0 ? G : HN; c.fillText('+' + ff(fv), x + 12 + w1, ty + 98); }
   });
   let y = ty + th + 22;
   if (mode === 'fact') {
