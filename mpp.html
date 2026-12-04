@@ -591,11 +591,11 @@ function renderFact() {
       const tags = (nc ? '<em>НК ' + nc + '</em>' : '') + (poOn ? '<em>ПО</em>' : '');
       h += '<div class="card cmp' + (hit ? ' hit' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + esc(m.name) + '</b>' + nrDot(d, m.id, date) + tags +
         (f ? '' : onVac ? vacBadge(d, m.id, date) : '<span class="badge' + (wait ? ' ylw2' : '') + '">не внесено</span>') + '<i class="chev">›</i></div>' +
-        '<div class="mini">' + cell('🤝', 'meet', 1) + cell('📦', 'vol') + cell('💰', 'pay') + '</div></div>';
+        '<div class="mini">' + cell('Встр', 'meet', 1) + cell('Об', 'vol') + cell('Опл', 'pay') + '</div></div>';
       return;
     }
     h += '<div class="crow"><div class="card' + (hit ? ' hit' : '') + '"><div class="mpp"><span class="nmw"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' <i>›</i></b>' + nrDot(d, m.id, date) + '</span><div class="hd">' +
-      '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + (e || pe ? '' : '<button class="fold" data-fold="1" aria-label="Свернуть">⌃</button>') + '</div></div>' +
+      '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '<button class="fold" data-fold="' + m.id + '" aria-label="Свернуть">⌃</button>' + '</div></div>' +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
       (pe || (S.plEdit && S.plEdit[date + '|' + m.id])
         ? '<div class="sub">План на день <i>' + (pe ? 'изменён' : 'правка') + '</i></div>' +
@@ -629,7 +629,14 @@ function renderFact() {
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} S.open = Number(el.dataset.open); render(); const c = document.querySelector('.crow'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
-  document.querySelectorAll('[data-fold]').forEach(el => el.onclick = () => { S.open = null; render(); });
+  // Свернуть карточку: кнопкой ⌃ или нажатием на шапку. Несохранённое сначала сохраняем
+  const fold = id => {
+    S.open = null;
+    const dr = (drafts.fact[date] || {})[id] || (drafts.dplan[date] || {})[id];
+    if (dr) { clearTimeout(autoT); saveFacts(); } else render();
+  };
+  document.querySelectorAll('[data-fold]').forEach(el => el.onclick = ev => { ev.stopPropagation(); fold(Number(el.dataset.fold)); });
+  document.querySelectorAll('.crow .mpp').forEach(el => el.onclick = ev => { if (ev.target.closest('button,.nm-link,input')) return; const b = el.querySelector('[data-fold]'); if (b) fold(Number(b.dataset.fold)); });
   document.querySelectorAll('.ldp').forEach(b => b.onclick = () => leadForm(d, Number(b.dataset.id), null, date));
   document.querySelectorAll('.ldm').forEach(b => b.onclick = () => { const id = Number(b.dataset.id), ld = leadsOf(d, id).filter(x => x.date === date); const x = ld[ld.length - 1]; if (x && confirm('Убрать наработку «' + x.company + '»?')) leadDel(d, x); });
   document.querySelectorAll('[data-pledit]').forEach(el => el.onclick = () => { S.plEdit = S.plEdit || {}; S.plEdit[date + '|' + el.dataset.pledit] = 1; render(); const i = document.querySelector('.fields.pl[data-id="' + el.dataset.pledit + '"] input'); if (i) i.focus(); });
