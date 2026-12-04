@@ -94,6 +94,7 @@ html,body{margin:0;color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystem
 body{background:transparent;min-height:100vh;padding:12px 12px calc(92px + env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:4px 4px 12px;display:flex;align-items:center;justify-content:space-between}
 h1 small{font-size:13px;font-weight:400;color:var(--hint)}
+h1.tl{min-height:30px;margin:2px 4px 8px}h1.tl small{font-size:14px;margin:0}h1.tl.c{justify-content:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .nav{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:10px}
 .nav button{border:0;background:none;color:var(--accent);font-size:22px;width:44px;height:36px;border-radius:10px}
@@ -257,12 +258,17 @@ svg text{fill:var(--hint);font-size:10px}
 .nc .ncp:active{transform:scale(.94)}
 .badge.ylw{background:#facc15;color:#1a1400}
 .fields input.lo{color:var(--red);border-color:rgba(239,90,79,.55)}.fields input.hi{color:var(--green)}
+.lconv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 6px}.lconv div{background:var(--card2);border-radius:12px;padding:8px 10px;min-width:0}.lconv span{display:block;font-size:12px;color:var(--hint)}.lconv b{display:block;font-size:20px;font-weight:800;margin-top:2px}.lconv i{display:block;font-style:normal;font-size:12px;color:var(--hint)}
+.lead{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.lead .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.lead .lt b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lead .ls{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--hint);margin-top:3px}.lead .ls .late{color:var(--red)}
+.lbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.lbtn button{height:36px;border-radius:10px;font-weight:700;font-size:13px;border:1.5px solid var(--bd);background:var(--card2);color:var(--text)}.lbtn .yes{border-color:var(--green);color:var(--green)}.lbtn .no{color:var(--red)}
 .badge.ylw2{background:rgba(250,204,21,.14);color:var(--ytxt)}
 .pltxt{display:flex;align-items:baseline;gap:8px;width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:2px 0 10px;margin:2px 0 10px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
 .pltxt span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);flex:none}.pltxt b{font-size:15px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pltxt i{margin-left:auto;font-style:normal;font-size:12px;color:var(--hint);white-space:nowrap;flex:none}
 .flabels{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px;margin:0 0 4px}.flabels span{font-size:12px;color:var(--hint);padding-left:2px}
 .ncrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:8px 0 0;border-top:1px solid var(--line)}.ncrow>span{font-size:13px;color:var(--hint)}
-.ncctl{display:flex;align-items:center;gap:4px}.ncctl b{min-width:28px;text-align:center;font-size:18px;font-weight:800;color:var(--hint);font-variant-numeric:tabular-nums}.ncrow.on .ncctl b{color:var(--ytxt)}
+.ncrow>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ncrow>span small{font-size:12px;color:var(--text);opacity:.75;margin-left:4px}.ldrow{border-top:0;margin-top:4px;padding-top:0}
+.ncctl .ldp{background:var(--card2);border:1.5px solid var(--bd)}.ldrow.on .ncctl b{color:#38bdf8}.ldrow.on .ncctl .ldp{background:#38bdf8;border-color:#38bdf8;color:#03141c}
+.ncctl{flex:none;display:flex;align-items:center;gap:4px}.ncctl b{min-width:28px;text-align:center;font-size:18px;font-weight:800;color:var(--hint);font-variant-numeric:tabular-nums}.ncrow.on .ncctl b{color:var(--ytxt)}.ncrow.ldrow.on .ncctl b{color:#38bdf8}
 .ncctl button{width:36px;height:36px;border:0;border-radius:10px;background:var(--btn);color:var(--text);font-size:20px;font-weight:600;line-height:1}.ncctl .ncp{background:var(--card2);border:1.5px solid var(--bd)}.ncrow.on .ncctl .ncp{background:#facc15;border-color:#facc15;color:#1a1400}.ncctl button:disabled{opacity:.35}.ncctl button:active{transform:scale(.94)}
 .pol b.y{color:var(--ytxt)}
 .potag.y{color:var(--ytxt);border-color:rgba(250,204,21,.55)}
@@ -352,7 +358,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .badge.vac{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .badge.vac{background:#e3eefc;color:#1d5fb8}.vacrow>div:first-child{display:flex;flex-direction:column;min-width:0}.vacrow .vd{font-size:var(--f2);color:var(--hint)}.vacrow .tr{display:flex;align-items:center;gap:8px}.vadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vadd select{grid-column:1/3;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}.vadd .tdate{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 8px;min-width:0}.vadd .tdate input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;outline:none}.vadd .btn{grid-column:1/3}
 .fields[data-kind=plan] input{height:44px;padding:0 10px;line-height:44px}.fields.task input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;padding:0 10px;line-height:44px;text-align:left;font-size:16px}.fields.task input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}.fields.task input[type=date]::-webkit-calendar-picker-indicator{margin:0;opacity:.6}.fields.task{align-items:stretch;row-gap:10px}.fields[data-kind=plan] label{margin-bottom:4px}.psub{margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}.fields[data-kind=plan]:not(.task){grid-template-columns:1fr 1fr 1fr}
 .thsw{display:flex;align-items:center;gap:8px;font-size:var(--f2);font-weight:500;color:var(--hint)}.sw.tsw{background:var(--line)}.sw.tsw.on{background:#facc15;box-shadow:0 0 10px rgba(250,204,21,.45)}h1>span small{margin-left:6px}
-.nm-link{cursor:pointer}.back{margin:2px 0 10px}.chead{display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 12px;gap:8px}.chip.g{background:var(--green)}.chip.r{background:var(--red)}.ctiles .bad b{color:var(--red)}.ctiles .nc b{color:var(--ytxt)}.cbars{display:flex;align-items:flex-end;gap:3px;height:92px;margin-top:8px}.cbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cbars i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--green)}.cbars i.z{background:var(--line)}.cbars i.v{background:#38bdf8}.cbars span{font-size:9px;color:var(--hint);margin-top:3px}.lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lrow:last-child{border:0}.lrow small{color:var(--hint);font-size:var(--f1)}.lrow b.g{color:var(--green)}.lrow b.r{color:var(--red)}.fields.medit{grid-template-columns:1fr 1fr 1fr}.mday{display:flex;align-items:center;gap:8px;margin:10px 0;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 10px}.mday input{flex:1;border:0;background:transparent;color:var(--text);font-size:16px;padding:10px 0;outline:none}
+.nm-link{cursor:pointer}.crow .mpp .nm-link{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:4px 10px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crow .mpp .nm-link i{font-style:normal;color:var(--green);font-weight:800}.back{margin:2px 0 10px}.chead{display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 12px;gap:8px}.chip.g{background:var(--green)}.chip.r{background:var(--red)}.ctiles .bad b{color:var(--red)}.dsum.ctiles{grid-template-columns:1fr 1fr}.ctiles span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.ctiles .ncy b{color:var(--ytxt)}.cbars{display:flex;align-items:flex-end;gap:3px;height:92px;margin-top:8px}.cbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cbars i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--green)}.cbars i.z{background:var(--line)}.cbars i.v{background:#38bdf8}.cbars span{font-size:9px;color:var(--hint);margin-top:3px}.lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lrow:last-child{border:0}.lrow small{color:var(--hint);font-size:var(--f1)}.lrow b.g{color:var(--green)}.lrow b.r{color:var(--red)}.fields.medit{grid-template-columns:1fr 1fr 1fr}.mday{display:flex;align-items:center;gap:8px;margin:10px 0;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 10px}.mday input{flex:1;border:0;background:transparent;color:var(--text);font-size:16px;padding:10px 0;outline:none}
 .agr-h{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);padding:0;font:inherit;text-align:left;gap:8px}.agr-h span{font-size:var(--f2);color:var(--hint);white-space:nowrap}.agr textarea{width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:16px/1.4 inherit;font-family:inherit;resize:vertical;outline:none}.agr textarea:focus{border-color:var(--accent)}
 .rcmp .mini span{overflow:hidden;text-overflow:ellipsis}.rcmp .mini i{font-style:normal;font-size:var(--f1);color:var(--hint)}.rcmp .mpp em.pm{color:var(--hint)}.mpp .hd{display:flex;gap:6px;align-items:center}.del svg{display:block;margin:auto;color:var(--red)}
 .psum{flex-direction:column;gap:4px}
@@ -369,9 +375,9 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 <div class="status" id="status"></div>
 <button class="btn save" id="save" hidden></button>
 <nav class="tabs" id="tabs">
-  <button data-t="fact">День</button>
   <button data-t="report">Итоги</button>
   <button data-t="fc" hidden>Прогноз</button>
+  <button data-t="fact">День</button>
   <button data-t="plan">Планы</button>
   <button data-t="team">Команда</button>
   <button data-t="rg">РГ</button>
@@ -512,7 +518,7 @@ function render() {
 
 function needData(month) {
   if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
-  if (!D[month]) { load(month); $('#app').innerHTML = '<h1>' + title() + '</h1><div class="card empty">Загружаю…</div>'; setSave(null); return null; }
+  if (!D[month]) { load(month); $('#app').innerHTML = '<div class="card empty" style="margin-top:8px">Загружаю…</div>'; setSave(null); return null; }
   if (!D[month]._fresh) load(month);
   return D[month];
 }
@@ -537,7 +543,7 @@ function renderFact() {
   const custom = {}; (d.dayPlans || []).forEach(x => { if (x.date === date) custom[x.id] = x; });
   const wd = WD[utc(date).getUTCDay()];
   const sub = (date === TODAY ? 'сегодня, ' : date === shiftDate(TODAY, -1) ? 'вчера, ' : '') + wd;
-  let h = '<h1>День <small>внесено ' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
+  let h = '<h1 class="tl c"><small>внесено ' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
   h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + '<!--sum--><!--hits-->';
   if (!list.length) h += noTeam();
   const hits = [], misses = [];
@@ -579,7 +585,7 @@ function renderFact() {
         '<div class="mini">' + cell('Встр', 'meet', 1) + cell('Об', 'vol') + cell('Опл', 'pay') + '</div></div>';
       return;
     }
-    h += '<div class="crow"><div class="card' + (hit ? ' hit' : '') + '"><div class="mpp"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' ›</b><div class="hd">' +
+    h += '<div class="crow"><div class="card' + (hit ? ' hit' : '') + '"><div class="mpp"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' <i>›</i></b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + (e || pe ? '' : '<button class="fold" data-fold="1" aria-label="Свернуть">⌃</button>') + '</div></div>' +
       noResultBanner(d, m.id, date) +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
@@ -589,8 +595,11 @@ function renderFact() {
         : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b>' + fmt(dp.meet) + ' встр · ' + mK(dp.vol) + ' · ' + mK(dp.pay) + '</b><i>' + (c ? 'свой' : p ? 'из месячного' : 'по умолчанию') + ' ✎</i></button>') +
       '<div class="flabels"><span>Встречи</span><span>Объём</span><span>Оплаты</span></div>' +
       '<div class="fields" data-kind="fact" data-id="' + m.id + '" data-plan="' + [dp.meet, dp.vol, dp.pay].map(num).join(',') + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol'), 1) + field('pay', '', v('pay'), 1) + '</div>' +
-      '<div class="ncrow' + (nc ? ' on' : '') + '"><span>Новые клиенты за день</span><div class="ncctl">' +
+      '<div class="ncrow' + (nc ? ' on' : '') + '"><span>Новый</span><div class="ncctl">' +
         '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать"' + (nc ? '' : ' disabled') + '>−</button><b>' + nc + '</b><button class="ncp" data-id="' + m.id + '" aria-label="Продажа новому клиенту">+</button></div></div>' +
+      (() => { const ld = leadsOf(d, m.id).filter(x => x.date === date), n = ld.length;
+        return '<div class="ncrow ldrow' + (n ? ' on' : '') + '"><span>Наработки' + (n ? ' <small>' + ld.map(x => esc(x.company)).join(', ') + '</small>' : '') + '</span><div class="ncctl">' +
+          '<button class="ldm" data-id="' + m.id + '" aria-label="Убрать последнюю"' + (n ? '' : ' disabled') + '>−</button><b>' + n + '</b><button class="ldp" data-id="' + m.id + '" aria-label="Добавить наработку">+</button></div></div>'; })() +
       specBlock(d, m, p, f, e, date) + '</div></div>';
   });
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
@@ -611,6 +620,8 @@ function renderFact() {
   bindFields('fact', date);
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} S.open = Number(el.dataset.open); render(); const c = document.querySelector('.crow'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   document.querySelectorAll('[data-fold]').forEach(el => el.onclick = () => { S.open = null; render(); });
+  document.querySelectorAll('.ldp').forEach(b => b.onclick = () => leadForm(d, Number(b.dataset.id), null, date));
+  document.querySelectorAll('.ldm').forEach(b => b.onclick = () => { const id = Number(b.dataset.id), ld = leadsOf(d, id).filter(x => x.date === date); const x = ld[ld.length - 1]; if (x && confirm('Убрать наработку «' + x.company + '»?')) leadDel(d, x); });
   document.querySelectorAll('[data-pledit]').forEach(el => el.onclick = () => { S.plEdit = S.plEdit || {}; S.plEdit[date + '|' + el.dataset.pledit] = 1; render(); const i = document.querySelector('.fields.pl[data-id="' + el.dataset.pledit + '"] input'); if (i) i.focus(); });
   bindCardLinks(month);
   // накопительно с начала месяца по вчерашний день: к нему прибавляется факт сегодняшнего дня
@@ -1076,7 +1087,7 @@ function renderReport() {
   const d = needData(month); if (!d) return;
   const st = stats(d);
   const pmk = shiftMonth(month, -1); if (!D[pmk] && !loading[pmk]) { const c0 = cacheGet(pmk); if (c0) D[pmk] = c0; else load(pmk); }
-  let h = '<h1>Итоги</h1>' + navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
+  let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); return; }
 
@@ -1104,6 +1115,93 @@ function bindCardLinks(month) {
   document.querySelectorAll('[data-card]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openCard(Number(el.dataset.card), month); });
 }
 function vacOf(d, id) { return (d.vacations || []).filter(v => v.mppId === id); }
+// ===== Наработки: компания, потенциал, дата решения → согласие / отказ =====
+const leadsOf = (d, id) => (d.leads || []).filter(x => x.id === id);
+function leadConv(d, id, r) {
+  const L = leadsOf(d, id), m = d.month;
+  const made = L.filter(x => x.date.slice(0, 7) === m).length;
+  const dec = L.filter(x => x.st !== 'в работе' && x.at && x.at.slice(0, 7) === m), yes = dec.filter(x => x.st === 'согласие').length;
+  return { made, meet: num(r.fact.meet), dec: dec.length, yes };
+}
+function leadsCardHtml(d, id, r) {
+  const L = leadsOf(d, id).slice().sort((a, b) => ((a.st === 'в работе' ? 0 : 1) - (b.st === 'в работе' ? 0 : 1)) || ((a.due || '9') < (b.due || '9') ? -1 : 1));
+  const c = leadConv(d, id, r), open = L.filter(x => x.st === 'в работе');
+  const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
+  let h = '<div class="card leads"><div class="mpp"><b>Наработки</b><span class="hint">в работе ' + open.length + (open.length ? ' · ' + mK(open.reduce((s, x) => s + num(x.vol), 0)) : '') + '</span></div>' +
+    '<div class="lconv"><div><span>Встречи → наработки</span><b>' + pc(c.made, c.meet) + '</b><i>' + c.made + ' из ' + fmt(c.meet) + '</i></div>' +
+    '<div><span>Наработки → согласие</span><b>' + pc(c.yes, c.dec) + '</b><i>' + c.yes + ' из ' + c.dec + ' решённых</i></div></div>';
+  if (!L.length) h += '<div class="hint" style="margin:6px 0 4px">Наработок пока нет. Добавляйте их здесь или счётчиком «Наработки» во вкладке «День».</div>';
+  L.forEach(x => {
+    const late = x.st === 'в работе' && x.due && x.due < TODAY;
+    h += '<div class="lead" data-lid="' + x.lid + '"><div class="lt"><b>' + esc(x.company) + '</b>' +
+      (x.st === 'в работе' ? '' : '<span class="fpill ' + (x.st === 'согласие' ? 'g' : 'r') + '">' + x.st + '</span>') + '</div>' +
+      '<div class="ls"><span>' + (num(x.vol) ? 'объём ' + mK(x.vol) : 'объём —') + ' · ' + (num(x.pay) ? 'опл ' + mK(x.pay) : 'опл —') + '</span>' +
+      (x.due ? '<span class="' + (late ? 'late' : '') + '">решение ' + shortDate(x.due) + '</span>' : '<span class="hint">без даты</span>') + '</div>' +
+      (x.st === 'в работе' ? '<div class="lbtn"><button class="no" data-lst="отказ" data-lid="' + x.lid + '">Отказ</button><button class="yes" data-lst="согласие" data-lid="' + x.lid + '">Согласие</button></div>' : '') + '</div>';
+  });
+  return h + '<button class="btn ghost" id="leadAdd" style="margin-top:10px">+ Наработка</button></div>';
+}
+function bindLeadsCard(d, id) {
+  const a = $('#leadAdd'); if (a) a.onclick = () => leadForm(d, id, null, TODAY.slice(0, 7) === d.month ? TODAY : d.workdays[d.workdays.length - 1]);
+  document.querySelectorAll('.lead[data-lid]').forEach(el => el.onclick = e => {
+    const x = (d.leads || []).find(y => y.lid === Number(el.dataset.lid)); if (!x) return;
+    const st = e.target.closest('[data-lst]');
+    if (st) { e.stopPropagation(); leadSave(d, x, { st: st.dataset.lst }); return; }
+    leadForm(d, id, x);
+  });
+}
+async function leadSave(d, x, fields) {
+  Object.assign(x, fields); if ('st' in fields) x.at = fields.st === 'в работе' ? '' : TODAY;
+  cachePut(d.month, d); haptic('success'); render();
+  busy(1);
+  try { const j = await api('leadSet', { month: d.month, lid: x.lid, fields }); j._fresh = true; accept(j); toast(fields.st ? (fields.st === 'согласие' ? 'Согласие · ' : fields.st === 'отказ' ? 'Отказ · ' : '') + x.company : 'Сохранено'); }
+  catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
+  finally { busy(-1); safeRender(); }
+}
+async function leadDel(d, x) {
+  d.leads = (d.leads || []).filter(y => y !== x); cachePut(d.month, d); render();
+  busy(1);
+  try { const j = await api('leadDel', { month: d.month, lid: x.lid }); j._fresh = true; accept(j); toast('Наработка удалена'); }
+  catch (e) { toast('Не удалилось: ' + e.message); d._fresh = false; load(d.month, true); }
+  finally { busy(-1); safeRender(); }
+}
+function leadForm(d, id, x, date) {
+  const isNew = !x, m = d.mpp.find(y => y.id === id);
+  x = x || { company: '', vol: '', pay: '', due: '', st: 'в работе' };
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">' + (isNew ? 'Новая наработка' : 'Наработка') + ' · ' + esc(m ? m.name : '') + '</div>' +
+    '<label>Компания</label><input data-f="company" value="' + esc(x.company) + '" placeholder="Название компании" autocomplete="off">' +
+    '<div class="fg2"><div><label>Потенциал: объём</label><input data-f="vol" inputmode="decimal" value="' + (num(x.vol) ? fmtIn(x.vol) : '') + '" placeholder="0" autocomplete="off"></div>' +
+    '<div><label>Потенциал: оплаты</label><input data-f="pay" inputmode="decimal" value="' + (num(x.pay) ? fmtIn(x.pay) : '') + '" placeholder="0" autocomplete="off"></div></div>' +
+    '<label>Дата принятия решения</label><input data-f="due" type="date" value="' + esc(x.due || '') + '">' +
+    (isNew ? '' : '<label>Итог</label><div class="fst">' + ['в работе', 'согласие', 'отказ'].map(s => '<button data-s="' + s + '" class="' + (x.st === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>') +
+    '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>' +
+    (isNew ? '' : '<button class="fdel" data-x="2">Удалить наработку</button>') + '</div>';
+  document.body.appendChild(ov);
+  let st = x.st;
+  ov.querySelectorAll('.fst button').forEach(b => b.onclick = () => { st = b.dataset.s; ov.querySelectorAll('.fst button').forEach(y => y.classList.toggle('on', y.dataset.s === st)); });
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelector('[data-x="1"]').onclick = async () => {
+    const g = k => ov.querySelector('[data-f="' + k + '"]').value.trim();
+    const company = g('company'); if (!company) { toast('Введите название компании'); return; }
+    const vol = g('vol') === '' ? 0 : parseNum(g('vol')), pay = g('pay') === '' ? 0 : parseNum(g('pay'));
+    if (isNaN(vol) || isNaN(pay)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; }
+    const fields = { company, vol, pay, due: g('due') };
+    close();
+    if (!isNew) { if (st !== x.st) fields.st = st; return leadSave(d, x, fields); }
+    d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, st: 'в работе', at: '' }, fields)]);
+    cachePut(d.month, d); haptic('success'); render();
+    busy(1);
+    try { const j = await api('leadAdd', { month: d.month, date, id, fields }); j._fresh = true; accept(j); toast('Наработка добавлена'); }
+    catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
+    finally { busy(-1); safeRender(); }
+  };
+  const del = ov.querySelector('[data-x="2"]');
+  if (del) del.onclick = () => { if (!confirm('Удалить наработку «' + x.company + '»?')) return; close(); leadDel(d, x); };
+  setTimeout(() => { const i = ov.querySelector('[data-f="company"]'); if (i && isNew) i.focus(); }, 30);
+}
 function renderCard() {
   const { id, month } = S.card;
   const d = needData(month); if (!d) return;
@@ -1131,18 +1229,11 @@ function renderCard() {
   const nr = isCur ? noResultDays(d, id, TODAY) : 0;
   const conv = r.newc > 0 ? fmtIn(Math.round(r.fact.meet / r.newc * 10) / 10) : '—';
   h += '<div class="dsum ctiles"><div class="' + (nr >= 2 ? 'bad' : '') + '"><span>Без результата</span><b>' + nr + ' ' + plural(nr, 'день', 'дня', 'дней') + '</b></div>' +
-    '<div><span>Конверсия</span><b>' + conv + '</b><i>встреч/продажа</i></div>' +
-    '<div class="' + (r.newc ? 'nc' : '') + '"><span>Новые клиенты</span><b>' + r.newc + '</b></div>' +
+    '<div><span>Конверсия</span><b>' + conv + '</b></div>' +
+    '<div class="' + (r.newc ? 'ncy' : '') + '"><span>Новые клиенты</span><b>' + r.newc + '</b></div>' +
     '<div><span>ПО</span><b>' + r.po + '</b></div></div>';
-  const vac = vacOf(d, id), inVac = x => vac.some(v => v.from <= x && x <= v.to);
-  const days = d.workdays.filter(x => x <= upto || inVac(x));
-  if (days.length) {
-    const vals = days.map(x => { const f = d.facts.find(y => y.id === id && y.date === x); return f ? num(f.vol) : 0; });
-    const mx = Math.max(1, ...vals);
-    h += '<div class="card"><div class="mpp"><b>Объём по дням</b><span class="hint">макс. ' + mK(mx) + '</span></div><div class="cbars">' +
-      days.map((x, i) => '<div><i class="' + (inVac(x) && !vals[i] ? 'v' : vals[i] ? '' : 'z') + '" style="height:' + (inVac(x) && !vals[i] ? 12 : vals[i] ? Math.max(6, Math.round(vals[i] / mx * 70)) : 3) + 'px"></i><span>' + x.slice(8) + '</span></div>').join('') +
-      '</div>' + (days.some(inVac) ? '<div class="hint" style="margin-top:6px">Голубым — отпуск</div>' : '') + '</div>';
-  }
+  const vac = vacOf(d, id);
+  h += leadsCardHtml(d, id, r);
   const p = d.plans[id];
   if (r.task || r.taskPlan) {
     const x = ratio(r.spec, r.taskPlan);
@@ -1165,7 +1256,7 @@ function renderCard() {
   $('#app').innerHTML = h;
   $('#cardBack').onclick = closeCard;
   bindMonthEdit(d, st);
-  bindFcCard(d); bindClCard(d, r.name);
+  bindFcCard(d); bindClCard(d, r.name); bindLeadsCard(d, id);
   $('#agrToggle').onclick = () => { S.agrOpen = !S.agrOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
   const as = $('#agrSave');
   if (as) as.onclick = async () => {
@@ -1392,7 +1483,7 @@ function renderPlan() {
   const list = d.mpp.filter(m => m.active);
   const dr = drafts.plan[month] || {};
   const edit = S.planEdit === month || Object.keys(dr).length > 0;
-  let h = '<h1>Планы <button class="fold' + (edit ? ' on' : '') + '" id="planEdit">' + (edit ? 'Готово' : '✎ Изменить') + '</button></h1>' + navHtml(monthLabel(month), edit ? 'режим редактирования' : 'на каждого МПП', false, false);
+  let h = '<h1 class="tl"><span></span><button class="fold' + (edit ? ' on' : '') + '" id="planEdit">' + (edit ? 'Готово' : '✎ Изменить') + '</button></h1>' + navHtml(monthLabel(month), edit ? 'режим редактирования' : 'на каждого МПП', false, false);
   if (!list.length) { $('#app').innerHTML = h + noTeam(); bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); }); setSave(null); return; }
   const tot = zero();
   const meetPlan = DAY_MEET * d.workdays.length;
@@ -1454,7 +1545,7 @@ function renderTeam() {
   const d = needData(month); if (!d) return;
   setSave(null);
   const light = document.documentElement.dataset.theme === 'light';
-  let h = '<h1><span>Команда <small>' + d.mpp.filter(m => m.active).length + ' в группе</small></span><label class="thsw"><span>' + (light ? 'Светлая' : 'Тёмная') + '</span><button class="sw tsw' + (light ? ' on' : '') + '" id="themeSw" aria-label="Светлая тема"></button></label></h1><div class="card">';
+  let h = '<h1 class="tl"><span><small>' + d.mpp.filter(m => m.active).length + ' в группе</small></span><label class="thsw"><span>' + (light ? 'Светлая' : 'Тёмная') + '</span><button class="sw tsw' + (light ? ' on' : '') + '" id="themeSw" aria-label="Светлая тема"></button></label></h1><div class="card">';
   if (!d.mpp.length) h += '<div class="empty">Добавьте МПП вашей группы</div>';
   d.mpp.forEach(m => h += '<div class="team' + (m.active ? '' : ' off') + '"><b>' + esc(m.name) + '</b><div class="tr"><button class="sw' + (m.active ? ' on' : '') + '" data-id="' + m.id + '"></button><button class="del" data-id="' + m.id + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div>');
   h += '<div class="add"><input id="newName" placeholder="Имя МПП" autocomplete="off"><button class="btn" id="addBtn">Добавить</button></div></div>';
@@ -1559,7 +1650,7 @@ function renderRg() {
     ['Без срока', '', open.filter(t => !t.due)],
   ];
   const paused = !!d.paused;
-  let h = '<h1><span>РГ <small>' + open.length + ' ' + plural(open.length, 'задача', 'задачи', 'задач') + '</small></span><label class="thsw"><span>Отпуск</span><button class="sw psw' + (paused ? ' on' : '') + '" id="pauseSw" aria-label="Отпуск: не присылать автоотчёты"></button></label></h1>';
+  let h = '<h1 class="tl"><span><small>' + open.length + ' ' + plural(open.length, 'задача', 'задачи', 'задач') + '</small></span><label class="thsw"><span>Отпуск</span><button class="sw psw' + (paused ? ' on' : '') + '" id="pauseSw" aria-label="Отпуск: не присылать автоотчёты"></button></label></h1>';
   if (paused) h += '<div class="card pausebar"><b>Вы в отпуске</b><div class="hint">Картинки в 10:00, 18:20 и итоги недели не присылаются. Резервная копия таблицы продолжает сохраняться. Выключите переключатель, когда вернётесь.</div></div>';
   const ki = rgKind === 'idea';
   h += '<div class="card"><div class="kseg"><button data-kind="task" class="' + (ki ? '' : 'on') + '">Задача</button><button data-kind="idea" class="' + (ki ? 'on' : '') + '">Идея</button></div>' +
