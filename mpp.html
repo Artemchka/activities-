@@ -145,6 +145,11 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .addin i{font-style:normal;font-size:24px;font-weight:800;color:var(--accent)}
 .addbox .addin input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);padding:13px 0;font-size:20px;font-weight:700;outline:none;font-variant-numeric:tabular-nums}
 .addres{display:flex;justify-content:space-between;align-items:baseline;min-height:22px;margin:12px 2px 14px;font-size:13px;color:var(--hint)}.addres b{font-size:17px;color:var(--green);font-variant-numeric:tabular-nums}
+.svq{margin-top:12px}.svq input{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:11px 12px;font-size:16px;outline:none;min-width:0}.svq input:focus{border-color:var(--accent)}
+.svl{margin:4px 0 0;max-height:220px;overflow-y:auto}.svl button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:10px 4px;font-size:14px;cursor:pointer}.svl button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svl button small{color:var(--hint);font-size:11px;white-space:nowrap}
+.svsel{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;background:var(--card2);border:1px solid var(--accent);border-radius:12px;padding:9px 12px;font-size:14px}.svsel>div{min-width:0}.svsel b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svsel small{display:block;color:var(--hint);font-size:11px;margin-top:2px}.svsel button{background:transparent;border:0;color:var(--hint);font-size:18px;padding:0 2px;cursor:pointer}
+.svart{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.svart button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer}.svart button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.svcard{display:flex;justify-content:space-between;align-items:center;gap:10px}.svcard>div{min-width:0}.svcard b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fg4{display:grid;gap:8px;grid-template-columns:1fr 1fr}
 .addbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.addbtns .btn{min-height:46px}.addbtns .btn.out{background:transparent;color:var(--text);border:1.5px solid var(--bd)}
 .sum{display:flex;justify-content:space-between;font-size:14px}
 .sum span{color:var(--hint)}
@@ -178,7 +183,7 @@ svg text{fill:var(--hint);font-size:10px}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
 .add button{width:auto;padding:0 16px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:1.5px solid var(--bd);background:var(--card);color:var(--hint);font-size:11px;font-weight:500;padding:7px 0 6px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:.15s}
 .tabs button.on{border-color:var(--green);color:var(--green);background:var(--tabon);font-weight:600}
 .save{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 24px rgba(34,197,94,.35)}
@@ -358,7 +363,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 <nav class="tabs" id="tabs">
   <button data-t="fact"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>День</button>
   <button data-t="report"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>Итоги</button>
-  <button data-t="fc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/><path d="M3 21h18" stroke-dasharray="2 3"/></svg>Прогноз</button>
+  <button data-t="fc" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/><path d="M3 21h18" stroke-dasharray="2 3"/></svg>Прогноз</button>
   <button data-t="plan"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>Планы</button>
   <button data-t="team"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M18 14.3c1.6.6 2.7 2 3 4.7"/></svg>Команда</button>
   <button data-t="rg"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L6.8 5"/><path d="M3.5 12l1.2 1.2 2.1-2.2"/><circle cx="5" cy="18" r="1.3"/></svg>РГ</button>
@@ -675,19 +680,78 @@ function field(k, label, val, plus) {
   return '<div' + (plus ? ' class="hasadd"' : '') + '>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '">' +
     (plus ? '<button type="button" class="addb" aria-label="Прибавить сумму">+</button>' : '') + '</div>';
 }
+// Выбор клиента из сводной в калькуляторе: сумма запишется в его строку («Отгрузка факт» / «Оплата факт»)
+// Прогнозы и связь со сводной пока выключены (код сохранён). Включить: FC_ON = true и вернуть вкладку «Прогноз»
+const FC_ON = false;
+const SVART = { prod: 'продление', newc: 'новый', dop: 'допродажа', rass: 'рассрочка' };
+const SVDONE = { prod: 'продлен', newc: 'оплачено', dop: 'оплачено', rass: 'оплачено', rast: 'расторгнут' };
+const SVDEF = { prod: 'думает', newc: 'наработка', dop: 'в работе', rass: 'ожидается', rast: 'под риском' };
+function svPicker(wrap, inp) {
+  const k = inp.dataset.k, box = inp.parentNode && inp.parentNode.parentNode, mid = box ? Number(box.dataset.id) : 0;
+  const date = S.factDate || TODAY, d = D[date.slice(0, 7)];
+  const mp = d && (d.mpp || []).find(x => x.id === mid);
+  if (!FC_ON || !wrap || !mp || !d.fc || !d.fc.svod) return null;
+  let pick = null;
+  const mine = () => { const out = []; Object.keys(SVART).forEach(a => fcRows(d, a).forEach(r => { if (r.mpp === mp.name && r.svod) out.push({ a, r }); })); return out; };
+  const col = k === 'pay' ? 'Оплата факт' : 'Отгрузка факт';
+  const draw = () => {
+    if (pick) {
+      wrap.innerHTML = '<div class="svsel"><div><b>' + esc(pick.client) + '</b><small>' + (pick.r ? SVART[pick.a] + ' · прибавится в «' + col + '» сводной' : 'новая строка в сводной, раздел:') + '</small></div><button data-c="x" aria-label="Убрать клиента">✕</button></div>' +
+        (!pick.r ? '<div class="svart">' + Object.keys(SVART).map(a => '<button data-a="' + a + '" class="' + (pick.a === a ? 'on' : '') + '">' + SVART[a] + '</button>').join('') + '</div>' : '');
+      wrap.querySelector('[data-c]').onclick = () => { pick = null; draw(); };
+      wrap.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { pick.a = b.dataset.a; draw(); });
+      return;
+    }
+    wrap.innerHTML = '<div class="svq"><input placeholder="Клиент — найти в сводной (необязательно)" autocomplete="off" enterkeyhint="search"></div><div class="svl"></div>';
+    const q = wrap.querySelector('input'), l = wrap.querySelector('.svl');
+    q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); } };
+    q.oninput = () => {
+      const s = q.value.trim().toLowerCase();
+      if (!s) { l.innerHTML = ''; return; }
+      const all = mine(), seen = new Set(all.map(x => x.r.client.toLowerCase()));
+      const items = all.filter(x => x.r.client.toLowerCase().includes(s)).slice(0, 7).map(x => ({ client: x.r.client, a: x.a, tab: x.r.tab, r: x.r.r,
+        sub: SVART[x.a] + (x.r.early ? ' · ранее' : '') + ' · ' + (k === 'pay' ? 'опл ' + mK(x.r.fp) + (x.r.pp ? ' из ' + mK(x.r.pp) : '') : 'отгр ' + mK(x.r.fv) + (x.r.pv ? ' из ' + mK(x.r.pv) : '')) }));
+      const base = (d.svBase || []).filter(x => x.mpp === mp.name && x.client.toLowerCase().includes(s) && !seen.has(x.client.toLowerCase()))
+        .filter((x, i, arr) => arr.findIndex(y => y.client === x.client) === i).slice(0, 4)
+        .map(x => ({ client: x.client, a: 'prod', r: 0, sub: x.tag + ' · добавить' }));
+      const list = items.concat(base).concat([{ client: q.value.trim(), a: 'newc', r: 0, sub: 'новый клиент', isNew: 1 }]);
+      l.innerHTML = list.map((x, i) => '<button data-i="' + i + '"><span>' + (x.isNew ? '+ «' + esc(x.client) + '»' : esc(x.client)) + '</span><small>' + esc(x.sub) + '</small></button>').join('');
+      l.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { pick = list[+b.dataset.i]; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} draw(); });
+    };
+  };
+  draw();
+  return { get: () => pick ? Object.assign({ k, mpp: mp.name, date, d }, pick) : null };
+}
+async function svPush(p, n) {
+  const d = p.d;
+  if (p.r) {
+    const row = fcRows(d, p.a).find(r => r.tab === p.tab && r.r === p.r);
+    if (row) {
+      if (p.k === 'pay') { row.fp = num(row.fp) + n; if (p.a !== 'rast') row.pay = row.fp; row.note = 'оплачено ' + shortDate(p.date); }
+      else { row.fv = num(row.fv) + n; row.vol = row.fv; }
+      row.fact = 1; row.st = SVDONE[p.a]; cachePut(d.month, d);
+    }
+  }
+  busy(1);
+  try { await api('svAdd', { date: p.date, tab: p.tab || '', r: p.r || 0, client: p.client, art: p.a, mpp: p.mpp, f: p.k, amount: n }); toast('В сводную: ' + p.client + ' +' + mK(n)); if (D[d.month]) D[d.month]._fresh = false; }
+  catch (e) { toast('В сводную не записалось: ' + e.message); }
+  finally { busy(-1); }
+}
 // Калькулятор: «+» у поля прибавляет новую сумму к уже внесённой
 function openAdd(inp) {
   const cur = parseNum(inp.value) || 0, name = inp.dataset.k === 'pay' ? 'оплатам' : 'объёму';
   const ov = document.createElement('div'); ov.className = 'addov';
   ov.innerHTML = '<div class="addbox"><div class="addh">Прибавить к ' + name + '</div><div class="addcur"><span>Сейчас</span><b>' + mK(cur) + '</b></div>' +
     '<div class="addin"><i>+</i><input inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="250к или 1,5м"></div>' +
-    '<div class="addres"></div><div class="addbtns"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Прибавить</button></div></div>';
+    '<div class="svwrap"></div><div class="addres"></div><div class="addbtns"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Прибавить</button></div></div>';
   document.body.appendChild(ov);
   const ai = ov.querySelector('input'), res = ov.querySelector('.addres');
+  const pick = svPicker(ov.querySelector('.svwrap'), inp);
   const close = () => ov.remove();
   const calc = () => { const n = parseNum(ai.value); res.innerHTML = n && !isNaN(n) ? '<span>Станет</span><b>' + mK(cur + n) + '</b>' : ''; return n; };
   const ok = () => { const n = calc(); if (!n || isNaN(n)) { toast('Введите сумму: 250000, 250к или 1,5м'); return; }
-    inp.value = fmtIn(cur + n); inp.dispatchEvent(new Event('input')); try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} close(); toast('+' + mK(n) + ' → ' + mK(cur + n)); };
+    inp.value = fmtIn(cur + n); inp.dispatchEvent(new Event('input')); try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} close(); toast('+' + mK(n) + ' → ' + mK(cur + n));
+    const p = pick && pick.get(); if (p) svPush(p, n); };
   ai.oninput = calc;
   ai.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } };
   ov.onclick = e => { if (e.target === ov) close(); };
@@ -1040,7 +1104,7 @@ function renderCard() {
   const agr = (d.agreements || {})[id] || '', agrN = agr.split('\n').filter(x => x.trim()).length;
   h += '<div class="card agr"><button class="agr-h" id="agrToggle"><b>Договорённости по итогам месяца</b><span>' + (agrN ? agrN + ' ' + plural(agrN, 'пункт', 'пункта', 'пунктов') : 'пусто') + ' ' + (S.agrOpen ? '▴' : '▾') + '</span></button>' +
     (S.agrOpen ? '<textarea id="agrText" rows="5" maxlength="3000" placeholder="Каждый пункт с новой строки. Например:\n— 15 встреч в неделю\n— разбор отказов по пятницам">' + esc(agr) + '</textarea><button class="btn" id="agrSave" style="margin-top:8px">Сохранить</button>' : '') + '</div>';
-  h += fcCardHtml(d, r.name) + clCardHtml(d, r.name);
+  h += (FC_ON ? fcCardHtml(d, r.name) + clCardHtml(d, r.name) : '');
   const nr = isCur ? noResultDays(d, id, TODAY) : 0;
   const conv = r.newc > 0 ? fmtIn(Math.round(r.fact.meet / r.newc * 10) / 10) : '—';
   h += '<div class="dsum ctiles"><div class="' + (nr >= 2 ? 'bad' : '') + '"><span>Без результата</span><b>' + nr + ' ' + plural(nr, 'день', 'дня', 'дней') + '</b></div>' +
@@ -1641,6 +1705,11 @@ function fcBar(fact, exp, plan) {
     (plan > 0 ? '<em style="left:' + Math.min(100, plan / base * 100) + '%"></em>' : '') + '</div>';
 }
 function fcAmt(a, r) {
+  if (r.svod) {
+    if (a === 'rass') return 'оплата ' + mK(r.fp) + (r.pp ? ' из ' + mK(r.pp) : '');
+    if (a === 'rast') return 'объём ' + mK(r.vol) + (num(r.ret) ? ' · возврат ' + mK(r.ret) : '');
+    return (r.pv ? 'план ' + mK(r.pv) : '<span class="ytx">без плана</span>') + (num(r.fv) ? ' · отгр ' + mK(r.fv) : '') + (num(r.fp) ? ' · опл ' + mK(r.fp) : r.pp && !r.fact ? ' · к оплате ' + mK(r.pp) : '');
+  }
   if (a === 'prod') return mK(r.base) + ' → ' + (num(r.vol) ? mK(r.vol) : '<span class="ytx">сумма не указана</span>') + (num(r.pay) ? ' · опл ' + mK(r.pay) : '');
   if (a === 'rass') return 'оплата ' + mK(r.pay);
   if (a === 'rast') return 'объём ' + mK(r.vol) + (num(r.ret) ? ' · возврат ' + mK(r.ret) : '');
@@ -1666,6 +1735,7 @@ function renderForecast() {
   const { lines, t } = fcTotal(d, m, who);
   let h = '<h1>Прогноз</h1>' + navHtml(monthLabel(month), st.isCurrent ? 'осталось ' + left + ' раб. ' + plural(left, 'день', 'дня', 'дней') : '', false, false);
   if (d.fc && d.fc.error) h += '<div class="card hint">Не удалось прочитать листы прогноза: ' + esc(d.fc.error) + '</div>';
+  h += svodCardHtml(d, month);
   h += '<div class="fchips fwho"><button data-fm="" class="' + (!who ? 'on' : '') + '">Вся группа</button>' + names.map(n => '<button data-fm="' + esc(n) + '" class="' + (who === n ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '</div>';
   h += '<div class="fseg"><button data-m="vol" class="' + (m === 'vol' ? 'on' : '') + '">Объём</button><button data-m="pay" class="' + (m === 'pay' ? 'on' : '') + '">Оплаты</button></div>';
   const past = month < TODAY.slice(0, 7);
@@ -1679,7 +1749,7 @@ function renderForecast() {
   h += '<div class="card"><div class="flbl" style="margin-bottom:2px">' + (past ? 'Клиенты по статьям' : 'По статьям') + '</div>';
   lines.forEach((l, i) => {
     const s = l.L.neg ? '−' : '';
-    const sub = l.rows.length ? (l.L.neg ? 'уже ' + mK(l.fact) + ' · под риском ' + mK(l.open) : 'есть ' + mK(l.fact) + ' · ожидается ' + mK(l.exp)) + ' · ' + l.rows.length + ' ' + plural(l.rows.length, 'клиент', 'клиента', 'клиентов') : who ? 'клиентов нет' : 'на листе «' + FCN[l.L.a] + '» пока пусто';
+    const sub = l.rows.length ? (l.L.neg ? 'уже ' + mK(l.fact) + ' · под риском ' + mK(l.open) : 'есть ' + mK(l.fact) + ' · ожидается ' + mK(l.exp)) + ' · ' + l.rows.length + ' ' + plural(l.rows.length, 'клиент', 'клиента', 'клиентов') : who ? 'клиентов нет' : d.fc && d.fc.svod ? 'в сводной пока пусто' : 'на листе «' + FCN[l.L.a] + '» пока пусто';
     h += '<div class="fline" data-li="' + i + '"><div class="ft"><b>' + l.L.name + '</b><span>' + (l.rows.length ? s + mK(l.fc) : '—') + (l.plan ? '<small> / ' + s + mK(l.plan) + '</small>' : '') + ' ›</span></div>' +
       '<div class="fs"><span>' + sub + (l.noSum ? ' · <span class="ytx">без суммы: ' + l.noSum + '</span>' : '') + '</span></div>' +
       (l.rows.length && !l.L.neg ? fcBar(l.fact, l.exp, l.plan) : '') + '</div>';
@@ -1693,9 +1763,10 @@ function renderForecast() {
       h += '<div class="fmpp"><b class="nm-link" data-card="' + p.id + '">' + esc(p.n) + ' ›</b>' + fcBar(Math.max(0, p.r.fact), Math.max(0, p.r.exp), p.r.plan) + '<span>' + mKs(p.r.fc) + (xx != null ? ' <i style="color:' + col(xx) + '">' + pf(xx) + '</i>' : '') + '</span></div>'; });
     h += '</div>';
   }
-  if (!past) h += '<div class="hint" style="padding:0 6px 12px">Прогноз = то, что уже есть, плюс доля по статусам: продлен, оплачено, расторгнут — 100%; думает, в работе, ожидается, под риском — 30%; наработка — 10%. Данные берутся с листов в таблице, правки из приложения сразу записываются туда.</div>';
+  if (!past) h += '<div class="hint" style="padding:0 6px 12px">Прогноз = то, что уже есть, плюс доля по статусам: продлен, оплачено, расторгнут — 100%; думает, в работе, ожидается, под риском — 30%; наработка — 10%. ' + (d.fc && d.fc.svod ? 'Клиенты и суммы — из сводной: где есть факт отгрузки или оплаты, статус ставится сам. Правки из приложения сразу записываются в сводную.' : 'Данные берутся с листов в таблице, правки из приложения сразу записываются туда.') + '</div>';
   $('#app').innerHTML = h;
   bindNav(() => { S.fcMonth = shiftMonth(month, -1); render(); }, () => { S.fcMonth = shiftMonth(month, 1); render(); });
+  bindSvodCard(d, month);
   document.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { S.fcMpp = b.dataset.fm; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
   if (who) { const on = document.querySelector('.fwho .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   document.querySelectorAll('.fseg button').forEach(b => b.onclick = () => { S.fcM = b.dataset.m; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
@@ -1774,6 +1845,7 @@ function renderFcList(d) {
 
 // Карточка клиента: правка и добавление, сразу пишет в лист
 function fcEdit(d, a, r, early) {
+  if (d.fc && d.fc.svod) return svEdit(d, a, r, early);
   const isNew = !r; r = r || { client: '', mpp: '', st: '', date: '', cm: '', base: '', vol: '', pay: '', ret: '', early: !!early };
   const flds = a === 'prod' ? [['base', 'Подошло'], ['vol', 'Объём'], ['pay', 'Оплата']] : a === 'rass' ? [['pay', 'Сумма оплаты']] : a === 'rast' ? [['vol', 'Объём'], ['ret', 'Сумма возврата']] : [['vol', 'Объём'], ['pay', 'Оплата']];
   const names = d.mpp.filter(x => x.active).map(x => x.name);
@@ -1821,6 +1893,92 @@ function fcEdit(d, a, r, early) {
     busy(1);
     try { const j = await api('fcDel', { month: d.month, art: a, r: r.r, check: r.client }); j._fresh = true; accept(j); toast('Удалено'); }
     catch (e) { toast('Не удалилось: ' + e.message); d._fresh = false; load(d.month, true); }
+    finally { busy(-1); safeRender(); }
+  };
+}
+
+// Правка клиента, когда данные берутся из сводной: пишем прямо в его строку на вкладке менеджера
+function svEdit(d, a, r, early) {
+  const isNew = !r;
+  r = r || { client: '', mpp: (S.fcList && S.fcList.mpp) || '', st: '', note: '', cm: '', pv: '', fv: '', pp: '', fp: '', early: !!early };
+  const flds = a === 'rass' ? [['pp', 'Оплата план'], ['fp', 'Оплата факт']] : a === 'rast' ? [['fv', 'Снятие объёма'], ['fp', 'Возврат денег']] : [['pv', 'Отгрузка план'], ['fv', 'Отгрузка факт'], ['pp', 'Оплата план'], ['fp', 'Оплата факт']];
+  const tabs = (d.svod && d.svod.tabs) || [];
+  const names = d.mpp.filter(x => x.active && tabs.some(t => t.mpp === x.name)).map(x => x.name);
+  const sts = Object.keys(FCW[a]);
+  const val = k => { const v = Math.abs(num(r[k])); return v ? fmtIn(v) : ''; };
+  const secName = { prod: r.early ? 'ППС3 другие продления' : 'Другие продления', newc: 'Наработки', dop: 'Допродажи', rass: 'Рассрочки', rast: 'Возвраты расторги' }[a];
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">' + FCN[a] + (isNew ? ' · новый клиент' : '') + '</div>' +
+    '<label>Клиент</label><input data-f="client" value="' + esc(r.client) + '" placeholder="Название клиента" autocomplete="off">' +
+    (isNew ? '<label>МПП</label><select data-f="mpp"><option value="">—</option>' + names.map(n => '<option' + (r.mpp === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>'
+      : '<div class="hint" style="margin-top:8px">' + esc(r.mpp) + ' · вкладка «' + esc(r.tab) + '» · ' + esc(r.sec || '') + (r.n > 1 ? ' · строк: ' + r.n + ' (суммы общие)' : '') + '</div>') +
+    '<div class="' + (flds.length > 2 ? 'fg4' : 'fg2') + '">' + flds.map(([k, l]) => '<div><label>' + l + '</label><input data-f="' + k + '" inputmode="decimal" value="' + val(k) + '" placeholder="0" autocomplete="off"></div>').join('') + '</div>' +
+    '<label>Дата оплаты / заметка</label><input data-f="note" value="' + esc(r.note || '') + '" placeholder="например, 15.12" autocomplete="off">' +
+    '<label>Статус</label><div class="fst">' + sts.map(s => '<button data-s="' + s + '" class="' + (r.st === s ? 'on' : '') + '">' + s + '<small>' + Math.round(FCW[a][s] * 100) + '%</small></button>').join('') + '</div>' +
+    (r.fact ? '<div class="hint" style="margin-top:6px">В сводной уже есть факт — статус «' + SVDONE[a] + '» ставится сам</div>' : '') +
+    (isNew && a === 'prod' ? '<label class="fchk"><input type="checkbox" data-f="early"' + (r.early ? ' checked' : '') + '> Ранее (раннее продление)</label>' : '') +
+    '<label>Комментарий</label><input data-f="cm" value="' + esc(r.cm || '') + '" autocomplete="off">' +
+    '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Сохранить</button></div>' +
+    (isNew ? '' : '<button class="fdel" data-x="2">Очистить строку в сводной</button>') +
+    '<div class="hint" style="text-align:center;margin-top:8px">' + (isNew ? 'Добавится в сводную, раздел «' + secName + '»' : 'Изменения сразу запишутся в сводную') + '</div></div>';
+  document.body.appendChild(ov);
+  let st = r.st;
+  ov.querySelectorAll('.fst button').forEach(b => b.onclick = () => { st = st === b.dataset.s ? '' : b.dataset.s; ov.querySelectorAll('.fst button').forEach(x => x.classList.toggle('on', x.dataset.s === st)); try { tg.HapticFeedback.selectionChanged(); } catch (e) {} });
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelector('[data-x="1"]').onclick = async () => {
+    const g = k => { const el = ov.querySelector('[data-f="' + k + '"]'); return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : undefined; };
+    const fields = {};
+    const client = g('client');
+    if (!client) { toast('Введите название клиента'); return; }
+    if (isNew || client !== r.client) fields.client = client;
+    if (isNew) { fields.mpp = g('mpp'); if (!fields.mpp) { toast('Выберите МПП'); return; } if (a === 'prod') fields.early = g('early'); }
+    for (const [k] of flds) { const v = g(k), n = v === '' ? '' : parseNum(v); if (v !== '' && isNaN(n)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; } if (isNew || num(n) !== Math.abs(num(r[k]))) fields[k] = n; }
+    ['note', 'cm'].forEach(k => { if (isNew || g(k) !== String(r[k] || '')) fields[k] = g(k); });
+    if (isNew || st !== r.st) fields.st = st || '';
+    if (!Object.keys(fields).length) { close(); return; }
+    // сразу показываем
+    const rows = d.fc.rows[a] = d.fc.rows[a] || [];
+    const u = Object.assign({}, r, { svod: 1, client, mpp: fields.mpp || r.mpp, tab: r.tab || (tabs.find(t => t.mpp === fields.mpp) || {}).name, note: g('note'), cm: g('cm') });
+    for (const [k] of flds) if (k in fields) u[k] = num(fields[k]);
+    const fv = num(u.fv), fp = num(u.fp), pv = num(u.pv), pp = num(u.pp);
+    u.fact = (a === 'rass' ? fp : fv || fp) ? 1 : 0;
+    u.st = u.fact ? SVDONE[a] : (st || SVDEF[a]);
+    if (a === 'rast') { u.vol = Math.abs(fv || pv); u.ret = Math.abs(fp || pp); } else if (a === 'rass') u.pay = fp || pp; else { u.base = pv; u.vol = fv || pv; u.pay = fp || pp; }
+    if (isNew) rows.push(u); else rows[rows.indexOf(r)] = u;
+    cachePut(d.month, d); close(); haptic('success'); render();
+    busy(1);
+    try { const j = await api('svSet', { month: d.month, art: a, tab: r.tab || '', r: isNew ? 0 : r.r, check: isNew ? '' : r.client, fields }); j._fresh = true; accept(j); toast(isNew ? 'Клиент добавлен в сводную' : 'Сохранено в сводную'); }
+    catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
+    finally { busy(-1); safeRender(); }
+  };
+  const del = ov.querySelector('[data-x="2"]');
+  if (del) del.onclick = async () => {
+    if (!confirm('Очистить строку «' + r.client + '» в сводной (вкладка «' + r.tab + '»)?')) return;
+    const rows = d.fc.rows[a]; rows.splice(rows.indexOf(r), 1); cachePut(d.month, d); close(); render();
+    busy(1);
+    try { const j = await api('svDel', { month: d.month, art: a, tab: r.tab, r: r.r, check: r.client }); j._fresh = true; accept(j); toast('Строка очищена'); }
+    catch (e) { toast('Не получилось: ' + e.message); d._fresh = false; load(d.month, true); }
+    finally { busy(-1); safeRender(); }
+  };
+}
+function svodCardHtml(d, month) {
+  if (d.svod && !d.svod.error) return '<div class="card svcard"><div><div class="flbl">Данные из сводной</div><b>' + esc(d.svod.title) + '</b><div class="hint">' + (d.svod.tabs || []).map(t => esc(t.mpp)).join(', ') + ' · обновляется каждые 5 минут</div></div><button class="btn ghost" id="svOpen" style="width:auto;padding:0 14px;flex:none">Открыть</button></div>';
+  if (month < TODAY.slice(0, 7)) return '';
+  return '<div class="card"><div class="flbl">Сводная за ' + monthLabel(month) + ' не подключена</div><div class="hint" style="margin:4px 0 10px">' + (d.svod && d.svod.error ? 'Не удалось прочитать: ' + esc(d.svod.error) + '<br>' : '') +
+    'Пришлите ссылку на таблицу боту в чат или вставьте её сюда — клиенты, статусы и факт будут браться из неё, а суммы из бота записываться в неё.</div>' +
+    '<div class="svq" style="margin:0"><input id="svUrl" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off"></div><button class="btn" id="svConn" style="margin-top:8px">Подключить</button></div>';
+}
+function bindSvodCard(d, month) {
+  const o = $('#svOpen'); if (o) o.onclick = () => { if (tg && tg.openLink) tg.openLink(d.svod.url); else window.open(d.svod.url); };
+  const c = $('#svConn'); if (!c) return;
+  c.onclick = async () => {
+    const url = $('#svUrl').value.trim();
+    if (!/docs\.google\.com\/spreadsheets\/d\//.test(url)) { toast('Вставьте ссылку на Google Таблицу'); return; }
+    c.disabled = true; c.textContent = 'Подключаю…'; busy(1);
+    try { const j = await api('svodSet', { url, svMonth: month }); j._fresh = true; accept(j); const r = j.svodRes || {}; toast('Сводная подключена: ' + (r.tabs || []).length + ' МПП, ' + (r.rows || 0) + ' строк'); }
+    catch (e) { toast('Не подключилось: ' + e.message); }
     finally { busy(-1); safeRender(); }
   };
 }
