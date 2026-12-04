@@ -303,6 +303,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .fields input.ro{border-style:dashed;background:transparent;font-weight:700;pointer-events:none}h1 .fold{font-size:var(--f2);font-weight:600}h1 .fold.on{border-color:var(--accent);color:var(--accent)}
 .badge.vac{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .badge.vac{background:#e3eefc;color:#1d5fb8}.vacrow>div:first-child{display:flex;flex-direction:column;min-width:0}.vacrow .vd{font-size:var(--f2);color:var(--hint)}.vacrow .tr{display:flex;align-items:center;gap:8px}.vadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vadd select{grid-column:1/3;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}.vadd .tdate{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 8px;min-width:0}.vadd .tdate input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;outline:none}.vadd .btn{grid-column:1/3}
 .fields[data-kind=plan] input{height:44px;padding:0 10px;line-height:44px}.fields.task input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;padding:0 10px;line-height:44px;text-align:left;font-size:16px}.fields.task input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}.fields.task input[type=date]::-webkit-calendar-picker-indicator{margin:0;opacity:.6}.fields.task{align-items:stretch;row-gap:10px}.fields[data-kind=plan] label{margin-bottom:4px}.psub{margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}.fields[data-kind=plan]:not(.task){grid-template-columns:1fr 1fr 1fr}
+.thsw{display:flex;align-items:center;gap:8px;font-size:var(--f2);font-weight:500;color:var(--hint)}.sw.tsw{background:var(--line)}.sw.tsw.on{background:#facc15;box-shadow:0 0 10px rgba(250,204,21,.45)}h1>span small{margin-left:6px}
 </style>
 </head>
 <body>
@@ -1156,7 +1157,8 @@ function renderTeam() {
   const month = TODAY.slice(0, 7);
   const d = needData(month); if (!d) return;
   setSave(null);
-  let h = '<h1>Команда <small>' + d.mpp.filter(m => m.active).length + ' в группе</small></h1><div class="card">';
+  const light = document.documentElement.dataset.theme === 'light';
+  let h = '<h1><span>Команда <small>' + d.mpp.filter(m => m.active).length + ' в группе</small></span><label class="thsw"><span>' + (light ? 'Светлая' : 'Тёмная') + '</span><button class="sw tsw' + (light ? ' on' : '') + '" id="themeSw" aria-label="Светлая тема"></button></label></h1><div class="card">';
   if (!d.mpp.length) h += '<div class="empty">Добавьте МПП вашей группы</div>';
   d.mpp.forEach(m => h += '<div class="team' + (m.active ? '' : ' off') + '"><b>' + esc(m.name) + '</b><div class="tr"><button class="sw' + (m.active ? ' on' : '') + '" data-id="' + m.id + '"></button><button class="del" data-id="' + m.id + '">🗑</button></div></div>');
   h += '<div class="add"><input id="newName" placeholder="Имя МПП" autocomplete="off"><button class="btn" id="addBtn">Добавить</button></div></div>';
@@ -1174,12 +1176,10 @@ function renderTeam() {
     '<label class="tdate"><span>С</span><input type="date" id="vFrom" value="' + TODAY + '"></label><label class="tdate"><span>По</span><input type="date" id="vTo" value="' + shiftDate(TODAY, 13) + '"></label>' +
     '<button class="btn" id="vAdd">Добавить отпуск</button></div>';
   h += '</div>';
-  const tp = themePref();
-  h += '<div class="card"><b>Оформление</b><div class="theme">' + [['dark', '🌙 Тёмная'], ['light', '☀️ Светлая'], ['auto', 'Как в Telegram']].map(x => '<button data-t="' + x[0] + '" class="' + (tp === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div>';
   h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. 🗑 удаляет сотрудника полностью, вместе со всеми данными и отпусками.</div>';
   $('#app').innerHTML = h;
-  document.querySelectorAll('.theme button').forEach(b => b.onclick = () => { try { localStorage.setItem('mpp_theme', b.dataset.t); } catch (e) {} applyTheme(); render(); });
-  document.querySelectorAll('.sw').forEach(b => b.onclick = async () => {
+  $('#themeSw').onclick = () => { try { localStorage.setItem('mpp_theme', light ? 'dark' : 'light'); } catch (e) {} try { tg.HapticFeedback.selectionChanged(); } catch (x) {} applyTheme(); render(); };
+  document.querySelectorAll('.sw[data-id]').forEach(b => b.onclick = async () => {
     const m = d.mpp.find(x => x.id == b.dataset.id); m.active = !m.active; cachePut(month, d); render();
     busy(1);
     try { const j = await api('mppToggle', { id: m.id, month }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== month) { D[k].mpp = j.mpp; D[k]._fresh = false; } }); }
