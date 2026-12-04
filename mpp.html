@@ -256,6 +256,7 @@ svg text{fill:var(--hint);font-size:10px}
 .nc.on .ncp{background:#facc15;color:#1a1400}
 .nc .ncp:active{transform:scale(.94)}
 .badge.ylw{background:#facc15;color:#1a1400}
+.fields input.lo{color:var(--red);border-color:rgba(239,90,79,.55)}.fields input.hi{color:var(--green)}
 .badge.ylw2{background:rgba(250,204,21,.14);color:var(--ytxt)}
 .pltxt{display:flex;align-items:baseline;gap:8px;width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:2px 0 10px;margin:2px 0 10px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
 .pltxt span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);flex:none}.pltxt b{font-size:15px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pltxt i{margin-left:auto;font-style:normal;font-size:12px;color:var(--hint);white-space:nowrap;flex:none}
@@ -570,15 +571,15 @@ function renderFact() {
     dayRows.push({ name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !onVac && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn, vac: onVac });
     if (S.open !== m.id && !e && !pe) {
       const cell = (l, k, isM) => { const pv = num(dp[k]), fv = f ? num(f[k]) : null;
-        const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : late ? ' class="r"' : '') : '';
+        const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : ' class="r"') : '';
         return '<span>' + l + ' <b' + c + '>' + (fv == null ? '—' : isM ? fmt(fv) : kShort(fv)) + '</b>/' + (isM ? fmt(pv) : kShort(pv)) + '</span>'; };
       const tags = (nc ? '<em>НК ' + nc + '</em>' : '') + (poOn ? '<em>ПО</em>' : '');
-      h += '<div class="card cmp' + (hit ? ' hit' : miss ? ' miss' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + esc(m.name) + '</b>' + tags +
+      h += '<div class="card cmp' + (hit ? ' hit' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + esc(m.name) + '</b>' + tags +
         (f ? '' : onVac ? '<span class="badge vac">в отпуске</span>' : '<span class="badge' + (wait ? ' ylw2' : '') + '">не внесено</span>') + '<i class="chev">›</i></div>' +
         '<div class="mini">' + cell('Встр', 'meet', 1) + cell('Об', 'vol') + cell('Опл', 'pay') + '</div></div>';
       return;
     }
-    h += '<div class="crow"><div class="card' + (hit ? ' hit' : miss ? ' miss' : '') + '"><div class="mpp"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' ›</b><div class="hd">' +
+    h += '<div class="crow"><div class="card' + (hit ? ' hit' : '') + '"><div class="mpp"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' ›</b><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + (e || pe ? '' : '<button class="fold" data-fold="1" aria-label="Свернуть">⌃</button>') + '</div></div>' +
       noResultBanner(d, m.id, date) +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
@@ -587,7 +588,7 @@ function renderFact() {
           '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>'
         : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b>' + fmt(dp.meet) + ' встр · ' + mK(dp.vol) + ' · ' + mK(dp.pay) + '</b><i>' + (c ? 'свой' : p ? 'из месячного' : 'по умолчанию') + ' ✎</i></button>') +
       '<div class="flabels"><span>Встречи</span><span>Объём</span><span>Оплаты</span></div>' +
-      '<div class="fields" data-kind="fact" data-id="' + m.id + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol'), 1) + field('pay', '', v('pay'), 1) + '</div>' +
+      '<div class="fields" data-kind="fact" data-id="' + m.id + '" data-plan="' + [dp.meet, dp.vol, dp.pay].map(num).join(',') + '">' + field('meet', '', v('meet')) + field('vol', '', v('vol'), 1) + field('pay', '', v('pay'), 1) + '</div>' +
       '<div class="ncrow' + (nc ? ' on' : '') + '"><span>Новые клиенты за день</span><div class="ncctl">' +
         '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать"' + (nc ? '' : ' disabled') + '>−</button><b>' + nc + '</b><button class="ncp" data-id="' + m.id + '" aria-label="Продажа новому клиенту">+</button></div></div>' +
       specBlock(d, m, p, f, e, date) + '</div></div>';
@@ -770,10 +771,20 @@ function openAdd(inp) {
   ov.querySelector('[data-x="1"]').onclick = ok;
   setTimeout(() => ai.focus(), 30);
 }
+// Факт ниже плана — красным, план выполнен — зелёным (по каждому показателю отдельно)
+function tintFact(inp) {
+  const box = inp.closest('.fields[data-plan]'); if (!box) return;
+  const pl = box.dataset.plan.split(',').map(Number), i = ['meet', 'vol', 'pay'].indexOf(inp.dataset.k), p = pl[i];
+  const n = parseNum(inp.value);
+  inp.classList.toggle('lo', !!(p > 0 && inp.value.trim() !== '' && !isNaN(n) && n < p));
+  inp.classList.toggle('hi', !!(p > 0 && inp.value.trim() !== '' && !isNaN(n) && n >= p));
+}
 function bindFields(kind, key) {
+  document.querySelectorAll('.fields[data-plan] input').forEach(tintFact);
   document.querySelectorAll('.fields .addb').forEach(b => b.onclick = e => { e.preventDefault(); openAdd(b.parentNode.querySelector('input')); });
   document.querySelectorAll('.fields input').forEach(inp => {
     inp.oninput = () => {
+      tintFact(inp);
       const box = inp.parentNode.parentNode;
       const id = box.dataset.id;
       const kd = box.dataset.kind || kind;
@@ -967,7 +978,7 @@ function drawDay(mode, I) {
   const cell = (fv, pv, isM) => mode === 'plan' ? (isM ? fmt(pv) : money(pv)) : (isM ? fmt(fv) : money(fv));
   rows.forEach(r => {
     const dp = r.dp || { meet: 0, vol: 0, pay: 0 }, f = r.f || { meet: 0, vol: 0, pay: 0 };
-    c.fillStyle = mode === 'fact' ? (r.hit ? G : r.miss ? R : T) : T; c.font = F(600, 14);
+    c.fillStyle = mode === 'fact' && r.hit ? G : T; c.font = F(600, 14);
     let nm = r.name; while (c.measureText(nm).width > 190 && nm.length > 3) nm = nm.slice(0, -2) + '…';
     c.fillText(nm, cols[0], y);
     [['meet', true], ['vol', false], ['pay', false]].forEach(([k, isM], i) => {
