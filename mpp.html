@@ -301,6 +301,7 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 .ttext.editable{cursor:text}.tedit textarea{width:100%;border:1px solid var(--accent);background:var(--card2);color:var(--text);border-radius:12px;padding:8px 10px;font:16px/1.35 inherit;font-family:inherit;resize:vertical;outline:none}.tedit-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.tedit-b .btn{min-height:0;padding:9px;font-size:var(--f2)}
 html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .fields input.ro{border-style:dashed;background:transparent;font-weight:700;pointer-events:none}h1 .fold{font-size:var(--f2);font-weight:600}h1 .fold.on{border-color:var(--accent);color:var(--accent)}
+.badge.vac{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .badge.vac{background:#e3eefc;color:#1d5fb8}.vacrow>div:first-child{display:flex;flex-direction:column;min-width:0}.vacrow .vd{font-size:var(--f2);color:var(--hint)}.vacrow .tr{display:flex;align-items:center;gap:8px}.vadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vadd select{grid-column:1/3;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}.vadd .tdate{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 8px;min-width:0}.vadd .tdate input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;outline:none}.vadd .btn{grid-column:1/3}
 </style>
 </head>
 <body>
@@ -485,7 +486,7 @@ function renderFact() {
   const tot = zero(), totP = zero();
   const nd = d.workdays.length || 1;
   const dayRows = [];
-  if (S.openDate !== date) { S.openDate = date; const first = list.find(m => !facts[m.id]); S.open = first ? first.id : null; }
+  if (S.openDate !== date) { S.openDate = date; const first = list.find(m => !facts[m.id] && !(d.vacations || []).some(v => v.mppId === m.id && v.from <= date && date <= v.to)); S.open = first ? first.id : null; }
   list.forEach(m => {
     const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
     const auto = { meet: p && num(p.meet) ? Math.round(num(p.meet) / nd) : DAY_MEET, vol: p ? Math.round(num(p.vol) / nd) : 0, pay: p ? Math.round(num(p.pay) / nd) : 0 };
@@ -496,23 +497,25 @@ function renderFact() {
     if (f) add(tot, f);
     if (dp) add(totP, dp);
     const dayHit = !!(f && dp && (dp.vol > 0 || dp.pay > 0) && num(f.vol) >= dp.vol && num(f.pay) >= dp.pay);
+    const onVac = (d.vacations || []).some(v => v.mppId === m.id && v.from <= date && date <= v.to);
     const badge = e || pe ? '<span class="badge edit">изменено</span>'
+      : onVac && !f ? '<span class="badge vac">в отпуске</span>'
       : dayHit ? '<span class="badge day hitb">🎯 в цели</span>'
       : f ? '<span class="badge ok">внесено</span>' : '<span class="badge">не внесено</span>';
     const hit = !e && !pe && dayHit;
-    const miss = late && !hit && !e && !pe && !!dp && (dp.vol > 0 || dp.pay > 0);
+    const miss = late && !hit && !e && !pe && !onVac && !!dp && (dp.vol > 0 || dp.pay > 0);
     if (hit) hits.push(m.name);
     if (miss) misses.push(m.name);
     const poRec = (d.po || []).find(x => x.date === date && x.id === m.id), poOn = !!poRec;
     const nc = newcOf(d, date, m.id);
-    dayRows.push({ name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn });
+    dayRows.push({ name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !onVac && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn, vac: onVac });
     if (S.open !== m.id && !e && !pe) {
       const cell = (l, k, isM) => { const pv = num(dp[k]), fv = f ? num(f[k]) : null;
         const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : late ? ' class="r"' : '') : '';
         return '<span>' + l + ' <b' + c + '>' + (fv == null ? '—' : isM ? fmt(fv) : kShort(fv)) + '</b>/' + (isM ? fmt(pv) : kShort(pv)) + '</span>'; };
       const tags = (nc ? '<em>НК ' + nc + '</em>' : '') + (poOn ? '<em>ПО</em>' : '');
       h += '<div class="card cmp' + (hit ? ' hit' : miss ? ' miss' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + (hit ? '🎯 ' : '') + esc(m.name) + '</b>' + tags +
-        (f ? '' : '<span class="badge">не внесено</span>') + '<i class="chev">›</i></div>' +
+        (f ? '' : onVac ? '<span class="badge vac">в отпуске</span>' : '<span class="badge">не внесено</span>') + '<i class="chev">›</i></div>' +
         '<div class="mini">' + cell('Встр', 'meet', 1) + cell('Об', 'vol') + cell('Опл', 'pay') + '</div></div>';
       return;
     }
@@ -1156,9 +1159,23 @@ function renderTeam() {
   if (!d.mpp.length) h += '<div class="empty">Добавьте МПП вашей группы</div>';
   d.mpp.forEach(m => h += '<div class="team' + (m.active ? '' : ' off') + '"><b>' + esc(m.name) + '</b><div class="tr"><button class="sw' + (m.active ? ' on' : '') + '" data-id="' + m.id + '"></button><button class="del" data-id="' + m.id + '">🗑</button></div></div>');
   h += '<div class="add"><input id="newName" placeholder="Имя МПП" autocomplete="off"><button class="btn" id="addBtn">Добавить</button></div></div>';
+  const act = d.mpp.filter(m => m.active), nameOf = id => (d.mpp.find(m => m.id === id) || {}).name;
+  const vacs = (d.vacations || []).filter(v => nameOf(v.mppId) && v.to >= TODAY).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+  h += '<div class="card"><b>Отпуска</b>';
+  if (!vacs.length) h += '<div class="hint" style="margin-top:6px">Отпусков не запланировано</div>';
+  vacs.forEach(v => {
+    const now = v.from <= TODAY, days = Math.round((utc(v.to) - utc(v.from)) / 864e5) + 1;
+    const st = now ? 'сейчас · до ' + shortDate(v.to) : 'через ' + Math.round((utc(v.from) - utc(TODAY)) / 864e5) + ' ' + plural(Math.round((utc(v.from) - utc(TODAY)) / 864e5), 'день', 'дня', 'дней');
+    h += '<div class="team vacrow"><div><b>' + esc(nameOf(v.mppId)) + '</b><span class="vd">' + shortDate(v.from) + ' – ' + shortDate(v.to) + ' · ' + days + ' ' + plural(days, 'день', 'дня', 'дней') + '</span></div>' +
+      '<div class="tr"><span class="badge' + (now ? ' vac' : '') + '">' + st + '</span><button class="del vdel" data-id="' + v.id + '" aria-label="Удалить отпуск">✕</button></div></div>';
+  });
+  if (act.length) h += '<div class="vadd"><select id="vMpp">' + act.map(m => '<option value="' + m.id + '">' + esc(m.name) + '</option>').join('') + '</select>' +
+    '<label class="tdate"><span>С</span><input type="date" id="vFrom" value="' + TODAY + '"></label><label class="tdate"><span>По</span><input type="date" id="vTo" value="' + shiftDate(TODAY, 13) + '"></label>' +
+    '<button class="btn" id="vAdd">Добавить отпуск</button></div>';
+  h += '</div>';
   const tp = themePref();
   h += '<div class="card"><b>Оформление</b><div class="theme">' + [['dark', '🌙 Тёмная'], ['light', '☀️ Светлая'], ['auto', 'Как в Telegram']].map(x => '<button data-t="' + x[0] + '" class="' + (tp === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div>';
-  h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. 🗑 удаляет сотрудника полностью, вместе со всеми данными.</div>';
+  h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. 🗑 удаляет сотрудника полностью, вместе со всеми данными и отпусками.</div>';
   $('#app').innerHTML = h;
   document.querySelectorAll('.theme button').forEach(b => b.onclick = () => { try { localStorage.setItem('mpp_theme', b.dataset.t); } catch (e) {} applyTheme(); render(); });
   document.querySelectorAll('.sw').forEach(b => b.onclick = async () => {
@@ -1173,7 +1190,7 @@ function renderTeam() {
     const msg = 'Удалить «' + m.name + '»? Все его планы, факты и спецзадачи будут удалены из таблицы без возможности восстановления.';
     const go2 = async ok => {
       if (!ok) return;
-      d.mpp = d.mpp.filter(x => x.id !== m.id); cachePut(month, d); render();
+      d.mpp = d.mpp.filter(x => x.id !== m.id); d.vacations = (d.vacations || []).filter(v => v.mppId !== m.id); cachePut(month, d); render();
       busy(1);
       try {
         const j = await api('mppDelete', { id: m.id, month }); j._fresh = true; accept(j);
@@ -1193,6 +1210,30 @@ function renderTeam() {
     finally { busy(-1); safeRender(); }
   };
   $('#addBtn').onclick = addIt;
+  const vAdd = $('#vAdd');
+  if (vAdd) vAdd.onclick = async () => {
+    const mppId = Number($('#vMpp').value), from = $('#vFrom').value, to = $('#vTo').value;
+    if (!from || !to) { toast('Укажите даты отпуска'); return; }
+    if (to < from) { toast('Дата «по» раньше даты «с»'); return; }
+    d.vacations = (d.vacations || []).concat([{ id: -Date.now(), mppId, from, to }]); cachePut(month, d); haptic('success'); render();
+    busy(1);
+    try { const j = await api('vacAdd', { month, mppId, from, to }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== month) { D[k].vacations = j.vacations; } }); toast('Отпуск добавлен'); }
+    catch (e) { toast('Не сохранилось: ' + e.message); D[month]._fresh = false; load(month, true); }
+    finally { busy(-1); safeRender(); }
+  };
+  document.querySelectorAll('.vdel').forEach(b => b.onclick = () => {
+    const v = (d.vacations || []).find(x => x.id == b.dataset.id); if (!v || v.id < 0) return;
+    const go = async ok => {
+      if (!ok) return;
+      d.vacations = d.vacations.filter(x => x !== v); cachePut(month, d); render();
+      busy(1);
+      try { const j = await api('vacDelete', { month, id: v.id }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== month) { D[k].vacations = j.vacations; } }); }
+      catch (e) { toast('Не удалилось: ' + e.message); D[month]._fresh = false; load(month, true); }
+      finally { busy(-1); safeRender(); }
+    };
+    const msg = 'Удалить отпуск ' + nameOf(v.mppId) + ' ' + shortDate(v.from) + ' – ' + shortDate(v.to) + '?';
+    if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) tg.showConfirm(msg, go); else go(confirm(msg));
+  });
   $('#newName').onkeydown = e => { if (e.key === 'Enter') addIt(); };
 }
 
