@@ -302,6 +302,7 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .fields input.ro{border-style:dashed;background:transparent;font-weight:700;pointer-events:none}h1 .fold{font-size:var(--f2);font-weight:600}h1 .fold.on{border-color:var(--accent);color:var(--accent)}
 .badge.vac{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .badge.vac{background:#e3eefc;color:#1d5fb8}.vacrow>div:first-child{display:flex;flex-direction:column;min-width:0}.vacrow .vd{font-size:var(--f2);color:var(--hint)}.vacrow .tr{display:flex;align-items:center;gap:8px}.vadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vadd select{grid-column:1/3;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}.vadd .tdate{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 8px;min-width:0}.vadd .tdate input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;outline:none}.vadd .btn{grid-column:1/3}
+.fields[data-kind=plan] input{height:44px;padding:0 10px;line-height:44px}.fields.task input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;padding:0 10px;line-height:44px;text-align:left;font-size:16px}.fields.task input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}.fields.task input[type=date]::-webkit-calendar-picker-indicator{margin:0;opacity:.6}.fields.task{align-items:stretch;row-gap:10px}.fields[data-kind=plan] label{margin-bottom:4px}.psub{margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}.fields[data-kind=plan]:not(.task){grid-template-columns:1fr 1fr 1fr}
 </style>
 </head>
 <body>
@@ -1107,7 +1108,7 @@ function renderPlan() {
     if (p) add(tot, { meet: num(p.meet) || meetPlan, vol: p.vol, pay: p.pay });
     h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b><span class="badge' + (e ? ' edit">изменено' : p ? ' ok">задан' : '">не задан') + '</span></div>' +
       '<div class="fields" data-kind="plan" data-id="' + m.id + '">' + field('meet', 'План встреч', e && 'meet' in e ? e.meet : fmt(p && num(p.meet) ? p.meet : meetPlan)) + field('vol', 'План объём', v('vol')) + field('pay', 'План оплаты', v('pay')) + '</div>' +
-      '<div class="sub" style="margin-top:12px">⭐ Спецзадача</div>' +
+      '<div class="sub psub">Спецзадача</div>' +
       '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', 'Что', tv, 'Например: 3 пакета Премиум') + field('taskPlan', 'Сколько', tpv) +
         '<div><label>Когда</label><input data-k="taskDue" type="date" min="' + month + '-01" value="' + esc(tdv) + '"></div></div></div>';
   });
