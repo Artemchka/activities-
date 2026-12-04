@@ -409,7 +409,7 @@ const D = {};          // данные по месяцам
 const loading = {};
 const drafts = { fact: {}, plan: {}, dplan: {}, gcalls: {} };  // ключ: дата/месяц -> {id: {meet,vol,pay}}
 
-function cacheGet(m) { try { const c = JSON.parse(localStorage.getItem('mpp_m_' + m) || 'null'); return c ? normMeet(c) : null; } catch (e) { return null; } }
+function cacheGet(m) { try { const c = JSON.parse(localStorage.getItem('mpp_m_' + m) || 'null'); if (c) c._fresh = false; return c ? normMeet(c) : null; } catch (e) { return null; } }
 function cachePut(m, d) { try { localStorage.setItem('mpp_m_' + m, JSON.stringify(d)); } catch (e) {} }
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
