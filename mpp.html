@@ -309,6 +309,8 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .rcmp .mini span{overflow:hidden;text-overflow:ellipsis}.rcmp .mini i{font-style:normal;font-size:var(--f1);color:var(--hint)}.rcmp .mpp em.pm{color:var(--hint)}.mpp .hd{display:flex;gap:6px;align-items:center}.del svg{display:block;margin:auto;color:var(--red)}
 .psum{flex-direction:column;gap:4px}
 .sw.psw{background:var(--line)}.sw.psw.on{background:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,.45)}.pausebar{border-color:#38bdf8}.pausebar b{color:#38bdf8}
+.dash{padding:12px}.dash .dsum,.dash .gbar{margin-bottom:8px}.dash .dsum div,.dash .gbar>div{background:var(--card2);border:0}.dash .shares{margin:0}.dash .shares .btn{padding:10px 6px}.dash-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px}
+.kseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border-radius:12px;padding:4px}.kseg button{border:0;background:transparent;color:var(--hint);border-radius:9px;padding:8px 0;font-size:var(--f2);font-weight:600}.kseg button.on{background:var(--card);color:var(--accent);box-shadow:0 0 0 1.5px var(--accent) inset}.tgroup.idea{color:#c084fc}
 </style>
 </head>
 <body>
@@ -545,11 +547,11 @@ function renderFact() {
     const mM = mK;
     const cell = (l, f, p, m) => '<div class="' + (p > 0 && f >= p ? 'ok' : '') + '"><span>' + l + '</span><b>' + (m ? mM(f) : fmt(f)) + '</b><i>из ' + (m ? mM(p) : fmtMeet(p)) + '</i></div>';
     const nHit = dayRows.filter(r => r.hit).length;
-    h = h.replace('<!--sum-->', '<div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
+    h = h.replace('<!--sum-->', '<div class="card dash"><div class="dash-h"><b>Группа за день</b></div><div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>' +
       '<div class="gbar"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
       '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых клиентов</span><b>' + dayNc + '</b></div></div>' +
-      '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button></div>');
+      '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button></div></div>');
   }
   $('#app').innerHTML = h;
   bindNav(() => { S.factDate = shiftDate(date, -1); render(); }, () => { S.factDate = shiftDate(date, 1); render(); });
@@ -1387,13 +1389,14 @@ function dueLabel(due) {
   if (diff === 1) return 'завтра';
   return 'до ' + dateLabel(due) + ', ' + DOW[utc(due).getUTCDay()];
 }
-let rgShowDone = false, rgEdit = null;
+let rgShowDone = false, rgEdit = null, rgKind = 'task';
 function renderRg() {
   const month = TODAY.slice(0, 7);
   const d = needData(month); if (!d) return;
   setSave(null);
-  const tasks = d.tasks || [];
-  const open = tasks.filter(t => !t.done), done = tasks.filter(t => t.done);
+  const all = d.tasks || [], isIdea = t => t.kind === 'idea';
+  const tasks = all.filter(t => !isIdea(t)), ideas = all.filter(t => isIdea(t) && !t.done);
+  const open = tasks.filter(t => !t.done), done = all.filter(t => t.done);
   const groups = [
     ['Просрочено', 'late', open.filter(t => t.due && t.due < TODAY)],
     ['Сегодня', 'today', open.filter(t => t.due === TODAY)],
@@ -1403,16 +1406,19 @@ function renderRg() {
   const paused = !!d.paused;
   let h = '<h1><span>РГ <small>' + open.length + ' ' + plural(open.length, 'задача', 'задачи', 'задач') + '</small></span><label class="thsw"><span>Отпуск</span><button class="sw psw' + (paused ? ' on' : '') + '" id="pauseSw" aria-label="Отпуск: не присылать автоотчёты"></button></label></h1>';
   if (paused) h += '<div class="card pausebar"><b>Вы в отпуске</b><div class="hint">Картинки в 10:00, 18:20 и итоги недели не присылаются. Резервная копия таблицы продолжает сохраняться. Выключите переключатель, когда вернётесь.</div></div>';
-  h += '<div class="card"><b>Новая задача</b><div class="tadd"><textarea id="tText" rows="2" maxlength="500" placeholder="Что нужно сделать"></textarea>' +
-    '<div class="trow"><label class="tdate"><span>Срок</span><input type="date" id="tDue" min="' + TODAY + '"></label>' +
-    '<div class="tquick"><button data-q="0">Сегодня</button><button data-q="1">Завтра</button><button data-q="7">Через неделю</button></div></div>' +
+  const ki = rgKind === 'idea';
+  h += '<div class="card"><div class="kseg"><button data-kind="task" class="' + (ki ? '' : 'on') + '">Задача</button><button data-kind="idea" class="' + (ki ? 'on' : '') + '">Идея</button></div>' +
+    '<div class="tadd"><textarea id="tText" rows="2" maxlength="500" placeholder="' + (ki ? 'Какая идея' : 'Что нужно сделать') + '"></textarea>' +
+    (ki ? '' : '<div class="trow"><label class="tdate"><span>Срок</span><input type="date" id="tDue" min="' + TODAY + '"></label>' +
+    '<div class="tquick"><button data-q="0">Сегодня</button><button data-q="1">Завтра</button><button data-q="7">Через неделю</button></div></div>') +
     '<button class="btn" id="tAdd">Добавить</button></div></div>';
-  if (!open.length) h += '<div class="card empty">Открытых задач нет</div>';
+  if (!open.length && !ideas.length) h += '<div class="card empty">Открытых задач нет</div>';
   groups.forEach(([name, cls, list]) => {
     if (!list.length) return;
     list.sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : a.id - b.id);
     h += '<div class="tgroup ' + cls + '">' + name + ' · ' + list.length + '</div><div class="card tlist">' + list.map(t => taskRow(t, cls)).join('') + '</div>';
   });
+  if (ideas.length) h += '<div class="tgroup idea">Идеи · ' + ideas.length + '</div><div class="card tlist">' + ideas.sort((a, b) => a.id - b.id).map(t => taskRow(t, 'idea')).join('') + '</div>';
   if (done.length) {
     h += '<button class="tgroup tdonebtn" id="tDoneToggle">Выполнено · ' + done.length + ' ' + (rgShowDone ? '▴' : '▾') + '</button>';
     if (rgShowDone) h += '<div class="card tlist">' + done.sort((a, b) => (b.doneAt || '') < (a.doneAt || '') ? -1 : 1).map(t => taskRow(t, 'done')).join('') + '</div>';
@@ -1432,14 +1438,15 @@ function renderRg() {
     if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) tg.showConfirm(msg, go); else go(confirm(msg));
   };
   const dueIn = $('#tDue');
+  document.querySelectorAll('.kseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value; rgKind = b.dataset.kind; render(); $('#tText').value = txt; });
   document.querySelectorAll('.tquick button').forEach(b => b.onclick = () => { dueIn.value = shiftDate(TODAY, +b.dataset.q); document.querySelectorAll('.tquick button').forEach(x => x.classList.toggle('on', x === b)); });
-  dueIn.onchange = () => document.querySelectorAll('.tquick button').forEach(x => x.classList.remove('on'));
+  if (dueIn) dueIn.onchange = () => document.querySelectorAll('.tquick button').forEach(x => x.classList.remove('on'));
   $('#tAdd').onclick = async () => {
     const text = $('#tText').value.trim(); if (!text) { $('#tText').focus(); return; }
-    const due = dueIn.value || '';
-    d.tasks = (d.tasks || []).concat([{ id: -Date.now(), text, due, done: false }]); cachePut(month, d);
+    const due = dueIn ? dueIn.value || '' : '', kind = rgKind;
+    d.tasks = (d.tasks || []).concat([{ id: -Date.now(), text, due, done: false, kind }]); cachePut(month, d);
     haptic('success'); render();
-    await taskApi('taskAdd', { text, due });
+    await taskApi('taskAdd', { text, due, kind });
   };
   const tg2 = $('#tDoneToggle'); if (tg2) tg2.onclick = () => { rgShowDone = !rgShowDone; render(); };
   document.querySelectorAll('.tchk').forEach(b => b.onclick = async () => {
@@ -1467,7 +1474,7 @@ function renderRg() {
       const oldId = t.id; t.text = text; t.id = -Date.now(); cachePut(month, d); haptic('success'); render();
       // правка = новая задача с тем же сроком + удаление старой (сервер не трогаем)
       busy(1);
-      try { await api('taskAdd', { month, text, due: t.due || '' }); const j = await api('taskDelete', { month, id: oldId }); j._fresh = true; accept(j); toast('Задача изменена'); }
+      try { await api('taskAdd', { month, text, due: t.due || '', kind: t.kind || 'task' }); const j = await api('taskDelete', { month, id: oldId }); j._fresh = true; accept(j); toast('Задача изменена'); }
       catch (e) { toast('Не сохранилось: ' + e.message); if (D[month]) D[month]._fresh = false; load(month, true); }
       finally { busy(-1); safeRender(); }
     };
@@ -1484,7 +1491,7 @@ function taskRow(t, cls) {
     '<div class="tbody">' + (rgEdit === t.id
       ? '<div class="tedit"><textarea id="tEditText" rows="2" maxlength="500">' + esc(t.text) + '</textarea><div class="tedit-b"><button class="btn ghost" id="tEditCancel">Отмена</button><button class="btn" id="tEditSave">Сохранить</button></div></div>'
       : '<div class="ttext' + (t.done || t.id < 0 ? '' : ' editable') + '" data-edit="' + t.id + '">' + esc(t.text) + '</div>') +
-    (t.done ? '<div class="tdue">' + lbl + '</div>' : '<label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>') +
+    (t.done ? '<div class="tdue">' + (t.kind === 'idea' ? 'идея · ' : '') + lbl + '</div>' : t.kind === 'idea' ? '' : '<label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>') +
     '</div><button class="tdel" data-id="' + t.id + '" aria-label="Удалить">✕</button></div>';
 }
 async function taskApi(action, body) {
