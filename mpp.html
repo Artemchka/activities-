@@ -162,7 +162,7 @@ svg text{fill:var(--hint);font-size:10px}
 .sub i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--green);margin-left:4px}
 .tr{display:flex;align-items:center;gap:10px}
 .del{border:0;background:var(--delbg);border-radius:10px;width:36px;height:32px;font-size:16px}
-.fields.task{grid-template-columns:1fr 70px}
+.fields.task{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;border-bottom:0;align-items:end}.fields.task>div:first-child{grid-column:1/3}.fields.task input[type=date]{padding:9px 8px;font-size:15px;min-height:40px;height:40px}.sdue{font-size:var(--f1);color:var(--hint);font-weight:600;margin-left:4px}.sdue.late{color:var(--red)}
 .fields.one{grid-template-columns:1fr}
 .spec{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .spec-h{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:6px}
@@ -531,7 +531,7 @@ function renderFact() {
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
   const dayNc = (d.newc || []).reduce((s2, c) => s2 + (c.date === date && list.some(m => m.id === c.id) ? num(c.count) : 0), 0);
   if (list.length) {
-    const mM = n => money(n).replace(' млн', ' М').replace(' тыс', ' К');
+    const mM = mK;
     const cell = (l, f, p, m) => '<div class="' + (p > 0 && f >= p ? 'ok' : '') + '"><span>' + l + '</span><b>' + (m ? mM(f) : fmt(f)) + '</b><i>из ' + (m ? mM(p) : fmtMeet(p)) + '</i></div>';
     const nHit = dayRows.filter(r => r.hit).length;
     h = h.replace('<!--sum-->', '<div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
@@ -576,7 +576,8 @@ function specBlock(d, m, p, f, e, date) {
   const total = monthSum + (isNaN(today) ? 0 : today);
   const r = ratio(total, num(p.taskPlan));
   const val = e && 'spec' in e ? e.spec : f && f.spec ? fmtIn(f.spec) : '';
-  return '<div class="spec"><div class="spec-h"><span>⭐ ' + esc(p.task || 'Спецзадача') + '</span>' +
+  const due = p.taskDue ? ' <small class="sdue' + (p.taskDue < TODAY && r < 1 ? ' late' : '') + '">до ' + shortDate(p.taskDue) + '</small>' : '';
+  return '<div class="spec"><div class="spec-h"><span>⭐ ' + esc(p.task || 'Спецзадача') + due + '</span>' +
     (p.taskPlan ? '<b style="color:' + col(r) + '">' + fmtIn(total) + ' из ' + fmtIn(p.taskPlan) + ' за месяц</b>' : '') + '</div>' +
     '<div class="fields one" data-kind="fact" data-id="' + m.id + '"><div><label>Сделано сегодня</label><input data-k="spec" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div></div></div>';
 }
@@ -611,6 +612,7 @@ function noResultBanner(d, id, date) {
 }
 const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
+const mK = n => money(n).replace(' млн', ' М').replace(' тыс', ' К');
 const kShort = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e5) / 10).toString().replace('.', ',') + 'м'; if (n >= 1e3) return Math.round(n / 1e3) + 'к'; return String(Math.round(n)); };
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
@@ -632,8 +634,9 @@ function bindFields(kind, key) {
       if (badge) { badge.className = 'badge edit'; badge.textContent = 'изменено'; }
       setSave(kind === 'fact' ? 'Сохранить' : 'Сохранить планы', kind === 'fact' ? saveFacts : savePlans);
     };
-    inp.onblur = () => { if (inp.dataset.k === 'task') return; const n = parseNum(inp.value); if (n != null && !isNaN(n)) inp.value = fmtIn(n); };
-    inp.onfocus = () => { if (inp.dataset.k === 'task') return; const v = inp.value.replace(/[ \s]/g, ''); if (v !== inp.value) inp.value = v; const v0 = inp.value; try { inp.select(); } catch (e) {} setTimeout(() => { try { if (inp.value === v0 && document.activeElement === inp) inp.select(); } catch (e) {} }, 0); };
+    if (inp.type === 'date') inp.onchange = inp.oninput;
+    inp.onblur = () => { if (inp.dataset.k === 'task' || inp.type === 'date') return; const n = parseNum(inp.value); if (n != null && !isNaN(n)) inp.value = fmtIn(n); };
+    inp.onfocus = () => { if (inp.dataset.k === 'task' || inp.type === 'date') return; const v = inp.value.replace(/[ \s]/g, ''); if (v !== inp.value) inp.value = v; const v0 = inp.value; try { inp.select(); } catch (e) {} setTimeout(() => { try { if (inp.value === v0 && document.activeElement === inp) inp.select(); } catch (e) {} }, 0); };
   });
 }
 function collect(kind, key) {
@@ -641,7 +644,8 @@ function collect(kind, key) {
   for (const id in dr) {
     const it = { id: Number(id) };
     if ('task' in dr[id]) it.task = String(dr[id].task || '').trim();
-    for (const k of Object.keys(dr[id]).filter(k => k !== 'task').concat(['meet', 'vol', 'pay']).filter((x, i, a) => a.indexOf(x) === i)) {
+    if ('taskDue' in dr[id]) it.taskDue = /^\d{4}-\d{2}-\d{2}$/.test(dr[id].taskDue || '') ? dr[id].taskDue : '';
+    for (const k of Object.keys(dr[id]).filter(k => k !== 'task' && k !== 'taskDue').concat(['meet', 'vol', 'pay']).filter((x, i, a) => a.indexOf(x) === i)) {
       const n = parseNum(dr[id][k]);
       if (isNaN(n)) { toast('Проверьте числа: только цифры, можно 250к или 1,5м'); return null; }
       it[k] = n || 0;
@@ -1096,13 +1100,15 @@ function renderPlan() {
     const v = k => e && k in e ? e[k] : p ? fmt(p[k]) : '';
     const tv = e && 'task' in e ? e.task : p ? p.task || '' : '';
     const tpv = e && 'taskPlan' in e ? e.taskPlan : p && p.taskPlan ? fmtIn(p.taskPlan) : '';
+    const tdv = e && 'taskDue' in e ? e.taskDue : p ? p.taskDue || '' : '';
     if (p) add(tot, { meet: num(p.meet) || meetPlan, vol: p.vol, pay: p.pay });
     h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b><span class="badge' + (e ? ' edit">изменено' : p ? ' ok">задан' : '">не задан') + '</span></div>' +
       '<div class="fields" data-kind="plan" data-id="' + m.id + '">' + field('meet', 'План встреч', e && 'meet' in e ? e.meet : fmt(p && num(p.meet) ? p.meet : meetPlan)) + field('vol', 'План объём', v('vol')) + field('pay', 'План оплаты', v('pay')) + '</div>' +
       '<div class="sub" style="margin-top:12px">⭐ Спецзадача</div>' +
-      '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', '', tv, 'Что сделать (например: 3 пакета Премиум)') + field('taskPlan', '', tpv) + '</div></div>';
+      '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', 'Что', tv, 'Например: 3 пакета Премиум') + field('taskPlan', 'Сколько', tpv) +
+        '<div><label>Когда</label><input data-k="taskDue" type="date" min="' + month + '-01" value="' + esc(tdv) + '"></div></div></div>';
   });
-  h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + money(tot.vol) + ' · 💰 ' + money(tot.pay) + '</b></div></div>';
+  h += '<div class="card"><div class="sum"><span>План группы</span><b>🤝 ' + fmt(tot.meet) + ' · 📦 ' + mK(tot.vol) + ' · 💰 ' + mK(tot.pay) + '</b></div></div>';
   h += '<div class="hint" style="padding:0 6px 10px">' + (edit ? 'Измените цифры и нажмите «Сохранить планы». ' : 'Чтобы изменить планы, нажмите «✎ Изменить» вверху. ') + 'План встреч по умолчанию: ' + DAY_MEET + ' в день × ' + d.workdays.length + ' рабочих дней = ' + meetPlan + '.</div>';
   if (edit && Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
@@ -1132,7 +1138,7 @@ async function savePlans() {
   const items = collect('plan', month); if (!items || !items.length) return;
   const d = D[month];
   if (d) items.forEach(i => { if (!num(i.meet)) i.meet = DAY_MEET * d.workdays.length; });
-  if (d) { items.forEach(i => d.plans[i.id] = { meet: i.meet, vol: i.vol, pay: i.pay, task: i.task || '', taskPlan: i.taskPlan || 0 }); cachePut(month, d); }
+  if (d) { items.forEach(i => d.plans[i.id] = { meet: i.meet, vol: i.vol, pay: i.pay, task: i.task || '', taskPlan: i.taskPlan || 0, taskDue: i.taskDue || '' }); cachePut(month, d); }
   const backup = drafts.plan[month]; delete drafts.plan[month]; S.planEdit = null;
   haptic('success'); toast('Планы сохранены ✅'); render();
   busy(1);
