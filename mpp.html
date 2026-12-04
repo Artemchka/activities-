@@ -308,6 +308,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .agr-h{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);padding:0;font:inherit;text-align:left;gap:8px}.agr-h span{font-size:var(--f2);color:var(--hint);white-space:nowrap}.agr textarea{width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:16px/1.4 inherit;font-family:inherit;resize:vertical;outline:none}.agr textarea:focus{border-color:var(--accent)}
 .rcmp .mini span{overflow:hidden;text-overflow:ellipsis}.rcmp .mini i{font-style:normal;font-size:var(--f1);color:var(--hint)}.rcmp .mpp em.pm{color:var(--hint)}.mpp .hd{display:flex;gap:6px;align-items:center}.del svg{display:block;margin:auto;color:var(--red)}
 .psum{flex-direction:column;gap:4px}
+.sw.psw{background:var(--line)}.sw.psw.on{background:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,.45)}.pausebar{border-color:#38bdf8}.pausebar b{color:#38bdf8}
 </style>
 </head>
 <body>
@@ -1399,7 +1400,9 @@ function renderRg() {
     ['Дальше', '', open.filter(t => t.due && t.due > TODAY)],
     ['Без срока', '', open.filter(t => !t.due)],
   ];
-  let h = '<h1>РГ <small>' + open.length + ' ' + plural(open.length, 'задача', 'задачи', 'задач') + '</small></h1>';
+  const paused = !!d.paused;
+  let h = '<h1><span>РГ <small>' + open.length + ' ' + plural(open.length, 'задача', 'задачи', 'задач') + '</small></span><label class="thsw"><span>Отпуск</span><button class="sw psw' + (paused ? ' on' : '') + '" id="pauseSw" aria-label="Отпуск: не присылать автоотчёты"></button></label></h1>';
+  if (paused) h += '<div class="card pausebar"><b>Вы в отпуске</b><div class="hint">Картинки в 10:00, 18:20 и итоги недели не присылаются. Резервная копия таблицы продолжает сохраняться. Выключите переключатель, когда вернётесь.</div></div>';
   h += '<div class="card"><b>Новая задача</b><div class="tadd"><textarea id="tText" rows="2" maxlength="500" placeholder="Что нужно сделать"></textarea>' +
     '<div class="trow"><label class="tdate"><span>Срок</span><input type="date" id="tDue" min="' + TODAY + '"></label>' +
     '<div class="tquick"><button data-q="0">Сегодня</button><button data-q="1">Завтра</button><button data-q="7">Через неделю</button></div></div>' +
@@ -1415,6 +1418,19 @@ function renderRg() {
     if (rgShowDone) h += '<div class="card tlist">' + done.sort((a, b) => (b.doneAt || '') < (a.doneAt || '') ? -1 : 1).map(t => taskRow(t, 'done')).join('') + '</div>';
   }
   $('#app').innerHTML = h;
+  $('#pauseSw').onclick = () => {
+    const on = !paused;
+    const go = async ok => {
+      if (!ok) return;
+      d.paused = on; cachePut(month, d); haptic('success'); render();
+      busy(1);
+      try { const j = await api('pauseSet', { month, on }); j._fresh = true; accept(j); toast(on ? 'Автоотчёты приостановлены' : 'Автоотчёты снова включены'); }
+      catch (e) { d.paused = !on; toast('Не сохранилось: ' + e.message); }
+      finally { busy(-1); safeRender(); }
+    };
+    const msg = on ? 'Включить отпуск? Бот перестанет присылать картинки в 10:00, 18:20 и итоги недели.' : 'Выключить отпуск? Автоотчёты снова будут приходить.';
+    if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) tg.showConfirm(msg, go); else go(confirm(msg));
+  };
   const dueIn = $('#tDue');
   document.querySelectorAll('.tquick button').forEach(b => b.onclick = () => { dueIn.value = shiftDate(TODAY, +b.dataset.q); document.querySelectorAll('.tquick button').forEach(x => x.classList.toggle('on', x === b)); });
   dueIn.onchange = () => document.querySelectorAll('.tquick button').forEach(x => x.classList.remove('on'));
