@@ -124,6 +124,7 @@ h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 .frow{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.frow:first-child{border-top:0}.frow .ft b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.frow .fs span:first-child{min-width:0}.frow .fc{font-size:var(--f2);color:var(--hint);margin-top:3px;font-style:italic}
 .fpill{flex:none;font-size:var(--f1);font-weight:700;padding:2px 8px;border-radius:10px;background:var(--line);color:var(--hint)}.fpill.g{background:var(--sg);color:var(--green)}.fpill.y{background:rgba(227,178,60,.15);color:var(--yellow)}.fpill.r{background:var(--missbg);color:var(--red)}.fpill.b{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .fpill.b{background:#e3eefc;color:#1d5fb8}
 .row3.fc2{grid-template-columns:1fr 1fr}.row3.fc2 small{display:block;font-size:var(--f1);color:var(--hint)}.row3.fc2 i{font-style:normal;font-size:var(--f2)}
+.fres{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.card .flbl+.fres{border-top:0}.fres b{font-size:var(--f3)}.fres small{display:block;font-size:var(--f2);color:var(--hint);margin-top:1px}.fres span{font-weight:800;white-space:nowrap;font-size:var(--f3)}.fres i{font-style:normal;font-size:var(--f2)}
 .fsub{margin:0 0 6px;padding:0 0 0 10px;border-left:2px solid var(--line)}
 .fcov{padding-top:6vh;overflow-y:auto;align-items:flex-start}.fcbox{margin-bottom:30px}.fcbox label{display:block;font-size:var(--f2);color:var(--hint);margin:10px 0 4px}.fcbox input:not([type=checkbox]),.fcbox select{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none;min-width:0}.fcbox input:focus{border-color:var(--accent)}
 .fg1,.fg2,.fg3{display:grid;gap:8px}.fg2{grid-template-columns:1fr 1fr}.fg3{grid-template-columns:1fr 1fr 1fr}
@@ -1607,6 +1608,7 @@ const FCL = {
     { a: 'rast', f: 'ret', plan: 'retPay', name: 'Возвраты', neg: 1 },
   ],
 };
+const mKs = v => v < 0 ? '−' + mK(-v) : mK(v);
 const fcW = (a, st) => { const w = FCW[a][st]; return w == null ? 0 : w; };
 const fcRows = (d, a) => ((d.fc && d.fc.rows) || {})[a] || [];
 function fcLine(d, L, mpp) {
@@ -1665,13 +1667,15 @@ function renderForecast() {
   if (d.fc && d.fc.error) h += '<div class="card hint">Не удалось прочитать листы прогноза: ' + esc(d.fc.error) + '</div>';
   h += '<div class="fchips fwho"><button data-fm="" class="' + (!who ? 'on' : '') + '">Вся группа</button>' + names.map(n => '<button data-fm="' + esc(n) + '" class="' + (who === n ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '</div>';
   h += '<div class="fseg"><button data-m="vol" class="' + (m === 'vol' ? 'on' : '') + '">Объём</button><button data-m="pay" class="' + (m === 'pay' ? 'on' : '') + '">Оплаты</button></div>';
+  const past = month < TODAY.slice(0, 7);
+  if (past) h += fcPastHtml(d, who, st);
   const x = t.plan > 0 ? t.fc / t.plan : null, gap = t.plan - t.fc;
-  h += '<div class="card"><div class="flbl">Прогноз ' + (m === 'vol' ? 'объёма' : 'оплат') + ' на конец месяца' + (who ? ' · ' + esc(who) : ' · группа') + '</div>' +
-    '<div class="fbig"><b>' + mK(t.fc) + '</b>' + (x != null ? '<span style="color:' + col(x) + '">' + pf(x) + ' плана</span>' : '<span class="hint">план по статьям не задан</span>') + '</div>' +
+  if (!past) h += '<div class="card"><div class="flbl">Прогноз ' + (m === 'vol' ? 'объёма' : 'оплат') + ' на конец месяца' + (who ? ' · ' + esc(who) : ' · группа') + '</div>' +
+    '<div class="fbig"><b>' + mKs(t.fc) + '</b>' + (x != null ? '<span style="color:' + col(x) + '">' + pf(x) + ' плана</span>' : '<span class="hint">план по статьям не задан</span>') + '</div>' +
     fcBar(Math.max(0, t.fact), Math.max(0, t.exp), t.plan) +
-    '<div class="row3"><div><span>Уже есть</span><b>' + mK(t.fact) + '</b></div><div><span>Ожидается</span><b>' + mK(t.exp) + '</b></div><div><span>' + (t.plan > 0 ? (gap > 0 ? 'Не хватает' : 'Сверх плана') : 'План') + '</span><b' + (t.plan > 0 ? ' style="color:' + (gap > 0 ? 'var(--red)' : 'var(--green)') + '"' : '') + '>' + (t.plan > 0 ? mK(Math.abs(gap)) : '—') + '</b></div></div>' +
+    '<div class="row3"><div><span>Уже есть</span><b>' + mKs(t.fact) + '</b></div><div><span>Ожидается</span><b>' + mKs(t.exp) + '</b></div><div><span>' + (t.plan > 0 ? (gap > 0 ? 'Не хватает' : 'Сверх плана') : 'План') + '</span><b' + (t.plan > 0 ? ' style="color:' + (gap > 0 ? 'var(--red)' : 'var(--green)') + '"' : '') + '>' + (t.plan > 0 ? mK(Math.abs(gap)) : '—') + '</b></div></div>' +
     (t.plan > 0 && gap > 0 && left > 0 ? '<div class="hint" style="margin-top:8px">Чтобы закрыть план: ещё ' + mK(gap / left) + ' в день сверх прогноза</div>' : '') + '</div>';
-  h += '<div class="card"><div class="flbl" style="margin-bottom:2px">По статьям</div>';
+  h += '<div class="card"><div class="flbl" style="margin-bottom:2px">' + (past ? 'Клиенты по статьям' : 'По статьям') + '</div>';
   lines.forEach((l, i) => {
     const s = l.L.neg ? '−' : '';
     const sub = l.rows.length ? (l.L.neg ? 'уже ' + mK(l.fact) + ' · под риском ' + mK(l.open) : 'есть ' + mK(l.fact) + ' · ожидается ' + mK(l.exp)) + ' · ' + l.rows.length + ' ' + plural(l.rows.length, 'клиент', 'клиента', 'клиентов') : who ? 'клиентов нет' : 'на листе «' + FCN[l.L.a] + '» пока пусто';
@@ -1685,10 +1689,10 @@ function renderForecast() {
     per.sort((a, b) => b.r.fc - a.r.fc);
     h += '<div class="card"><div class="flbl" style="margin-bottom:2px">По МПП</div>';
     per.forEach(p => { const xx = p.r.plan > 0 ? p.r.fc / p.r.plan : null;
-      h += '<div class="fmpp"><b class="nm-link" data-card="' + p.id + '">' + esc(p.n) + ' ›</b>' + fcBar(Math.max(0, p.r.fact), Math.max(0, p.r.exp), p.r.plan) + '<span>' + mK(p.r.fc) + (xx != null ? ' <i style="color:' + col(xx) + '">' + pf(xx) + '</i>' : '') + '</span></div>'; });
+      h += '<div class="fmpp"><b class="nm-link" data-card="' + p.id + '">' + esc(p.n) + ' ›</b>' + fcBar(Math.max(0, p.r.fact), Math.max(0, p.r.exp), p.r.plan) + '<span>' + mKs(p.r.fc) + (xx != null ? ' <i style="color:' + col(xx) + '">' + pf(xx) + '</i>' : '') + '</span></div>'; });
     h += '</div>';
   }
-  h += '<div class="hint" style="padding:0 6px 12px">Прогноз = то, что уже есть, плюс доля по статусам: продлен, оплачено, расторгнут — 100%; думает, в работе, ожидается, под риском — 30%; наработка — 10%. Данные берутся с листов в таблице, правки из приложения сразу записываются туда.</div>';
+  if (!past) h += '<div class="hint" style="padding:0 6px 12px">Прогноз = то, что уже есть, плюс доля по статусам: продлен, оплачено, расторгнут — 100%; думает, в работе, ожидается, под риском — 30%; наработка — 10%. Данные берутся с листов в таблице, правки из приложения сразу записываются туда.</div>';
   $('#app').innerHTML = h;
   bindNav(() => { S.fcMonth = shiftMonth(month, -1); render(); }, () => { S.fcMonth = shiftMonth(month, 1); render(); });
   document.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { S.fcMpp = b.dataset.fm; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
@@ -1696,6 +1700,35 @@ function renderForecast() {
   document.querySelectorAll('.fseg button').forEach(b => b.onclick = () => { S.fcM = b.dataset.m; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
   document.querySelectorAll('[data-li]').forEach(el => el.onclick = () => { const l = lines[+el.dataset.li]; S.fcList = { a: l.L.a, early: l.L.early ? 1 : l.L.a === 'prod' && m === 'pay' ? 0 : null, st: '', mpp: who || '', q: '', sort: 'big', y: window.scrollY }; render(); window.scrollTo(0, 0); });
   bindCardLinks(month);
+}
+
+// Прошедший месяц: фактическое выполнение плана по статьям
+function fcPastHtml(d, who, st) {
+  const R = a => fcRows(d, a).filter(r => !who || r.mpp === who);
+  const pl = (d.fc && d.fc.plans) || {};
+  const P = k => who ? num((pl[who] || {})[k]) : Object.values(pl).reduce((s, p) => s + num(p[k]), 0);
+  const sum = (rows, k) => rows.reduce((s, r) => s + num(r[k]), 0);
+  const prod = R('prod').filter(r => !r.early), prodDone = prod.filter(r => r.st === 'продлен'), base = sum(prod, 'base');
+  const nw = R('newc').filter(r => r.st === 'оплачено'), dop = R('dop').filter(r => r.st === 'оплачено');
+  const rs = R('rass'), rsPaid = rs.filter(r => r.st === 'оплачено'), rt = R('rast').filter(r => r.st === 'расторгнут');
+  const id = who ? (d.mpp.find(m => m.name === who) || {}).id : null;
+  const tr = who ? st.rows.find(r => r.id === id) : st.total;
+  const payAll = tr ? tr.fact.pay : 0, payPlan = tr ? tr.plan.pay : 0, volAll = tr ? tr.fact.vol : 0, volPlan = tr ? tr.plan.vol : 0;
+  const row = (l, v, sub, x, inv) => '<div class="fres"><div><b>' + l + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span>' + v +
+    (x != null ? ' <i style="color:' + (inv ? (x <= 1 ? 'var(--green)' : 'var(--red)') : col(x)) + '">' + pf(x) + '</i>' : '') + '</span></div>';
+  const vsPlan = (f, k) => { const p = P(k); return p > 0 ? f / p : null; };
+  const pv = sum(prodDone, 'vol');
+  let h = '<div class="card"><div class="flbl" style="margin-bottom:4px">Итоги месяца · ' + (who ? esc(who) : 'группа') + '</div>';
+  h += row('Продление', base ? pf(pv / base) : '—', 'продлено ' + mK(pv) + ' из ' + mK(base) + ' · ' + prodDone.length + ' из ' + prod.length + ' клиентов' + (P('prodVol') ? ' · план ' + mK(P('prodVol')) : ''), null);
+  h += row('Новые клиенты', nw.length + ' · ' + mK(sum(nw, 'vol')), 'количество и объём' + (P('newVol') ? ', план ' + mK(P('newVol')) : ''), vsPlan(sum(nw, 'vol'), 'newVol'));
+  h += row('Оплаты по новым', mK(sum(nw, 'pay')), P('newPay') ? 'план ' + mK(P('newPay')) : '', vsPlan(sum(nw, 'pay'), 'newPay'));
+  h += row('Допродажи', mK(sum(dop, 'vol')), dop.length + ' ' + plural(dop.length, 'клиент', 'клиента', 'клиентов') + (P('dopVol') ? ' · план ' + mK(P('dopVol')) : ''), vsPlan(sum(dop, 'vol'), 'dopVol'));
+  h += row('Сбор рассрочек', sum(rs, 'pay') ? pf(sum(rsPaid, 'pay') / sum(rs, 'pay')) : '—', 'собрано ' + mK(sum(rsPaid, 'pay')) + ' из ' + mK(sum(rs, 'pay')), null);
+  h += row('Объём снятий', mK(sum(rt, 'vol')), rt.length + ' ' + plural(rt.length, 'клиент', 'клиента', 'клиентов') + (P('rastVol') ? ' · план не больше ' + mK(P('rastVol')) : ''), vsPlan(sum(rt, 'vol'), 'rastVol'), 1);
+  h += row('Сумма возвратов', mK(sum(rt, 'ret')), P('retPay') ? 'план не больше ' + mK(P('retPay')) : '', vsPlan(sum(rt, 'ret'), 'retPay'), 1);
+  h += row('Оплаты всего', mK(payAll), payPlan ? 'план ' + mK(payPlan) + ' · по вкладке «День»' : 'по вкладке «День»', payPlan ? payAll / payPlan : null);
+  h += row('Объём всего', mK(volAll), volPlan ? 'план ' + mK(volPlan) + ' · по вкладке «День»' : 'по вкладке «День»', volPlan ? volAll / volPlan : null);
+  return h + '</div>';
 }
 
 function fcFiltered(d, F) {
@@ -1799,7 +1832,7 @@ function fcCardHtml(d, name) {
   if (!any && !tv.t.plan && !tp.t.plan) return '';
   const pc = (t) => t.plan > 0 ? ' <i style="color:' + col(t.fc / t.plan) + '">' + pf(t.fc / t.plan) + '</i>' : '';
   let h = '<div class="card agr"><button class="agr-h" id="fcCardT"><b>Прогноз на конец месяца</b><span>' + (S.fcCardOpen ? '▴' : '▾') + '</span></button>' +
-    '<div class="row3 fc2" style="margin-top:10px"><div><span>Объём</span><b>' + mK(tv.t.fc) + pc(tv.t) + '</b><small>' + (tv.t.plan ? 'план ' + mK(tv.t.plan) : 'план не задан') + '</small></div><div><span>Оплаты</span><b>' + mK(tp.t.fc) + pc(tp.t) + '</b><small>' + (tp.t.plan ? 'план ' + mK(tp.t.plan) : 'план не задан') + '</small></div></div>';
+    '<div class="row3 fc2" style="margin-top:10px"><div><span>Объём</span><b>' + mKs(tv.t.fc) + pc(tv.t) + '</b><small>' + (tv.t.plan ? 'план ' + mK(tv.t.plan) : 'план не задан') + '</small></div><div><span>Оплаты</span><b>' + mKs(tp.t.fc) + pc(tp.t) + '</b><small>' + (tp.t.plan ? 'план ' + mK(tp.t.plan) : 'план не задан') + '</small></div></div>';
   if (S.fcCardOpen) {
     Object.keys(FCN).forEach(a => {
       const rows = fcRows(d, a).map((r, i) => Object.assign({ _i: i }, r)).filter(r => r.mpp === name);
