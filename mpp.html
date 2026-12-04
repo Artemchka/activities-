@@ -1657,12 +1657,16 @@ function renderForecast() {
   setSave(null);
   if (S.fcList) return renderFcList(d);
   const m = S.fcM || 'vol', st = stats(d), left = Math.max(0, st.days - st.done);
-  const { lines, t } = fcTotal(d, m);
+  const names = d.mpp.filter(x => x.active).map(x => x.name);
+  if (S.fcMpp && !names.includes(S.fcMpp)) S.fcMpp = '';
+  const who = S.fcMpp || null;
+  const { lines, t } = fcTotal(d, m, who);
   let h = '<h1>Прогноз</h1>' + navHtml(monthLabel(month), st.isCurrent ? 'осталось ' + left + ' раб. ' + plural(left, 'день', 'дня', 'дней') : '', false, false);
   if (d.fc && d.fc.error) h += '<div class="card hint">Не удалось прочитать листы прогноза: ' + esc(d.fc.error) + '</div>';
+  h += '<div class="fchips fwho"><button data-fm="" class="' + (!who ? 'on' : '') + '">Вся группа</button>' + names.map(n => '<button data-fm="' + esc(n) + '" class="' + (who === n ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '</div>';
   h += '<div class="fseg"><button data-m="vol" class="' + (m === 'vol' ? 'on' : '') + '">Объём</button><button data-m="pay" class="' + (m === 'pay' ? 'on' : '') + '">Оплаты</button></div>';
   const x = t.plan > 0 ? t.fc / t.plan : null, gap = t.plan - t.fc;
-  h += '<div class="card"><div class="flbl">Прогноз ' + (m === 'vol' ? 'объёма' : 'оплат') + ' на конец месяца</div>' +
+  h += '<div class="card"><div class="flbl">Прогноз ' + (m === 'vol' ? 'объёма' : 'оплат') + ' на конец месяца' + (who ? ' · ' + esc(who) : ' · группа') + '</div>' +
     '<div class="fbig"><b>' + mK(t.fc) + '</b>' + (x != null ? '<span style="color:' + col(x) + '">' + pf(x) + ' плана</span>' : '<span class="hint">план по статьям не задан</span>') + '</div>' +
     fcBar(Math.max(0, t.fact), Math.max(0, t.exp), t.plan) +
     '<div class="row3"><div><span>Уже есть</span><b>' + mK(t.fact) + '</b></div><div><span>Ожидается</span><b>' + mK(t.exp) + '</b></div><div><span>' + (t.plan > 0 ? (gap > 0 ? 'Не хватает' : 'Сверх плана') : 'План') + '</span><b' + (t.plan > 0 ? ' style="color:' + (gap > 0 ? 'var(--red)' : 'var(--green)') + '"' : '') + '>' + (t.plan > 0 ? mK(Math.abs(gap)) : '—') + '</b></div></div>' +
@@ -1670,14 +1674,13 @@ function renderForecast() {
   h += '<div class="card"><div class="flbl" style="margin-bottom:2px">По статьям</div>';
   lines.forEach((l, i) => {
     const s = l.L.neg ? '−' : '';
-    const sub = l.rows.length ? (l.L.neg ? 'уже ' + mK(l.fact) + ' · под риском ' + mK(l.open) : 'есть ' + mK(l.fact) + ' · ожидается ' + mK(l.exp)) + ' · ' + l.rows.length + ' ' + plural(l.rows.length, 'клиент', 'клиента', 'клиентов') : 'на листе «' + FCN[l.L.a] + '» пока пусто';
+    const sub = l.rows.length ? (l.L.neg ? 'уже ' + mK(l.fact) + ' · под риском ' + mK(l.open) : 'есть ' + mK(l.fact) + ' · ожидается ' + mK(l.exp)) + ' · ' + l.rows.length + ' ' + plural(l.rows.length, 'клиент', 'клиента', 'клиентов') : who ? 'клиентов нет' : 'на листе «' + FCN[l.L.a] + '» пока пусто';
     h += '<div class="fline" data-li="' + i + '"><div class="ft"><b>' + l.L.name + '</b><span>' + (l.rows.length ? s + mK(l.fc) : '—') + (l.plan ? '<small> / ' + s + mK(l.plan) + '</small>' : '') + ' ›</span></div>' +
       '<div class="fs"><span>' + sub + (l.noSum ? ' · <span class="ytx">без суммы: ' + l.noSum + '</span>' : '') + '</span></div>' +
       (l.rows.length && !l.L.neg ? fcBar(l.fact, l.exp, l.plan) : '') + '</div>';
   });
   h += '</div>';
-  const names = d.mpp.filter(x => x.active).map(x => x.name);
-  const per = names.map(n => ({ n, id: (d.mpp.find(x => x.name === n) || {}).id, r: fcTotal(d, m, n).t })).filter(p => p.r.fc || p.r.plan);
+  const per = who ? [] : names.map(n => ({ n, id: (d.mpp.find(x => x.name === n) || {}).id, r: fcTotal(d, m, n).t })).filter(p => p.r.fc || p.r.plan);
   if (per.length) {
     per.sort((a, b) => b.r.fc - a.r.fc);
     h += '<div class="card"><div class="flbl" style="margin-bottom:2px">По МПП</div>';
@@ -1688,8 +1691,10 @@ function renderForecast() {
   h += '<div class="hint" style="padding:0 6px 12px">Прогноз = то, что уже есть, плюс доля по статусам: продлен, оплачено, расторгнут — 100%; думает, в работе, ожидается, под риском — 30%; наработка — 10%. Данные берутся с листов в таблице, правки из приложения сразу записываются туда.</div>';
   $('#app').innerHTML = h;
   bindNav(() => { S.fcMonth = shiftMonth(month, -1); render(); }, () => { S.fcMonth = shiftMonth(month, 1); render(); });
+  document.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { S.fcMpp = b.dataset.fm; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
+  if (who) { const on = document.querySelector('.fwho .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   document.querySelectorAll('.fseg button').forEach(b => b.onclick = () => { S.fcM = b.dataset.m; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
-  document.querySelectorAll('[data-li]').forEach(el => el.onclick = () => { const l = lines[+el.dataset.li]; S.fcList = { a: l.L.a, early: l.L.early ? 1 : l.L.a === 'prod' && m === 'pay' ? 0 : null, st: '', mpp: '', q: '', sort: 'big', y: window.scrollY }; render(); window.scrollTo(0, 0); });
+  document.querySelectorAll('[data-li]').forEach(el => el.onclick = () => { const l = lines[+el.dataset.li]; S.fcList = { a: l.L.a, early: l.L.early ? 1 : l.L.a === 'prod' && m === 'pay' ? 0 : null, st: '', mpp: who || '', q: '', sort: 'big', y: window.scrollY }; render(); window.scrollTo(0, 0); });
   bindCardLinks(month);
 }
 
@@ -1727,7 +1732,7 @@ function renderFcList(d) {
   fill();
   $('#fcBack').onclick = () => { const y = F.y || 0; S.fcList = null; render(); window.scrollTo(0, y); };
   document.querySelectorAll('.fchips button').forEach(b => b.onclick = () => { F.st = b.dataset.st; render(); });
-  $('#fcMpp').onchange = e => { F.mpp = e.target.value; render(); };
+  $('#fcMpp').onchange = e => { F.mpp = e.target.value; S.fcMpp = F.mpp; render(); };
   $('#fcSort').onchange = e => { F.sort = e.target.value; fill(); };
   $('#fcQ').oninput = e => { F.q = e.target.value; fill(); };
   $('#fcAdd').onclick = () => fcEdit(d, a, null, F.early === 1);
