@@ -279,6 +279,7 @@ svg text{fill:var(--hint);font-size:10px}
 .pol .poi{display:block}
 .poh{display:flex;justify-content:space-between}
 .specl{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 0 0;border:0;border-top:1px dashed var(--line);background:none;color:var(--text);text-align:left;font-size:var(--f2)}.specl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--hint)}.specl b{white-space:nowrap;font-size:var(--f2)}.specl i{font-style:normal;width:24px;height:24px;border-radius:8px;border:1.5px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--hint);font-weight:800;flex:none}
+.pfh{cursor:pointer}.pfh .hd,.pcard .hd{display:flex;align-items:center;gap:8px}.pcard .mpp{margin-bottom:6px}.ptask{margin-top:6px;font-size:var(--f2);color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptask b{color:var(--text)}
 .act{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.card .mpp+.act{border-top:0;padding-top:2px}.act b{display:block;font-size:var(--f3)}.act small{display:block;font-size:var(--f2);color:var(--hint);margin-top:2px;line-height:1.3}.act>span{flex:none;min-width:44px;text-align:center;font-size:var(--f4);font-weight:800;color:var(--hint);border:1.5px solid var(--bd);border-radius:12px;padding:4px 8px}.act>span.y{color:#1a1400;background:#facc15;border-color:#facc15}.act>span.g{color:var(--green);border-color:rgba(34,197,94,.5)}
 .pon{font-size:12px;color:var(--hint);margin-top:4px;line-height:1.35}
 .pon i{font-style:normal;color:var(--text);font-weight:600;margin-right:4px}
@@ -1715,7 +1716,18 @@ function renderPlan() {
     const tpv = e && 'taskPlan' in e ? e.taskPlan : p && p.taskPlan ? fmtIn(p.taskPlan) : '';
     const tdv = e && 'taskDue' in e ? e.taskDue : p ? p.taskDue || '' : '';
     if (p) add(tot, { meet: num(p.meet) || meetPlan, vol: p.vol, pay: p.pay });
-    h += '<div class="card"><div class="mpp"><b>' + esc(m.name) + '</b><span class="badge' + (e ? ' edit">изменено' : p ? ' ok">задан' : '">не задан') + '</span></div>' +
+    const badge = '<span class="badge' + (e ? ' edit">изменено' : p ? ' ok">задан' : '">не задан') + '</span>';
+    // Карточка свёрнута до строки с итогом плана; раскрывается нажатием. В режиме правки по умолчанию раскрыта
+    const open = S.planOpen && m.id in S.planOpen ? S.planOpen[m.id] : edit;
+    if (!open) {
+      const pm = e && 'meet' in e ? parseNum(e.meet) : p && num(p.meet) ? num(p.meet) : meetPlan;
+      const pv2 = k => e && k in e ? parseNum(e[k]) || 0 : p ? num(p[k]) : 0;
+      h += '<div class="card cmp pcard" data-popen="' + m.id + '"><div class="mpp"><b>' + esc(m.name) + '</b><span class="hd">' + badge + '<i class="chev">›</i></span></div>' +
+        '<div class="mini"><span>Встр <b>' + fmt(pm) + '</b></span><span>Об <b>' + mK(pv2('vol')) + '</b></span><span>Опл <b>' + mK(pv2('pay')) + '</b></span></div>' +
+        (tv ? '<div class="ptask">' + esc(tv) + (tpv ? ' · <b>' + esc(tpv) + '</b>' : '') + (tdv ? ' · до ' + shortDate(tdv) : '') + '</div>' : '') + '</div>';
+      return;
+    }
+    h += '<div class="card"><div class="mpp pfh" data-pfold="' + m.id + '"><b>' + esc(m.name) + '</b><span class="hd">' + badge + '<button class="fold" aria-label="Свернуть">⌃</button></span></div>' +
       '<div class="fields" data-kind="plan" data-id="' + m.id + '">' + field('meet', 'План встреч', e && 'meet' in e ? e.meet : fmt(p && num(p.meet) ? p.meet : meetPlan)) + field('vol', 'План объём', v('vol')) + field('pay', 'План оплаты', v('pay')) + '</div>' +
       '<div class="sub psub">Спецзадача</div>' +
       '<div class="fields task" data-kind="plan" data-id="' + m.id + '">' + tfield('task', 'Что', tv, 'Например: 3 пакета Премиум') + field('taskPlan', 'Сколько', tpv) +
@@ -1725,15 +1737,17 @@ function renderPlan() {
   h += '<div class="hint" style="padding:0 6px 10px">' + (edit ? 'Измените цифры и нажмите «Сохранить планы». ' : 'Чтобы изменить планы, нажмите «✎ Изменить» вверху. ') + 'План встреч по умолчанию: ' + DAY_MEET + ' в день × ' + d.workdays.length + ' рабочих дней = ' + meetPlan + '.</div>';
   if (edit && Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
+  document.querySelectorAll('[data-popen]').forEach(el => el.onclick = () => { S.planOpen = S.planOpen || {}; S.planOpen[el.dataset.popen] = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
+  document.querySelectorAll('[data-pfold]').forEach(el => el.onclick = ev => { if (ev.target.closest('input')) return; S.planOpen = S.planOpen || {}; S.planOpen[el.dataset.pfold] = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   if (!edit) document.querySelectorAll('.fields[data-kind=plan] input').forEach(i => { i.readOnly = true; i.tabIndex = -1; i.classList.add('ro'); });
   $('#planEdit').onclick = () => {
     if (edit && Object.keys(dr).length) {
-      const go = ok => { if (!ok) return; delete drafts.plan[month]; S.planEdit = null; render(); };
+      const go = ok => { if (!ok) return; delete drafts.plan[month]; S.planEdit = null; S.planOpen = {}; render(); };
       const msg = 'Выйти без сохранения? Изменения пропадут.';
       if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) tg.showConfirm(msg, go); else go(confirm(msg));
       return;
     }
-    S.planEdit = edit ? null : month; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render();
+    S.planEdit = edit ? null : month; S.planOpen = {}; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render();
     if (!edit) setTimeout(() => { const f = document.querySelector('.fields[data-kind=plan] input'); if (f) f.focus(); }, 50);
   };
   bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); });
