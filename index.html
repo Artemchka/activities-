@@ -438,6 +438,15 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 .kempty{justify-content:center;opacity:.8}
 .kd .ktx{text-decoration:line-through;opacity:.65}
 .kdone{margin-top:18px}.kdone summary{cursor:pointer;font-weight:600;opacity:.85;padding:8px 0}
+
+.kdrow{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.kdrow label{font-size:13px;font-weight:600;opacity:.85;margin-right:2px}
+.kdrow input{min-height:38px!important;border:0;border-radius:10px;padding:0 10px;font:14px Inter,sans-serif;background:rgba(255,255,255,.92);color:#1b1340;width:150px}
+.kq{border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Inter,sans-serif;padding:0 12px;min-height:38px!important;cursor:pointer}
+.kq.on{background:#fff;color:#4b2bb8}
+.kdrow[hidden]{display:none}
+.kdt{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:3px}
+.kdt.now{opacity:1;color:#ffd43b}.kdt.over{opacity:1;color:#ffa8a8}
 </style>
 </head>
 <body>
@@ -674,6 +683,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  <form class="kform" id="k-form" autocomplete="off">
   <div class="kseg" id="k-type"><button type="button" data-k="task" class="on">Задача</button><button type="button" data-k="idea">Идея</button></div>
   <div class="krow"><input id="k-x" maxlength="200" placeholder="Например, продлить абонемент в зал" aria-label="Текст"><button class="kadd" type="submit" aria-label="Добавить">+</button></div>
+  <div class="kdrow" id="k-drow"><label for="k-d">Срок</label><input type="date" id="k-d"><button type="button" class="kq" data-q="0">Сегодня</button><button type="button" class="kq" data-q="1">Завтра</button><button type="button" class="kq" data-q="x">Без срока</button></div>
  </form>
  <p class="kst" role="status"></p>
  <div class="kseg ktabs" id="k-tabs"><button type="button" data-kv="task" class="on">Задачи <i id="k-nt"></i></button><button type="button" data-kv="idea">Идеи <i id="k-ni"></i></button></div>
@@ -758,18 +768,24 @@ function route(){const h=location.hash.slice(1);const v=h.startsWith('sport')?'s
 addEventListener('hashchange',route);route();
 /* ---------- задачи и идеи ---------- */
 D.tk=D.tk||[];let kType='task',kView='task';
+const kIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function kQ(){const v=$('#k-d').value,td=kIso(new Date()),tm=kIso(new Date(Date.now()+864e5));document.querySelectorAll('#k-drow .kq').forEach(b=>b.classList.toggle('on',b.dataset.q==='0'?v===td:b.dataset.q==='1'?v===tm:!v))}
+$('#k-drow').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;$('#k-d').value=b.dataset.q==='x'?'':kIso(new Date(Date.now()+(+b.dataset.q)*864e5));kQ()});
+$('#k-d').addEventListener('change',kQ);kQ();
 const escK=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderTasks(){const open=t=>D.tk.filter(x=>x.t===t&&!x.done);
  $('#k-nt').textContent=open('task').length||'';$('#k-ni').textContent=open('idea').length||'';
  document.querySelectorAll('#k-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.kv===kView));
- const L=open(kView).sort((a,b)=>b.c-a.c);
- $('#k-list').innerHTML=L.length?L.map(x=>`<li data-id="${x.id}">${kView==='task'?`<button type="button" class="kchk" data-do="done" aria-label="Выполнено"></button>`:`<span class="kbul"></span>`}<span class="ktx">${escK(x.x)}</span>${kView==='idea'?`<button type="button" class="kmv" data-do="totask" title="Сделать задачей">→ задача</button>`:''}<button type="button" class="kdel" data-do="del" aria-label="Удалить">×</button></li>`).join(''):`<li class="kempty">${kView==='task'?'Задач нет — можно выдохнуть':'Идей пока нет'}</li>`;
+ const L=open(kView).sort((a,b)=>kView==='task'?((a.d||'9')<(b.d||'9')?-1:(a.d||'9')>(b.d||'9')?1:b.c-a.c):b.c-a.c);
+ const td=kIso(new Date()),tm=kIso(new Date(Date.now()+864e5));
+ const kDate=x=>{if(kView==='idea'){const d=new Date(x.c);return `<span class="kdt">${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</span>`}if(!x.d)return '';const lab=x.d===td?'сегодня':x.d===tm?'завтра':(()=>{const d=new Date(x.d+'T00:00');return d.getDate()+' '+MON[d.getMonth()].slice(0,3)})();return `<span class="kdt${x.d<td?' over':x.d===td?' now':''}">${x.d<td?'просрочено · ':''}${lab}</span>`};
+ $('#k-list').innerHTML=L.length?L.map(x=>`<li data-id="${x.id}">${kView==='task'?`<button type="button" class="kchk" data-do="done" aria-label="Выполнено"></button>`:`<span class="kbul"></span>`}<span class="ktx">${escK(x.x)}${kDate(x)}</span>${kView==='idea'?`<button type="button" class="kmv" data-do="totask" title="Сделать задачей">→ задача</button>`:''}<button type="button" class="kdel" data-do="del" aria-label="Удалить">×</button></li>`).join(''):`<li class="kempty">${kView==='task'?'Задач нет — можно выдохнуть':'Идей пока нет'}</li>`;
  const dn=D.tk.filter(x=>x.t==='task'&&x.done).sort((a,b)=>(b.dn||0)-(a.dn||0));
  $('#k-donebox').hidden=kView!=='task'||!dn.length;$('#k-dsum').textContent=`Выполнено · ${dn.length}`;
  $('#k-dlist').innerHTML=dn.slice(0,30).map(x=>`<li data-id="${x.id}" class="kd"><button type="button" class="kchk on" data-do="undo" aria-label="Вернуть"></button><span class="ktx">${escK(x.x)}</span><button type="button" class="kdel" data-do="del" aria-label="Удалить">×</button></li>`).join('')}
-$('#k-type').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kType=b.dataset.k;document.querySelectorAll('#k-type button').forEach(x=>x.classList.toggle('on',x===b));$('#k-x').placeholder=kType==='task'?'Например, продлить абонемент в зал':'Например, попробовать бег по утрам';$('#k-x').focus()});
+$('#k-type').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kType=b.dataset.k;document.querySelectorAll('#k-type button').forEach(x=>x.classList.toggle('on',x===b));$('#k-drow').hidden=kType!=='task';$('#k-x').placeholder=kType==='task'?'Например, продлить абонемент в зал':'Например, попробовать бег по утрам';$('#k-x').focus()});
 $('#k-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-kv]');if(!b)return;kView=b.dataset.kv;renderTasks()});
-$('#k-form').addEventListener('submit',e=>{e.preventDefault();const x=$('#k-x').value.trim();if(!x)return;D.tk.push({id:'k'+Date.now().toString(36),t:kType,x,c:Date.now()});$('#k-x').value='';kView=kType;renderTasks();saveL(kType==='task'?'Задача добавлена':'Идея записана','kst')});
+$('#k-form').addEventListener('submit',e=>{e.preventDefault();const x=$('#k-x').value.trim();if(!x)return;const it={id:'k'+Date.now().toString(36),t:kType,x,c:Date.now()};if(kType==='task'&&$('#k-d').value)it.d=$('#k-d').value;D.tk.push(it);$('#k-x').value='';$('#k-d').value='';kQ();kView=kType;renderTasks();saveL(kType==='task'?'Задача добавлена':'Идея записана','kst')});
 function kAct(e){const b=e.target.closest('[data-do]');if(!b)return;const id=b.closest('li').dataset.id;const it=D.tk.find(x=>x.id===id);if(!it)return;const a=b.dataset.do;let m='';
  if(a==='done'){it.done=true;it.dn=Date.now();m='Задача выполнена'}else if(a==='undo'){it.done=false;m='Задача возвращена'}else if(a==='totask'){it.t='task';it.c=Date.now();m='Идея стала задачей'}else if(a==='del'){D.tk=D.tk.filter(x=>x.id!==id);m='Удалено'}
  renderTasks();saveL(m,'kst')}
