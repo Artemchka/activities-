@@ -262,6 +262,10 @@ svg text{fill:var(--hint);font-size:10px}
 .lconv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 6px}.lconv div{background:var(--card2);border-radius:12px;padding:8px 10px;min-width:0;text-align:center}.lconv span{display:block;font-size:12px;color:var(--hint)}.lconv b{display:block;font-size:20px;font-weight:800;margin-top:2px}.lconv i{display:block;font-style:normal;font-size:12px;color:var(--hint)}
 .lead{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.lead .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.lead .lt b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lead .ls{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--hint);margin-top:3px}.lead .ls .late{color:var(--red)}
 .lbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.lbtn button{height:36px;border-radius:10px;font-weight:700;font-size:13px;border:1.5px solid var(--bd);background:var(--card2);color:var(--text)}.lbtn .yes{border-color:var(--green);color:var(--green)}.lbtn .no{color:var(--red)}
+.rseg{margin-bottom:10px}.dsum.lb3{grid-template-columns:repeat(3,1fr)}.dsum.lb3 i{white-space:normal}
+.lbk{padding:8px 0;border-top:1px solid var(--line)}.lbt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lbt b{font-size:14px}.lbt b small{font-weight:400;color:var(--hint);font-size:12px}.lbt span{font-size:13px;font-weight:700;white-space:nowrap}.lbar{height:8px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}.lbar i{display:block;height:100%;border-radius:5px}
+.lday{display:grid;grid-template-columns:52px 1fr 64px 64px;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;align-items:baseline}.lday span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lday span:nth-child(3),.lday span:nth-child(4){text-align:right;font-weight:700}.lday span:nth-child(4){color:var(--green)}.lday.fh{border-top:0;font-size:11px;color:var(--hint)}.lday.fh span{font-weight:400!important;color:var(--hint)!important}.lday.late span:first-child{color:var(--red);font-weight:700}.lday.today span:first-child{color:var(--green);font-weight:700}
+.lmpp{display:grid;grid-template-columns:1.3fr .7fr 1fr .6fr;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center;text-align:center}.lmpp span:first-child{text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lmpp i{display:block;font-style:normal;font-size:11px;color:var(--hint)}.lmpp.fh{border-top:0;font-size:11px;color:var(--hint)}
 .badge.ylw2{background:rgba(250,204,21,.14);color:var(--ytxt)}
 .pltxt{display:flex;align-items:baseline;gap:8px;width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:2px 0 10px;margin:2px 0 10px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
 .pltxt span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);flex:none}.pltxt b{font-size:15px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pltxt i{margin-left:auto;font-style:normal;font-size:12px;color:var(--hint);white-space:nowrap;flex:none}
@@ -1164,6 +1168,79 @@ async function shareReport(d, st) {
 }
 
 // --- Итоги ---
+// ===== Итоги → Наработки: все наработки группы, потенциал и график решений =====
+function leadsBoardHtml(d, st) {
+  const m = d.month, L = d.leads || [], name = id => (d.mpp.find(x => x.id === id) || {}).name || '#' + id;
+  const open = L.filter(x => x.st === 'в работе');
+  const dec = L.filter(x => x.st !== 'в работе' && x.at && x.at.slice(0, 7) === m), yes = dec.filter(x => x.st === 'согласие'), no = dec.filter(x => x.st === 'отказ');
+  const sv = a => a.reduce((s, x) => s + num(x.vol), 0), sp = a => a.reduce((s, x) => s + num(x.pay), 0);
+  let h = '<div class="card dash"><div class="dash-h"><b>Наработки группы</b></div><div class="dsum lb3">' +
+    '<div><span>В работе</span><b>' + open.length + '</b><i>' + plural(open.length, 'компания', 'компании', 'компаний') + '</i></div>' +
+    '<div><span>Потенциал · объём</span><b>' + mK(sv(open)) + '</b><i>в работе</i></div>' +
+    '<div><span>Потенциал · оплаты</span><b>' + mK(sp(open)) + '</b><i>в работе</i></div></div>' +
+    '<div class="dsum lb3"><div class="ok"><span>Согласие</span><b>' + yes.length + '</b><i>' + mK(sv(yes)) + ' · опл ' + mK(sp(yes)) + '</i></div>' +
+    '<div><span>Отказ</span><b style="color:var(--red)">' + no.length + '</b><i>' + mK(sv(no)) + '</i></div>' +
+    '<div><span>Конверсия</span><b>' + (dec.length ? Math.round(yes.length / dec.length * 100) + '%' : '—') + '</b><i>из ' + dec.length + ' решённых</i></div></div></div>';
+  // график решений: корзины по срокам
+  const t = TODAY, wd = (utc(t).getUTCDay() + 6) % 7, wEnd = shiftDate(t, 6 - wd), nwEnd = shiftDate(wEnd, 7), mEnd = m + '-31';
+  const B = [
+    { k: 'late', l: 'Просрочено', f: x => x.due && x.due < t, c: 'var(--red)' },
+    { k: 'week', l: 'Эта неделя', s: 'до ' + shortDate(wEnd), f: x => x.due && x.due >= t && x.due <= wEnd, c: 'var(--green)' },
+    { k: 'next', l: 'Следующая неделя', s: shortDate(shiftDate(wEnd, 1)) + '–' + shortDate(nwEnd), f: x => x.due && x.due > wEnd && x.due <= nwEnd, c: '#38bdf8' },
+    { k: 'later', l: 'Позже в месяце', f: x => x.due && x.due > nwEnd && x.due <= mEnd, c: '#a78bfa' },
+    { k: 'nextm', l: 'Следующие месяцы', f: x => x.due && x.due > mEnd, c: 'var(--hint)' },
+    { k: 'none', l: 'Без даты решения', f: x => !x.due, c: 'var(--c-pace)' },
+  ].map(b => Object.assign(b, { list: open.filter(b.f) })).filter(b => b.list.length);
+  const mx = Math.max(1, ...B.map(b => sv(b.list)));
+  h += '<div class="card"><div class="mpp"><b>График решений</b><span class="hint">потенциал по срокам</span></div>';
+  if (!B.length) h += '<div class="hint">Наработок в работе нет. Добавляйте их во вкладке «День» или в карточке МПП.</div>';
+  B.forEach(b => {
+    h += '<div class="lbk"><div class="lbt"><b>' + b.l + (b.s ? ' <small>' + b.s + '</small>' : '') + '</b><span>' + b.list.length + ' · ' + mK(sv(b.list)) + (sp(b.list) ? ' · опл ' + mK(sp(b.list)) : '') + '</span></div>' +
+      '<div class="lbar"><i style="width:' + Math.max(2, sv(b.list) / mx * 100) + '%;background:' + b.c + '"></i></div></div>';
+  });
+  // по датам с нарастающим итогом
+  const dated = open.filter(x => x.due).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+  if (dated.length) {
+    const days = {}; dated.forEach(x => (days[x.due] = days[x.due] || []).push(x));
+    let run = 0;
+    h += '<div class="flbl" style="margin-top:12px">По дням</div><div class="lday fh"><span>Дата</span><span>Компании</span><span>Объём</span><span>Итого</span></div>';
+    Object.keys(days).forEach(dt => {
+      const a = days[dt]; run += sv(a);
+      h += '<div class="lday' + (dt < t ? ' late' : dt === t ? ' today' : '') + '"><span>' + shortDate(dt) + '</span><span>' + a.map(x => esc(x.company)).join(', ') + '</span><span>' + mK(sv(a)) + '</span><span>' + mK(run) + '</span></div>';
+    });
+  }
+  h += '</div>';
+  // по МПП
+  const ids = [...new Set(L.map(x => x.id))];
+  if (ids.length) {
+    h += '<div class="card"><div class="mpp"><b>По МПП</b></div><div class="lmpp fh"><span></span><span>В работе</span><span>Потенциал</span><span>Согл.</span></div>';
+    ids.map(id => ({ id, o: open.filter(x => x.id === id), y: yes.filter(x => x.id === id) })).sort((a, b) => sv(b.o) - sv(a.o)).forEach(r => {
+      h += '<div class="lmpp"><span><b class="nm-link" data-card="' + r.id + '">' + esc(name(r.id)) + '</b></span><span>' + r.o.length + '</span><span>' + mK(sv(r.o)) + (sp(r.o) ? '<i>опл ' + mK(sp(r.o)) + '</i>' : '') + '</span><span>' + r.y.length + '</span></div>';
+    });
+    h += '</div>';
+  }
+  // все наработки в работе
+  if (open.length) {
+    h += '<div class="card leads"><div class="mpp"><b>Все наработки в работе</b><span class="hint">' + open.length + '</span></div>';
+    open.slice().sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).forEach(x => {
+      const late = x.due && x.due < t;
+      h += '<div class="lead" data-blid="' + x.lid + '"><div class="lt"><b>' + esc(x.company) + '</b><span class="hint">' + esc(name(x.id)) + '</span></div>' +
+        '<div class="ls"><span>' + (num(x.vol) ? 'объём ' + mK(x.vol) : 'объём —') + ' · ' + (num(x.pay) ? 'опл ' + mK(x.pay) : 'опл —') + '</span>' +
+        (x.due ? '<span class="' + (late ? 'late' : '') + '">решение ' + shortDate(x.due) + '</span>' : '<span class="hint">без даты</span>') + '</div>' +
+        '<div class="lbtn"><button class="no" data-lst="отказ">Отказ</button><button class="yes" data-lst="согласие">Согласие</button></div></div>';
+    });
+    h += '</div>';
+  }
+  return h;
+}
+function bindLeadsBoard(d) {
+  document.querySelectorAll('.lead[data-blid]').forEach(el => el.onclick = e => {
+    const x = (d.leads || []).find(y => y.lid === Number(el.dataset.blid)); if (!x) return;
+    const st = e.target.closest('[data-lst]');
+    if (st) { e.stopPropagation(); leadSave(d, x, { st: st.dataset.lst }); return; }
+    leadForm(d, x.id, x);
+  });
+}
 function renderReport() {
   const month = S.repMonth;
   const d = needData(month); if (!d) return;
@@ -1171,7 +1248,10 @@ function renderReport() {
   const pmk = shiftMonth(month, -1); if (!D[pmk] && !loading[pmk]) { const c0 = cacheGet(pmk); if (c0) D[pmk] = c0; else load(pmk); }
   let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
-  if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); return; }
+  h += '<div class="fseg rseg"><button data-rseg="sum" class="' + (S.repSeg !== 'leads' ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button></div>';
+  const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
+  if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
+  if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
   h += groupCard(st.total, st, d) + '<button class="btn ghost" id="share" style="margin:0 0 10px">Отчёт</button>' + ratingCard(d, st) + funnelCard(d, st) + weeksCard(d, st) + newcCard(st) + poCard(st) + callsCard(d);
   h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана · пунктир — целевой график</div>' + chart(d, st) + '</div>';
@@ -1180,7 +1260,7 @@ function renderReport() {
   rows.forEach(r => h += mppCard(r, st, d));
   h += '<a class="link" href="#" id="sheet">Открыть Google Таблицу ↗</a>';
   $('#app').innerHTML = h;
-  bindNav(prevM, nextM);
+  bindNav(prevM, nextM); bindSeg();
   $('#share').onclick = () => shareReport(d, st);
   bindCardLinks(month);
   bindMonthEdit(d, st);
