@@ -62,7 +62,7 @@ applyTheme();
   --accent:#22c55e;
   --accent-text:#03140a;
   --line:#223028;
-  --green:#22c55e;--yellow:#e3b23c;--red:#ef5a4f;
+  --green:#22c55e;--yellow:#e3b23c;--red:#d9776c;
   --c-vol:#38bdf8;--c-pay:#22c55e;--c-meet:#f59e0b;--c-pace:#5c6b61;
   --bd:#2f4236;--btn:#1a241d;--sg:#123620;--sg2:#11301d;--tabon:#10291a;--toast:#1b241e;--plin:#0d1410;
   --delbg:#2a1614;--hitg:#132a1b;--hitsbg:#122a1a;--missbg:#2a1513;--missbd:#7a2e28;--ncon:#211d0b;--ncspan:#e6c75a;--knob:#d7e2da;--ytxt:#facc15;--grid:#3a4d40;
@@ -225,7 +225,7 @@ svg text{fill:var(--hint);font-size:10px}
 .pol{display:grid;gap:6px}
 .pol div{display:flex;justify-content:space-between;background:var(--card2);border-radius:10px;padding:7px 10px;font-size:14px}
 .pol b{color:var(--green)}
-.card.miss{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 22px rgba(239,90,79,.25);background:linear-gradient(180deg,var(--missbg),var(--card) 55%)}
+.card.miss{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 22px rgba(217,119,108,.25);background:linear-gradient(180deg,var(--missbg),var(--card) 55%)}
 .card.miss .mpp b{color:var(--red)}
 .misses{display:flex;flex-direction:column;gap:2px;background:var(--missbg);border:1px solid var(--missbd);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
 .misses b{color:var(--red)}
@@ -258,7 +258,7 @@ svg text{fill:var(--hint);font-size:10px}
 .nc.on .ncp{background:#facc15;color:#1a1400}
 .nc .ncp:active{transform:scale(.94)}
 .badge.ylw{background:#facc15;color:#1a1400}
-.fields input.lo{color:var(--red);border-color:rgba(239,90,79,.55)}.fields input.hi{color:var(--green)}
+.fields input.lo{color:var(--red);border-color:rgba(217,119,108,.55)}.fields input.hi{color:var(--green)}
 .lconv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 6px}.lconv div{background:var(--card2);border-radius:12px;padding:8px 10px;min-width:0;text-align:center}.lconv span{display:block;font-size:12px;color:var(--hint)}.lconv b{display:block;font-size:20px;font-weight:800;margin-top:2px}.lconv i{display:block;font-style:normal;font-size:12px;color:var(--hint)}
 .lead{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.lead .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.lead .lt b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lead .ls{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--hint);margin-top:3px}.lead .ls .late{color:var(--red)}
 .lbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.lbtn button{height:36px;border-radius:10px;font-weight:700;font-size:13px;border:1.5px solid var(--bd);background:var(--card2);color:var(--text)}.lbtn .yes{border-color:var(--green);color:var(--green)}.lbtn .no{color:var(--red)}
@@ -281,12 +281,12 @@ svg text{fill:var(--hint);font-size:10px}
 .gnc span{font-size:13px;color:var(--hint)}
 .gnc b{font-size:20px;font-weight:800;color:var(--hint);min-width:44px;text-align:center;border:1.5px solid var(--bd);border-radius:12px;padding:4px 10px}
 .gnc.on b{color:#1a1400;background:#facc15;border-color:#facc15;box-shadow:0 0 12px rgba(250,204,21,.4)}
-.nrd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:6px;flex:none;box-shadow:0 0 10px rgba(239,90,79,.45)}
+.nrd{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;font-size:12px;font-weight:600;margin-left:6px;flex:none;white-space:nowrap;line-height:1}.nrd.n1{color:var(--hint);border:1px solid var(--bd)}.nrd.n2{color:var(--yellow);background:rgba(227,178,60,.12)}.nrd.n3{color:var(--red);background:rgba(217,119,108,.14)}
 .nmw{display:flex;align-items:center;min-width:0}.badge.sick{background:#33240f;color:#f5b454}
 .fields.f4,.flabels.f4{grid-template-columns:.62fr .62fr 1fr 1fr}
 .fields input[inputmode=decimal],.fields input[inputmode=numeric]{text-align:center}.flabels span{text-align:center;padding-left:0}
 .nores{background:#3a1d0c;color:#fb923c;border:1px solid #9a3f12;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;margin:-2px 0 10px}
-.nores.hard{background:#3a1311;color:#f87171;border-color:#8f2a24}
+.nores.hard{background:#2e1a17;color:#d9776c;border-color:#6e3a33}
 html[data-theme=light] .nores{background:#fff1e6;color:#c2410c;border-color:#fdba74}
 html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
 .need{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
@@ -520,8 +520,9 @@ function ik(f, p, d) {
   return (d.wVol || .4) * v + (d.wPay || .6) * q;
 }
 const fc = (x, st) => x == null || !st.done ? null : x * st.days / st.done;
-const cls = x => x == null ? 'n' : x >= 1 ? 'g' : x >= .9 ? 'y' : 'r';
-const col = x => x == null ? 'var(--c-pace)' : x >= 1 ? 'var(--green)' : x >= .9 ? 'var(--yellow)' : 'var(--red)';
+const cls = x => x == null ? 'n' : x >= 1 ? 'g' : x >= .75 ? 'y' : 'r';
+// Красный — только при сильном отставании (меньше 75% от нужного), небольшое отставание — жёлтое
+const col = x => x == null ? 'var(--c-pace)' : x >= 1 ? 'var(--green)' : x >= .75 ? 'var(--yellow)' : 'var(--red)';
 
 // ===== отрисовка =====
 function render() {
@@ -708,7 +709,8 @@ function noResultDays(d, id, date) {
 function plural(n, one, few, many) { n = Math.abs(Math.round(n)); const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
 function dayWord(n) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; }
 // Дни без результата — красный кружок с числом рядом с именем
-function nrDot(d, id, date) { const n = noResultDays(d, id, date); return n >= 1 ? '<span class="nrd" title="' + n + ' ' + dayWord(n) + ' без результата">' + n + '</span>' : ''; }
+// Дни без результата: тихий тег — 1 день серый, 2–3 жёлтый, 4+ красный
+function nrDot(d, id, date) { const n = noResultDays(d, id, date); return n >= 1 ? '<span class="nrd ' + (n >= 4 ? 'n3' : n >= 2 ? 'n2' : 'n1') + '" title="' + n + ' ' + dayWord(n) + ' без результата">' + n + ' дн</span>' : ''; }
 function vacBadge(d, id, date) { const v = (d.vacations || []).find(x => x.mppId === id && x.from <= date && date <= x.to); return v && v.kind === 'sick' ? '<span class="badge sick">на больничном</span>' : '<span class="badge vac">в отпуске</span>'; }
 function noResultBanner(d, id, date) {
   const n = noResultDays(d, id, date);
@@ -1013,7 +1015,7 @@ function targetNow(d, k) {
   if (d.month > cm) return 0;
   return targetAt(TODAY, d.workdays, k);
 }
-const colT = (x, t) => x == null ? 'var(--c-pace)' : x >= t ? 'var(--green)' : x >= t * .9 ? 'var(--yellow)' : 'var(--red)';
+const colT = (x, t) => x == null ? 'var(--c-pace)' : x >= t ? 'var(--green)' : x >= t * .75 ? 'var(--yellow)' : 'var(--red)';
 
 function weeksCard(d, st) {
   if (!st.total.hasPlan) return '';
@@ -1050,7 +1052,7 @@ function drawDay(mode, I) {
   const c = cv.getContext('2d'); c.scale(S2, S2);
   if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
   const F = (w, s) => w + ' ' + s + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-  const G = '#22c55e', R = '#ef5a4f', T = '#eef5ef', HN = '#7f8f84', Y = '#facc15';
+  const G = '#22c55e', R = '#d9776c', T = '#eef5ef', HN = '#7f8f84', Y = '#facc15';
   c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
   c.fillStyle = T; c.font = F(800, 22); c.fillText(mode === 'plan' ? 'Планы на день' : 'Факт за день', P + 8, 50);
@@ -1123,8 +1125,8 @@ function drawReport(d, st) {
   const c = cv.getContext('2d'); c.scale(S2, S2);
   if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
   const F = (w, s) => w + ' ' + s + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-  const G = '#22c55e', Y = '#e3b23c', R = '#ef5a4f', T = '#eef5ef', HN = '#7f8f84';
-  const cT = (x, t) => x == null ? HN : x >= t ? G : x >= t * .9 ? Y : R;
+  const G = '#22c55e', Y = '#e3b23c', R = '#d9776c', T = '#eef5ef', HN = '#7f8f84';
+  const cT = (x, t) => x == null ? HN : x >= t ? G : x >= t * .75 ? Y : R;
   c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
   c.fillStyle = T; c.font = F(800, 22); c.fillText('Итоги группы · ' + monthLabel(d.month), P + 8, 50);
@@ -1556,7 +1558,7 @@ function ratingCard(d, st) {
     h += '<div class="rrow"><span class="rn">' + (i + 1) + '</span><b class="nm-link" data-card="' + r.id + '">' + esc(r.name) + '</b>' + nrDot(d, r.id, upto) +
       '<span class="rc">' + conv + '</span><b class="rk" style="color:' + (k == null ? 'var(--hint)' : col(fc(k, st))) + '">' + (k == null ? '—' : pf(k)) + '</b></div>';
   });
-  return h + '<div class="hint" style="margin-top:6px">ИК = 40% выполнения по объёму + 60% по оплатам. Красный кружок — дни подряд без результата.</div></div>';
+  return h + '<div class="hint" style="margin-top:6px">ИК = 40% выполнения по объёму + 60% по оплатам. Метка «N дн» — дни подряд без результата.</div></div>';
 }
 // Воронка: встречи → наработки → согласие → новые клиенты (ППС не входят)
 function funnelCard(d, st) {
