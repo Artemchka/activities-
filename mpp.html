@@ -976,10 +976,20 @@ async function saveFacts() {
 
 // --- Целевой график месяца (нарастающим итогом к концу недели) ---
 const TARGET = { vol: [.40, .65, .85, 1], pay: [.20, .50, .75, 1] };
-const WEEK_LEN = 5;   // неделя = 5 рабочих дней; последняя неделя — все оставшиеся рабочие дни
+// Недели календарные (Пн–Пт): цель недели делится только на её будни; 4-я и следующие недели — «последняя»,
+// неполная неделя из 1–2 дней в начале месяца присоединяется к следующей
 const WEEK_NAME = ['1 неделя', '2 неделя', '3 неделя', 'Последняя неделя'];
 function weeksOf(workdays) {
-  return [workdays.slice(0, WEEK_LEN), workdays.slice(WEEK_LEN, 2 * WEEK_LEN), workdays.slice(2 * WEEK_LEN, 3 * WEEK_LEN), workdays.slice(3 * WEEK_LEN)];
+  const g = [];
+  let key = null;
+  workdays.forEach(x => {
+    const t = utc(x), dow = (t.getUTCDay() + 6) % 7, mon = new Date(t.getTime() - dow * 864e5).toISOString().slice(0, 10);
+    if (mon !== key) { g.push([]); key = mon; }
+    g[g.length - 1].push(x);
+  });
+  if (g.length > 4 && g[0].length < 3) g.splice(0, 2, g[0].concat(g[1]));   // 1–2 дня в начале месяца — вместе со следующей неделей
+  while (g.length < 4) g.unshift([]);
+  return [g[0], g[1], g[2], [].concat(...g.slice(3))];
 }
 // Цель на дату: растёт только в рабочие дни, равномерно внутри «недели» из рабочих дней
 function targetAt(d, workdays, k) {
