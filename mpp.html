@@ -136,7 +136,7 @@ h1.tl{min-height:30px;margin:2px 4px 8px}h1.tl small{font-size:14px;margin:0}h1.
 .hasadd{position:relative}
 .addb{position:absolute;top:-7px;right:-5px;width:22px;height:22px;border-radius:50%;border:2px solid var(--card);background:var(--accent);color:var(--accent-text);font-size:15px;font-weight:800;line-height:18px;padding:0;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:1}
 .addb:active{transform:scale(.9)}
-.addov{position:fixed;inset:0;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 0;animation:addf .15s ease-out}
+.addov{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px 40vh;animation:addf .15s ease-out}
 @keyframes addf{from{opacity:0}to{opacity:1}}
 .addbox{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:addu .18s ease-out}
 @keyframes addu{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
@@ -147,7 +147,7 @@ h1.tl{min-height:30px;margin:2px 4px 8px}h1.tl small{font-size:14px;margin:0}h1.
 .addbox .addin input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);padding:13px 0;font-size:20px;font-weight:700;outline:none;font-variant-numeric:tabular-nums}
 .addres{display:flex;justify-content:space-between;align-items:baseline;min-height:22px;margin:12px 2px 14px;font-size:13px;color:var(--hint)}.addres b{font-size:17px;color:var(--green);font-variant-numeric:tabular-nums}
 .svq{margin-top:12px}.svq input{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:11px 12px;font-size:16px;outline:none;min-width:0}.svq input:focus{border-color:var(--accent)}
-.svl{margin:4px 0 0;max-height:220px;overflow-y:auto}.svl button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:10px 4px;font-size:14px;cursor:pointer}.svl button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svl button small{color:var(--hint);font-size:11px;white-space:nowrap}.nlist{max-height:240px;margin-top:4px}.nlist button{flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;padding:10px 12px;background:var(--card2)}.nlist button span{max-width:100%;font-weight:600}.nlist button small{white-space:normal}
+.svl{margin:4px 0 0;max-height:220px;overflow-y:auto}.svl button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:10px 4px;font-size:14px;cursor:pointer}.svl button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svl button small{color:var(--hint);font-size:11px;white-space:nowrap}.nlist{max-height:none;margin-top:4px}.nnew{margin-top:6px;border-style:dashed}.nlist button{flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;padding:10px 12px;background:var(--card2)}.nlist button span{max-width:100%;font-weight:600}.nlist button small{white-space:normal}
 .svsel{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;background:var(--card2);border:1px solid var(--accent);border-radius:12px;padding:9px 12px;font-size:14px}.svsel>div{min-width:0}.svsel b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svsel small{display:block;color:var(--hint);font-size:11px;margin-top:2px}.svsel button{background:transparent;border:0;color:var(--hint);font-size:18px;padding:0 2px;cursor:pointer}
 .svart{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.svart button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer}.svart button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .svcard{display:flex;justify-content:space-between;align-items:center;gap:10px}.svcard>div{min-width:0}.svcard b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fg4{display:grid;gap:8px;grid-template-columns:1fr 1fr}
@@ -871,18 +871,22 @@ function newcPicker(d, date, id) {
   const m = d.mpp.find(y => y.id === id), open = leadsOf(d, id).filter(x => x.st === 'в работе');
   const ov = document.createElement('div'); ov.className = 'addov fcov';
   ov.innerHTML = '<div class="addbox fcbox"><div class="addh">Новый клиент · ' + esc(m ? m.name : '') + '</div>' +
-    (open.length ? '<div class="flbl" style="margin-top:4px">Из наработок</div><div class="svl nlist">' + open.map(x => '<button data-lid="' + x.lid + '"><span>' + esc(x.company) + '</span><small>' +
-      [num(x.vol) ? 'объём ' + mK(x.vol) : '', num(x.pay) ? 'опл ' + mK(x.pay) : '', x.due ? 'решение ' + shortDate(x.due) : ''].filter(Boolean).join(' · ') + '</small></button>').join('') + '</div>'
-      : '<div class="hint" style="margin:2px 0 6px">У МПП нет наработок в работе.</div>') +
-    '<div class="flbl" style="margin-top:12px">' + (open.length ? 'Или новый клиент' : 'Новый клиент') + '</div>' +
-    '<input data-f="company" placeholder="Название компании" autocomplete="off" style="margin-top:6px">' +
+    '<button class="btn ghost nnew" data-x="new">+ Новая фирма</button>' +
+    '<div class="nform" hidden><input data-f="company" placeholder="Название компании" autocomplete="off" style="margin-top:8px">' +
     '<div class="fg2"><div><label>Объём</label><input data-f="vol" inputmode="decimal" placeholder="0" autocomplete="off"></div><div><label>Оплаты</label><input data-f="pay" inputmode="decimal" placeholder="0" autocomplete="off"></div></div>' +
-    '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Добавить</button></div>' +
+    '<button class="btn" data-x="1" style="margin-top:12px">Добавить нового клиента</button></div>' +
+    (open.length ? '<div class="flbl" style="margin-top:14px">Или из наработок</div><div class="svl nlist">' + open.map(x => '<button data-lid="' + x.lid + '"><span>' + esc(x.company) + '</span><small>' +
+      ([num(x.vol) ? 'объём ' + mK(x.vol) : '', num(x.pay) ? 'опл ' + mK(x.pay) : '', x.due ? 'решение ' + shortDate(x.due) : ''].filter(Boolean).join(' · ') || 'наработка') + '</small></button>').join('') + '</div>'
+      : '<div class="hint" style="margin-top:10px">Наработок в работе у МПП нет.</div>') +
+    '<button class="btn out" data-x="0" style="margin-top:14px;background:transparent;color:var(--text);border:1.5px solid var(--bd)">Отмена</button>' +
     '<div class="hint" style="text-align:center;margin-top:8px">Клиент засчитается в «Новые» и в наработки со статусом «согласие»</div></div>';
   document.body.appendChild(ov);
   const close = () => ov.remove();
   ov.onclick = e => { if (e.target === ov) close(); };
   ov.querySelector('[data-x="0"]').onclick = close;
+  const form = ov.querySelector('.nform'), nb = ov.querySelector('[data-x="new"]');
+  nb.onclick = () => { form.hidden = false; nb.hidden = true; const i = form.querySelector('[data-f="company"]'); i.focus(); setTimeout(() => i.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250); };
+  if (!open.length) nb.onclick();
   const send = async (body, local) => {
     close(); local();
     const cur = newcOf(d, date, id);
@@ -895,11 +899,12 @@ function newcPicker(d, date, id) {
   };
   ov.querySelectorAll('.nlist [data-lid]').forEach(b => b.onclick = () => {
     const x = (d.leads || []).find(y => y.lid === Number(b.dataset.lid)); if (!x) return;
-    send({ lid: x.lid }, () => { x.st = 'согласие'; x.at = date; });
+    // наработка ещё сохраняется (нет номера) — сервер найдёт её по названию
+    send(x.lid > 0 ? { lid: x.lid } : { fields: { company: x.company, vol: x.vol, pay: x.pay } }, () => { x.st = 'согласие'; x.at = date; });
   });
   ov.querySelector('[data-x="1"]').onclick = () => {
     const g = k => ov.querySelector('[data-f="' + k + '"]').value.trim();
-    const company = g('company'); if (!company) { toast('Введите название компании или выберите из наработок'); return; }
+    const company = g('company'); if (!company) { toast('Введите название компании'); return; }
     const vol = g('vol') === '' ? 0 : parseNum(g('vol')), pay = g('pay') === '' ? 0 : parseNum(g('pay'));
     if (isNaN(vol) || isNaN(pay)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; }
     const fields = { company, vol, pay };
