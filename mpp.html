@@ -147,7 +147,7 @@ h1.tl{min-height:30px;margin:2px 4px 8px}h1.tl small{font-size:14px;margin:0}h1.
 .addbox .addin input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);padding:13px 0;font-size:20px;font-weight:700;outline:none;font-variant-numeric:tabular-nums}
 .addres{display:flex;justify-content:space-between;align-items:baseline;min-height:22px;margin:12px 2px 14px;font-size:13px;color:var(--hint)}.addres b{font-size:17px;color:var(--green);font-variant-numeric:tabular-nums}
 .svq{margin-top:12px}.svq input{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:11px 12px;font-size:16px;outline:none;min-width:0}.svq input:focus{border-color:var(--accent)}
-.svl{margin:4px 0 0;max-height:220px;overflow-y:auto}.svl button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:10px 4px;font-size:14px;cursor:pointer}.svl button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svl button small{color:var(--hint);font-size:11px;white-space:nowrap}
+.svl{margin:4px 0 0;max-height:220px;overflow-y:auto}.svl button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:10px 4px;font-size:14px;cursor:pointer}.svl button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svl button small{color:var(--hint);font-size:11px;white-space:nowrap}.nlist{max-height:240px;margin-top:4px}.nlist button{flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;padding:10px 12px;background:var(--card2)}.nlist button span{max-width:100%;font-weight:600}.nlist button small{white-space:normal}
 .svsel{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;background:var(--card2);border:1px solid var(--accent);border-radius:12px;padding:9px 12px;font-size:14px}.svsel>div{min-width:0}.svsel b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svsel small{display:block;color:var(--hint);font-size:11px;margin-top:2px}.svsel button{background:transparent;border:0;color:var(--hint);font-size:18px;padding:0 2px;cursor:pointer}
 .svart{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.svart button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer}.svart button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .svcard{display:flex;justify-content:space-between;align-items:center;gap:10px}.svcard>div{min-width:0}.svcard b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fg4{display:grid;gap:8px;grid-template-columns:1fr 1fr}
@@ -662,7 +662,7 @@ function renderFact() {
     inp.onblur = saveNote;
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
   });
-  document.querySelectorAll('.ncp').forEach(b => b.onclick = () => bumpNewc(d, date, Number(b.dataset.id), 1));
+  document.querySelectorAll('.ncp').forEach(b => b.onclick = () => newcPicker(d, date, Number(b.dataset.id)));
   document.querySelectorAll('.ncm').forEach(b => b.onclick = () => bumpNewc(d, date, Number(b.dataset.id), -1));
   setSave(Object.keys(dr).length || Object.keys(dpr).length || gcd ? 'Сохранить' : null, saveFacts);
 }
@@ -866,6 +866,46 @@ function collect(kind, key) {
 }
 function newcOf(d, date, id) { const x = (d.newc || []).find(c => c.date === date && c.id === id); return x ? x.count : 0; }
 const ncTimers = {};
+// «+» у «Новый»: выбрать клиента из наработок МПП или внести нового. Новый клиент всегда попадает в наработки со статусом «согласие»
+function newcPicker(d, date, id) {
+  const m = d.mpp.find(y => y.id === id), open = leadsOf(d, id).filter(x => x.st === 'в работе');
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">Новый клиент · ' + esc(m ? m.name : '') + '</div>' +
+    (open.length ? '<div class="flbl" style="margin-top:4px">Из наработок</div><div class="svl nlist">' + open.map(x => '<button data-lid="' + x.lid + '"><span>' + esc(x.company) + '</span><small>' +
+      [num(x.vol) ? 'объём ' + mK(x.vol) : '', num(x.pay) ? 'опл ' + mK(x.pay) : '', x.due ? 'решение ' + shortDate(x.due) : ''].filter(Boolean).join(' · ') + '</small></button>').join('') + '</div>'
+      : '<div class="hint" style="margin:2px 0 6px">У МПП нет наработок в работе.</div>') +
+    '<div class="flbl" style="margin-top:12px">' + (open.length ? 'Или новый клиент' : 'Новый клиент') + '</div>' +
+    '<input data-f="company" placeholder="Название компании" autocomplete="off" style="margin-top:6px">' +
+    '<div class="fg2"><div><label>Объём</label><input data-f="vol" inputmode="decimal" placeholder="0" autocomplete="off"></div><div><label>Оплаты</label><input data-f="pay" inputmode="decimal" placeholder="0" autocomplete="off"></div></div>' +
+    '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Добавить</button></div>' +
+    '<div class="hint" style="text-align:center;margin-top:8px">Клиент засчитается в «Новые» и в наработки со статусом «согласие»</div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  const send = async (body, local) => {
+    close(); local();
+    const cur = newcOf(d, date, id);
+    d.newc = (d.newc || []).filter(c => !(c.date === date && c.id === id)); d.newc.push({ date, id, count: cur + 1 });
+    cachePut(d.month, d); haptic('success'); safeRender();
+    busy(1);
+    try { const j = await api('newcLead', Object.assign({ month: d.month, date, id }, body)); j._fresh = true; accept(j); toast('Новый клиент засчитан'); api('rebuild', { month: d.month }).catch(() => {}); }
+    catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
+    finally { busy(-1); safeRender(); }
+  };
+  ov.querySelectorAll('.nlist [data-lid]').forEach(b => b.onclick = () => {
+    const x = (d.leads || []).find(y => y.lid === Number(b.dataset.lid)); if (!x) return;
+    send({ lid: x.lid }, () => { x.st = 'согласие'; x.at = date; });
+  });
+  ov.querySelector('[data-x="1"]').onclick = () => {
+    const g = k => ov.querySelector('[data-f="' + k + '"]').value.trim();
+    const company = g('company'); if (!company) { toast('Введите название компании или выберите из наработок'); return; }
+    const vol = g('vol') === '' ? 0 : parseNum(g('vol')), pay = g('pay') === '' ? 0 : parseNum(g('pay'));
+    if (isNaN(vol) || isNaN(pay)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; }
+    const fields = { company, vol, pay };
+    send({ fields }, () => { d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, due: '', st: 'согласие', at: date }, fields)]); });
+  };
+}
 function bumpNewc(d, date, id, delta) {
   d.newc = d.newc || [];
   const count = Math.max(0, newcOf(d, date, id) + delta);
