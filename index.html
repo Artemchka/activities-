@@ -350,7 +350,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  .bar .logo .hico{display:block!important;width:24px;height:24px}
  .bar a.nv .dot{width:22px!important;height:22px!important;box-shadow:none!important;opacity:.45;transition:opacity .15s,transform .15s}
  .bar a.nv.on .dot{opacity:1;transform:scale(1.08);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--dc)!important}
- .bar a.nv1{--dc:var(--trn)}.bar a.nv2{--dc:var(--yel)}.bar a.nv3{--dc:var(--grn)}.bar a.nv4{--dc:var(--org)}
+ .bar a.nv5{--dc:var(--vio)}.bar a.nv1{--dc:var(--trn)}.bar a.nv2{--dc:var(--yel)}.bar a.nv3{--dc:var(--grn)}.bar a.nv4{--dc:var(--org)}
  .bar a.nv .dot{background:var(--dc)!important}
  .bar a.nv.on{color:var(--ink)!important}
  .bar a.nv4{display:none!important}
@@ -413,6 +413,31 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 #feel .f3.on{background:#1f9d55!important;border-color:#1f9d55!important;color:#fff!important}
 #feel .f2.on{background:var(--yel)!important;border-color:var(--yel)!important;color:var(--yink)!important}
 #feel .f1.on{background:var(--trn)!important;border-color:var(--trn)!important;color:#fff!important}
+
+:root{--vio:#7048e8}
+.bar a.nv5{border-color:var(--vio);color:light-dark(var(--vio),#b197fc)}.bar a.nv5:hover,.bar a.nv5.on{background:var(--vio);color:#fff}.bar a.nv5 .dot{background:var(--vio)}
+.b5{background:var(--vio);color:#fff;min-height:100vh}
+.kform{margin-top:18px}
+.kseg{display:inline-flex;background:rgba(255,255,255,.16);border-radius:12px;padding:4px;gap:4px}
+.kseg button{border:0;background:none;color:#fff;font:600 15px Inter,sans-serif;padding:8px 16px;border-radius:9px;min-height:40px!important;cursor:pointer}
+.kseg button.on{background:#fff;color:#4b2bb8}
+.kseg i{font-style:normal;opacity:.7;margin-left:2px}
+.krow{display:flex;gap:8px;margin-top:10px}
+.krow input{flex:1;min-height:52px;border-radius:14px;border:0;padding:0 16px;font:16px Inter,sans-serif;background:#fff;color:#1b1340}
+.kadd{width:52px;min-height:52px;border-radius:14px;border:0;background:#1b1340;color:#fff;font:600 28px/1 Inter,sans-serif;cursor:pointer}
+.kst{min-height:20px;font-weight:600;font-size:14px;margin:8px 0 6px}
+.ktabs{margin-top:6px}
+.klist{list-style:none;margin:12px 0 0;padding:0}
+.klist li{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.13);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:8px;min-height:56px}
+.klist .ktx{flex:1;font-size:16px;line-height:1.35;word-break:break-word}
+.kchk{flex:none;width:28px;height:28px;min-height:28px!important;border-radius:50%;border:2px solid #fff;background:none;cursor:pointer;padding:0}
+.kchk.on{background:#fff;box-shadow:inset 0 0 0 5px var(--vio)}
+.kbul{flex:none;width:10px;height:10px;border-radius:50%;background:#ffd43b;margin:0 9px}
+.kdel{flex:none;width:36px;min-height:36px!important;border:0;background:none;color:#fff;opacity:.6;font-size:24px;cursor:pointer}
+.kmv{flex:none;border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:9px;padding:6px 10px;min-height:34px!important;font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.kempty{justify-content:center;opacity:.8}
+.kd .ktx{text-decoration:line-through;opacity:.65}
+.kdone{margin-top:18px}.kdone summary{cursor:pointer;font-weight:600;opacity:.85;padding:8px 0}
 </style>
 </head>
 <body>
@@ -421,6 +446,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
  <a class="nv nv1" href="#sport" aria-label="Тренировки" title="Тренировки"><span class="dot" aria-hidden="true"></span><span class="nt">Тренировки</span></a>
  <a class="nv nv2" href="#english" aria-label="Английский" title="Английский"><span class="dot" aria-hidden="true"></span><span class="nt">Английский</span></a>
  <a class="nv nv3" href="#money" aria-label="Деньги" title="Деньги"><span class="dot" aria-hidden="true"></span><span class="nt">Деньги</span></a>
+ <a class="nv nv5" href="#tasks" aria-label="Задачи и идеи" title="Задачи и идеи"><span class="dot" aria-hidden="true"></span><span class="nt">Задачи</span></a>
  <a class="nv nv4" href="#run" aria-label="Бег" title="Бег"><span class="dot" aria-hidden="true"></span><span class="nt">Бег</span></a>
 </div></header>
 
@@ -642,6 +668,18 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   </div>
  </div>
 </div></section>
+<section class="band b5" id="tasks" hidden><div class="wrap">
+ <a class="back" href="#top">← Главная</a>
+ <div class="head"><div><h2>Задачи и идеи</h2><p>Что сделать и что пришло в голову — чтобы не держать в голове.</p></div></div>
+ <form class="kform" id="k-form" autocomplete="off">
+  <div class="kseg" id="k-type"><button type="button" data-k="task" class="on">Задача</button><button type="button" data-k="idea">Идея</button></div>
+  <div class="krow"><input id="k-x" maxlength="200" placeholder="Например, продлить абонемент в зал" aria-label="Текст"><button class="kadd" type="submit" aria-label="Добавить">+</button></div>
+ </form>
+ <p class="kst" role="status"></p>
+ <div class="kseg ktabs" id="k-tabs"><button type="button" data-kv="task" class="on">Задачи <i id="k-nt"></i></button><button type="button" data-kv="idea">Идеи <i id="k-ni"></i></button></div>
+ <ul class="klist" id="k-list"></ul>
+ <details class="kdone" id="k-donebox" hidden><summary id="k-dsum">Выполнено</summary><ul class="klist" id="k-dlist"></ul></details>
+</div></section>
 <section class="band b4" id="run" hidden><div class="wrap">
  <a class="back" href="#top">← Главная</a>
  <div class="head"><div><h2>Бег</h2><p>Дистанция, время и темп каждой пробежки, километры по неделям и личные рекорды.</p></div><button class="btn" type="button" id="r-add">+ Пробежка</button></div>
@@ -714,10 +752,29 @@ function renderNext(){const t=nextLesson();if(!t)return;const now=new Date();con
  document.querySelectorAll('.nx-t').forEach(e=>e.textContent=big);
  document.querySelectorAll('.nx-d').forEach(e=>e.textContent=`следующее занятие · ${days>=2?'в '+WDL[t.getDay()]+', ':''}${t.getDate()} ${MG[t.getMonth()]}${soon}`)}
 renderNext();setInterval(renderNext,60000);
-function route(){const h=location.hash.slice(1);const v=h.startsWith('sport')?'sport':h==='english'?'english':h==='money'?'money':'';
- $('#home').hidden=!!v;$('#sport').hidden=v!=='sport';$('#english').hidden=v!=='english';$('#money').hidden=v!=='money';$('#run').hidden=v!=='run';
+function route(){const h=location.hash.slice(1);const v=h.startsWith('sport')?'sport':h==='english'?'english':h==='money'?'money':h==='tasks'?'tasks':'';
+ $('#home').hidden=!!v;$('#sport').hidden=v!=='sport';$('#english').hidden=v!=='english';$('#money').hidden=v!=='money';$('#tasks').hidden=v!=='tasks';$('#run').hidden=v!=='run';
  document.querySelectorAll('.bar a.nv').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));scrollTo(0,0)}
 addEventListener('hashchange',route);route();
+/* ---------- задачи и идеи ---------- */
+D.tk=D.tk||[];let kType='task',kView='task';
+const escK=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderTasks(){const open=t=>D.tk.filter(x=>x.t===t&&!x.done);
+ $('#k-nt').textContent=open('task').length||'';$('#k-ni').textContent=open('idea').length||'';
+ document.querySelectorAll('#k-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.kv===kView));
+ const L=open(kView).sort((a,b)=>b.c-a.c);
+ $('#k-list').innerHTML=L.length?L.map(x=>`<li data-id="${x.id}">${kView==='task'?`<button type="button" class="kchk" data-do="done" aria-label="Выполнено"></button>`:`<span class="kbul"></span>`}<span class="ktx">${escK(x.x)}</span>${kView==='idea'?`<button type="button" class="kmv" data-do="totask" title="Сделать задачей">→ задача</button>`:''}<button type="button" class="kdel" data-do="del" aria-label="Удалить">×</button></li>`).join(''):`<li class="kempty">${kView==='task'?'Задач нет — можно выдохнуть':'Идей пока нет'}</li>`;
+ const dn=D.tk.filter(x=>x.t==='task'&&x.done).sort((a,b)=>(b.dn||0)-(a.dn||0));
+ $('#k-donebox').hidden=kView!=='task'||!dn.length;$('#k-dsum').textContent=`Выполнено · ${dn.length}`;
+ $('#k-dlist').innerHTML=dn.slice(0,30).map(x=>`<li data-id="${x.id}" class="kd"><button type="button" class="kchk on" data-do="undo" aria-label="Вернуть"></button><span class="ktx">${escK(x.x)}</span><button type="button" class="kdel" data-do="del" aria-label="Удалить">×</button></li>`).join('')}
+$('#k-type').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kType=b.dataset.k;document.querySelectorAll('#k-type button').forEach(x=>x.classList.toggle('on',x===b));$('#k-x').placeholder=kType==='task'?'Например, продлить абонемент в зал':'Например, попробовать бег по утрам';$('#k-x').focus()});
+$('#k-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-kv]');if(!b)return;kView=b.dataset.kv;renderTasks()});
+$('#k-form').addEventListener('submit',e=>{e.preventDefault();const x=$('#k-x').value.trim();if(!x)return;D.tk.push({id:'k'+Date.now().toString(36),t:kType,x,c:Date.now()});$('#k-x').value='';kView=kType;renderTasks();saveL(kType==='task'?'Задача добавлена':'Идея записана','kst')});
+function kAct(e){const b=e.target.closest('[data-do]');if(!b)return;const id=b.closest('li').dataset.id;const it=D.tk.find(x=>x.id===id);if(!it)return;const a=b.dataset.do;let m='';
+ if(a==='done'){it.done=true;it.dn=Date.now();m='Задача выполнена'}else if(a==='undo'){it.done=false;m='Задача возвращена'}else if(a==='totask'){it.t='task';it.c=Date.now();m='Идея стала задачей'}else if(a==='del'){D.tk=D.tk.filter(x=>x.id!==id);m='Удалено'}
+ renderTasks();saveL(m,'kst')}
+$('#k-list').addEventListener('click',kAct);$('#k-dlist').addEventListener('click',kAct);
+renderTasks();
 /* ---------- деньги ---------- */
 D.goals=D.goals||[];D.inc=D.inc||[];
 const escM=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1193,7 +1250,7 @@ function ux(){
  todayCard();setInterval(todayCard,60000);addEventListener('hashchange',()=>setTimeout(todayCard,50));
  const ro=()=>{const h=location.hash.slice(1);const lg=document.querySelector('.bar .logo');if(lg)lg.classList.toggle('on',!h||h==='top')};ro();addEventListener('hashchange',ro);
  if(!TG)return;const ver=v=>!TG.isVersionAtLeast||TG.isVersionAtLeast(v);
- const BG={light:'#ffffff',dark:'#0f1218'};const SEC={sport:'#d7261e',english:'#ffcf33',money:'#00a862'};
+ const BG={light:'#ffffff',dark:'#0f1218'};const SEC={sport:'#d7261e',english:'#ffcf33',money:'#00a862',tasks:'#7048e8'};
  const theme=()=>{const sc=TG.colorScheme==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',sc);const h=location.hash.slice(1);const k=h.startsWith('sport')?'sport':h;
   try{if(ver('6.1')){TG.setHeaderColor(SEC[k]||BG[sc]);TG.setBackgroundColor(BG[sc])}if(ver('7.10')&&TG.setBottomBarColor)TG.setBottomBarColor(BG[sc])}catch(e){}};
  theme();try{TG.onEvent('themeChanged',theme)}catch(e){}addEventListener('hashchange',theme);
