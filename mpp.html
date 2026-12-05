@@ -8,23 +8,19 @@
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-function themePref() { return 'dark'; }   // только тёмная тема
+// Только тёмная тема
 function applyTheme() {
-  const w = window.Telegram && window.Telegram.WebApp, p = themePref();
-  const t = p === 'auto' ? (w && w.colorScheme === 'light' ? 'light' : 'dark') : p;
-  document.documentElement.dataset.theme = t;
-  const c = t === 'light' ? '#eef2ee' : '#070a08';
+  const w = window.Telegram && window.Telegram.WebApp, c = '#070a08';
+  document.documentElement.dataset.theme = 'dark';
   try { w.setHeaderColor(c); w.setBackgroundColor(c); w.setBottomBarColor && w.setBottomBarColor(c); } catch (e) {}
-  drawMap(t);
+  drawMap();
 }
 // Фон-карта рисуется кодом (кварталы, проспекты, река, парки)
-function drawMap(t) {
+function drawMap() {
   const el = document.getElementById('map');
-  if (!el || el.dataset.t === t) return;
-  el.dataset.t = t;
-  const C = t === 'light'
-    ? { bg: '#eef2ee', park: '#d6efdc', b1: '#ffffff', b2: '#f7f9f7', ave: '#dfe6e0', river: '#cfe3ea', dots: '#b9d3dc' }
-    : { bg: '#070a08', park: '#0f2016', b1: '#0d1410', b2: '#0b120e', ave: '#18261d', river: '#0b1d16', dots: '#0e2419' };
+  if (!el || el.dataset.t) return;
+  el.dataset.t = 'dark';
+  const C = { bg: '#070a08', park: '#0f2016', b1: '#0d1410', b2: '#0b120e', ave: '#18261d', river: '#0b1d16', dots: '#0e2419' };
   const W = 600, H = 1200, A = -14 * Math.PI / 180, cos = Math.cos(A), sin = Math.sin(A);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pick = a => a[Math.floor(rnd() * a.length)];
@@ -68,23 +64,6 @@ applyTheme();
   --delbg:#2a1614;--hitg:#132a1b;--hitsbg:#122a1a;--missbg:#2a1513;--missbd:#7a2e28;--ncon:#211d0b;--ncspan:#e6c75a;--knob:#d7e2da;--ytxt:#facc15;--grid:#3a4d40;
   color-scheme:dark;
 }
-html[data-theme=light]{
-  --bg:#eef2ee;--card:#ffffff;--card2:#f2f5f2;--text:#122016;--hint:#6b7b70;--line:#e1e8e2;
-  --accent:#16a34a;--accent-text:#ffffff;--green:#16a34a;--yellow:#ca8a04;--red:#dc2626;
-  --c-vol:#0284c7;--c-pay:#16a34a;--c-meet:#d97706;--c-pace:#a3ada6;
-  --bd:#cfd9d1;--btn:#eef3ef;--sg:#dcf5e4;--sg2:#e2f6e9;--tabon:#e6f7ec;--toast:#1b241e;--plin:#f7faf7;
-  --delbg:#fdeceb;--hitg:#e3f7ea;--hitsbg:#e6f7ec;--missbg:#fdeeed;--missbd:#f2b8b2;--ncon:#fff7d6;--ncspan:#8a6a00;--knob:#ffffff;--ytxt:#a16207;--grid:#cfd9d1;
-  color-scheme:light;
-}
-html[data-theme=light] .chip{color:#fff}
-html[data-theme=light] .badge.day{color:#fff}
-html[data-theme=light] .badge.ylw,html[data-theme=light] .gnc.on b{color:#3a2c00}
-html[data-theme=light] .card.hit{box-shadow:0 0 0 1px var(--green),0 4px 16px rgba(22,163,74,.18)}
-html[data-theme=light] .card.miss{box-shadow:0 0 0 1px var(--red),0 4px 16px rgba(220,38,38,.14)}
-html[data-theme=light] .card,html[data-theme=light] .nav{box-shadow:0 1px 3px rgba(16,40,24,.06)}
-.theme{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.theme button{border:1.5px solid var(--bd);background:var(--card2);color:var(--text);border-radius:12px;padding:9px 0;font-size:14px}
-.theme button.on{border-color:var(--green);color:var(--green);background:var(--tabon);font-weight:600}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
@@ -123,7 +102,7 @@ h1.tl{min-height:30px;margin:2px 4px 8px}h1.tl small{font-size:14px;margin:0}h1.
 .fchips{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}.fchips button{flex:none;border:1.5px solid var(--bd);background:var(--card);color:var(--hint);border-radius:20px;padding:6px 12px;font-size:var(--f2);font-weight:600}.fchips button.on{border-color:var(--green);color:var(--green);background:var(--tabon)}
 .ftools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.ftools select,.ftools input{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 10px;font-size:15px;outline:none;min-width:0}.ftools input{grid-column:1/3;font-size:16px}
 .frow{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.frow:first-child{border-top:0}.frow .ft b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.frow .fs span:first-child{min-width:0}.frow .fc{font-size:var(--f2);color:var(--hint);margin-top:3px;font-style:italic}
-.fpill{flex:none;font-size:var(--f1);font-weight:700;padding:2px 8px;border-radius:10px;background:var(--line);color:var(--hint)}.fpill.g{background:var(--sg);color:var(--green)}.fpill.y{background:rgba(227,178,60,.15);color:var(--yellow)}.fpill.r{background:var(--missbg);color:var(--red)}.fpill.b{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .fpill.b{background:#e3eefc;color:#1d5fb8}
+.fpill{flex:none;font-size:var(--f1);font-weight:700;padding:2px 8px;border-radius:10px;background:var(--line);color:var(--hint)}.fpill.g{background:var(--sg);color:var(--green)}.fpill.y{background:rgba(227,178,60,.15);color:var(--yellow)}.fpill.r{background:var(--missbg);color:var(--red)}.fpill.b{background:#1e2a3a;color:#7cb8ff}
 .row3.fc2{grid-template-columns:1fr 1fr}.row3.fc2 small{display:block;font-size:var(--f1);color:var(--hint)}.row3.fc2 i{font-style:normal;font-size:var(--f2)}
 .fres{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.card .flbl+.fres{border-top:0}.fres b{font-size:var(--f3)}.fres small{display:block;font-size:var(--f2);color:var(--hint);margin-top:1px}.fres span{font-weight:800;white-space:nowrap;font-size:var(--f3)}.fres i{font-style:normal;font-size:var(--f2)}
 .clq{width:100%;margin:10px 0 4px;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:9px 10px;font-size:16px;outline:none}
@@ -287,8 +266,6 @@ svg text{fill:var(--hint);font-size:10px}
 .fields input[inputmode=decimal],.fields input[inputmode=numeric]{text-align:center}.flabels span{text-align:center;padding-left:0}
 .nores{background:#3a1d0c;color:#fb923c;border:1px solid #9a3f12;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;margin:-2px 0 10px}
 .nores.hard{background:#2e1a17;color:#d9776c;border-color:#6e3a33}
-html[data-theme=light] .nores{background:#fff1e6;color:#c2410c;border-color:#fdba74}
-html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
 .need{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 .need .row3{margin-top:4px}
 .dl{font-style:normal;font-size:11px;font-weight:600;color:var(--hint);margin-right:6px;white-space:nowrap}
@@ -301,6 +278,8 @@ html[data-theme=light] .nores.hard{background:#fee2e2;color:#b91c1c;border-color
 .ponote input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:14px;padding:5px 0;outline:none}
 .pol .poi{display:block}
 .poh{display:flex;justify-content:space-between}
+.specl{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 0 0;border:0;border-top:1px dashed var(--line);background:none;color:var(--text);text-align:left;font-size:var(--f2)}.specl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--hint)}.specl b{white-space:nowrap;font-size:var(--f2)}.specl i{font-style:normal;width:24px;height:24px;border-radius:8px;border:1.5px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--hint);font-weight:800;flex:none}
+.act{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.card .mpp+.act{border-top:0;padding-top:2px}.act b{display:block;font-size:var(--f3)}.act small{display:block;font-size:var(--f2);color:var(--hint);margin-top:2px;line-height:1.3}.act>span{flex:none;min-width:44px;text-align:center;font-size:var(--f4);font-weight:800;color:var(--hint);border:1.5px solid var(--bd);border-radius:12px;padding:4px 8px}.act>span.y{color:#1a1400;background:#facc15;border-color:#facc15}.act>span.g{color:var(--green);border-color:rgba(34,197,94,.5)}
 .pon{font-size:12px;color:var(--hint);margin-top:4px;line-height:1.35}
 .pon i{font-style:normal;color:var(--text);font-weight:600;margin-right:4px}
 .fixed{border:1px dashed var(--bd);border-radius:10px;padding:6px 8px;font-size:16px;font-weight:700;line-height:1.15;color:var(--text)}
@@ -354,7 +333,6 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 .btn{font-size:var(--f3);font-weight:600;border-radius:12px;padding:12px;min-height:46px;border:1.5px solid var(--accent)}
 .btn.ghost,.shares .btn{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
 .shares .btn{padding:12px 6px}
-.theme button{font-size:var(--f2);font-weight:600;border-radius:12px;padding:10px 0}
 .metric .top{font-size:14px}
 .add .btn{min-height:0}
 .po,.tquick button,.fold{font-size:var(--f2);font-weight:600;letter-spacing:0;border:1.5px solid var(--bd);border-radius:20px;padding:4px 12px;line-height:1.2;min-height:28px}
@@ -364,7 +342,7 @@ h1{font-size:var(--f5)}h1 small,.nav .mid small,.hint,.big .l,.legend,.row3,.hit
 .ttext.editable{cursor:text}.tedit textarea{width:100%;border:1px solid var(--accent);background:var(--card2);color:var(--text);border-radius:12px;padding:8px 10px;font:16px/1.35 inherit;font-family:inherit;resize:vertical;outline:none}.tedit-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.tedit-b .btn{min-height:0;padding:9px;font-size:var(--f2)}
 html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .fields input.ro{border-style:dashed;background:transparent;font-weight:700;pointer-events:none}h1 .fold{font-size:var(--f2);font-weight:600}h1 .fold.on{border-color:var(--accent);color:var(--accent)}
-.badge.vac{background:#1e2a3a;color:#7cb8ff}html[data-theme=light] .badge.vac{background:#e3eefc;color:#1d5fb8}.vacrow>div:first-child{display:flex;flex-direction:column;min-width:0}.vacrow .vd{font-size:var(--f2);color:var(--hint)}.vacrow .tr{display:flex;align-items:center;gap:8px}.vadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vadd select{grid-column:1/3;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}.vadd .tdate{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 8px;min-width:0}.vadd .tdate input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;outline:none}.vadd .btn{grid-column:1/3}
+.badge.vac{background:#1e2a3a;color:#7cb8ff}.vacrow>div:first-child{display:flex;flex-direction:column;min-width:0}.vacrow .vd{font-size:var(--f2);color:var(--hint)}.vacrow .tr{display:flex;align-items:center;gap:8px}.vadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vadd select{grid-column:1/3;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}.vadd .tdate{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:0 8px;min-width:0}.vadd .tdate input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;outline:none}.vadd .btn{grid-column:1/3}
 .fields[data-kind=plan] input{height:44px;padding:0 10px;line-height:44px}.fields.task input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;padding:0 10px;line-height:44px;text-align:left;font-size:16px}.fields.task input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}.fields.task input[type=date]::-webkit-calendar-picker-indicator{margin:0;opacity:.6}.fields.task{align-items:stretch;row-gap:10px}.fields[data-kind=plan] label{margin-bottom:4px}.psub{margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}.fields[data-kind=plan]:not(.task){grid-template-columns:1fr 1fr 1fr}
 .thsw{display:flex;align-items:center;gap:8px;font-size:var(--f2);font-weight:500;color:var(--hint)}.sw.tsw{background:var(--line)}.sw.tsw.on{background:#facc15;box-shadow:0 0 10px rgba(250,204,21,.45)}h1>span small{margin-left:6px}
 .nm-link{cursor:pointer}.team .tname i{font-style:normal;color:var(--green);font-weight:800}.crow .mpp .nm-link{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:4px 10px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crow .mpp .nm-link i{font-style:normal;color:var(--green);font-weight:800}.back{margin:2px 0 10px}.chead{display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 12px;gap:8px}.chip.g{background:var(--green)}.chip.r{background:var(--red)}.ctiles .bad b{color:var(--red)}.dsum.ctiles{grid-template-columns:1fr 1fr 1fr}.rrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.rrow .rn{width:18px;color:var(--hint);font-weight:700;text-align:center;flex:none}.rrow .nm-link{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rrow .rc{margin-left:auto;font-size:12px;color:var(--hint);white-space:nowrap}.rrow .rk{min-width:44px;text-align:right;font-size:16px}
@@ -376,8 +354,16 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .sw.psw{background:var(--line)}.sw.psw.on{background:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,.45)}.pausebar{border-color:#38bdf8}.pausebar b{color:#38bdf8}
 .dash{padding:12px;background:linear-gradient(180deg,#153021,#0f1d15);border-color:#2c5c3d;box-shadow:0 6px 22px rgba(0,0,0,.35)}.dash .dsum div,.dash .gbar>div,.dash .row3 div{background:rgba(0,0,0,.28)!important;border:0}.dash-h{justify-content:center!important}.dash-h b{font-size:16px;letter-spacing:.04em}
 .gbar.g3{grid-template-columns:1.25fr 1fr 1fr}.gbar.g4{grid-template-columns:1.3fr 1fr 1fr 1fr}.gbar.g4 .gnc span{font-size:11px}.gnc.pps b{color:#c4b5fd}.gbar.g3 .gnc{flex-direction:column;justify-content:center;gap:4px;margin:0;padding:6px 4px;border-top:0;text-align:center}.gbar.g3 .gnc b{font-size:18px;padding:2px 10px;min-width:40px}.gnc.ld.on b{background:#38bdf8;border-color:#38bdf8;color:#03141c;box-shadow:none}
-.dash{padding:12px}.dash .dsum,.dash .gbar{margin-bottom:8px}.dash .dsum div,.dash .gbar>div{background:var(--card2);border:0}.dash .shares{margin:0}.dash .shares .btn{padding:10px 6px}.dash-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px}
+.dash{padding:12px}.dash .dsum,.dash .gbar{margin-bottom:8px}.dash .dsum div,.dash .gbar>div{background:var(--card2);border:0}.dash .shares{margin:0}.dash .shares .btn{padding:10px 6px}.dash-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px}button.dash-h{width:100%;border:0;background:none;color:var(--text);padding:0;position:relative}button.dash-h em{position:absolute;right:4px;top:-2px;font-style:normal;color:var(--hint);font-size:16px}.dmini{padding:8px}.dline{display:grid;grid-template-columns:repeat(4,1fr) 14px;align-items:stretch;gap:4px;width:100%;border:0;background:none;color:var(--text);padding:0;margin:0 0 8px;text-align:center}.dline span{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(0,0,0,.28);border-radius:10px;padding:6px 2px;min-width:0}.dline i{font-style:normal;font-size:var(--f1);color:var(--hint);white-space:nowrap}.dline b{font-size:var(--f3);font-weight:800;line-height:1.25;white-space:nowrap}.dline small{font-size:var(--f1);color:var(--hint);white-space:nowrap}.dline .ok b{color:var(--green)}.dline em{font-style:normal;color:var(--hint);align-self:center;font-size:14px}
 .kseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border-radius:12px;padding:4px}.kseg button{border:0;background:transparent;color:var(--hint);border-radius:9px;padding:8px 0;font-size:var(--f2);font-weight:600}.kseg button.on{background:var(--card);color:var(--accent);box-shadow:0 0 0 1.5px var(--accent) inset}.tgroup.idea{color:#c084fc}
+/* Выравнивание: во всех плитках подпись сверху, значение под ней на одной высоте */
+.dash .gbar.g4{grid-template-columns:repeat(4,1fr)}
+.dash .gbar.g4>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:7px 4px;margin:0;border-top:0;text-align:center;min-width:0}
+.dash .gbar.g4 .fields.calls>div{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;background:none!important}
+.dash .gbar.g4 label,.dash .gbar.g4 .gnc span{font-size:11px;line-height:14px;height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0;color:var(--hint)}
+.dash .gbar.g4 input,.dash .gbar.g4 .gnc b{box-sizing:border-box;height:34px;width:56px;min-width:0;padding:0 4px;font-size:18px;line-height:30px;text-align:center;border-radius:11px}
+.dsum div,.row3 div,.dline span{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.dsum span,.dsum i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 </style>
 </head>
 <body>
@@ -624,11 +610,18 @@ function renderFact() {
     const nHit = dayRows.filter(r => r.hit).length;
     const dayLd = (d.leads || []).filter(x => x.date === date && list.some(m => m.id === x.id)).length;
     const dayPps = list.reduce((a, m) => a + (facts[m.id] ? num(facts[m.id].pps) : 0), 0);
-    h = h.replace('<!--sum-->', '<div class="card dash"><div class="dash-h"><b>Дашборд</b></div><div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
+    // Дашборд дня: по умолчанию свёрнут в одну строку итогов, по нажатию раскрывается полностью
+    const shares = '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button></div>';
+    if (!S.dashOpen) {
+      const sc = (l, f, p2, m) => '<span class="' + (p2 > 0 && f >= p2 ? 'ok' : '') + '"><i>' + l + '</i><b>' + (m ? mM(f) : fmt(f)) + '</b><small>из ' + (m ? mM(p2) : fmtMeet(p2)) + '</small></span>';
+      h = h.replace('<!--sum-->', '<div class="card dash dmini"><button class="dline" id="dOpen" aria-label="Раскрыть дашборд">' + sc('Встречи', tot.meet, totP.meet) + sc('Объём', tot.vol, totP.vol, 1) + sc('Оплаты', tot.pay, totP.pay, 1) +
+        '<span class="' + (nHit ? 'ok' : '') + '"><i>В цели</i><b>' + nHit + '</b><small>из ' + list.length + '</small></span><em>⌄</em></button>' + shares + '</div>');
+    } else
+    h = h.replace('<!--sum-->', '<div class="card dash"><button class="dash-h dfold" id="dFold"><b>Дашборд</b><em>⌃</em></button><div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>' +
       '<div class="gbar g3 g4"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
       '<div class="gnc pps"><span>ППС</span><b>' + dayPps + '</b></div><div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых</span><b>' + dayNc + '</b></div><div class="gnc ld' + (dayLd ? ' on' : '') + '"><span>Наработок</span><b>' + dayLd + '</b></div></div>' +
-      '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button></div></div>');
+      shares + '</div>');
   }
   $('#app').innerHTML = h;
   bindNav(() => { flushAutoSave(); S.factDate = shiftDate(date, -1); render(); }, () => { flushAutoSave(); S.factDate = shiftDate(date, 1); render(); });
@@ -645,12 +638,15 @@ function renderFact() {
   document.querySelectorAll('.crow .mpp').forEach(el => el.onclick = ev => { if (ev.target.closest('button,.nm-link,input')) return; const b = el.querySelector('[data-fold]'); if (b) fold(Number(b.dataset.fold)); });
   document.querySelectorAll('.ldp').forEach(b => b.onclick = () => leadForm(d, Number(b.dataset.id), null, date));
   document.querySelectorAll('.ldm').forEach(b => b.onclick = () => { const id = Number(b.dataset.id), ld = leadsOf(d, id).filter(x => x.date === date); const x = ld[ld.length - 1]; if (x && confirm('Убрать наработку «' + x.company + '»?')) leadDel(d, x); });
+  document.querySelectorAll('[data-spec]').forEach(el => el.onclick = () => { S.specOpen = S.specOpen || {}; S.specOpen[date + '|' + el.dataset.spec] = 1; render(); const i = document.querySelector('.crow input[data-k="spec"]'); if (i) i.focus(); });
   document.querySelectorAll('[data-pledit]').forEach(el => el.onclick = () => { S.plEdit = S.plEdit || {}; S.plEdit[date + '|' + el.dataset.pledit] = 1; render(); const i = document.querySelector('.fields.pl[data-id="' + el.dataset.pledit + '"] input'); if (i) i.focus(); });
   bindCardLinks(month);
   // накопительно с начала месяца по вчерашний день: к нему прибавляется факт сегодняшнего дня
   const prevDate = d.workdays.filter(x => x < date).pop() || null, prevTot = zero();
   { const ids = new Set(list.map(m => m.id)); d.facts.filter(f => f.date < date && ids.has(f.id)).forEach(f => add(prevTot, f)); }
   const dayInfo = { date, rows: dayRows, tot, totP, prevDate, prevTot, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
+  if ($('#dOpen')) $('#dOpen').onclick = () => { S.dashOpen = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
+  if ($('#dFold')) $('#dFold').onclick = () => { S.dashOpen = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} flushAutoSave(); render(); };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
   if ($('#shFact')) $('#shFact').onclick = () => shareDay('fact', dayInfo);
   document.querySelectorAll('.po').forEach(b => b.onclick = () => togglePo(d, date, Number(b.dataset.id)));
@@ -681,6 +677,10 @@ function specBlock(d, m, p, f, e, date) {
   const r = ratio(total, num(p.taskPlan));
   const val = e && 'spec' in e ? e.spec : f && f.spec ? fmtIn(f.spec) : '';
   const due = p.taskDue ? ' <small class="sdue' + (p.taskDue < TODAY && r < 1 ? ' late' : '') + '">до ' + shortDate(p.taskDue) + '</small>' : '';
+  // Свёрнуто — одна строка «Задача … N из M», поле «Сделано сегодня» открывается по нажатию (или если сегодня уже что-то внесено)
+  const k = date + '|' + m.id;
+  if (!(S.specOpen && S.specOpen[k]) && !val) return '<button class="specl" data-spec="' + m.id + '"><span>' + esc(p.task || 'Спецзадача') + '</span>' +
+    (p.taskPlan ? '<b style="color:' + col(r) + '">' + fmtIn(total) + ' из ' + fmtIn(p.taskPlan) + '</b>' : '') + '<i>+</i></button>';
   return '<div class="spec"><div class="spec-h"><span>' + esc(p.task || 'Спецзадача') + due + '</span>' +
     (p.taskPlan ? '<b style="color:' + col(r) + '">' + fmtIn(total) + ' из ' + fmtIn(p.taskPlan) + ' за месяц</b>' : '') + '</div>' +
     '<div class="fields one" data-kind="fact" data-id="' + m.id + '"><div><label>Сделано сегодня</label><input data-k="spec" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '"></div></div></div>';
@@ -1266,11 +1266,11 @@ function renderReport() {
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
-  h += groupCard(st.total, st, d) + '<button class="btn ghost" id="share" style="margin:0 0 10px">Отчёт</button>' + ratingCard(d, st) + funnelCard(d, st) + weeksCard(d, st) + newcCard(st) + poCard(st) + callsCard(d);
+  h += groupCard(st.total, st, d) + '<button class="btn ghost" id="share" style="margin:0 0 10px">Отчёт</button>' + ratingCard(d, st) + funnelCard(d, st) + weeksCard(d, st) + activityCard(d, st);
   h += '<div class="card"><b>Динамика группы</b><div class="hint">нарастающим итогом, % от плана · пунктир — целевой график</div>' + chart(d, st) + '</div>';
 
-  const rows = st.rows.slice().sort((a, b) => (ratio(b.fact.vol, b.plan.vol) ?? -1) - (ratio(a.fact.vol, a.plan.vol) ?? -1));
-  rows.forEach(r => h += mppCard(r, st, d));
+  // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
+  st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
   h += '<a class="link" href="#" id="sheet">Открыть Google Таблицу ↗</a>';
   $('#app').innerHTML = h;
   bindNav(prevM, nextM); bindSeg();
@@ -1580,6 +1580,19 @@ function funnelCard(d, st) {
   rows.forEach(r => h += line(r.name, calc([r.id]), '', r.id));
   h += line('Группа', calc(rows.map(r => r.id)), 'tot');
   return h + '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага: наработки из встреч, согласие из наработок, новые клиенты из встреч.</div></div>';
+}
+// Активности месяца одним блоком: новые клиенты, полевое обучение, звонки в горячий час
+function activityCard(d, st) {
+  const nc = st.rows.reduce((a, r) => a + r.newc, 0), po = st.rows.reduce((a, r) => a + r.po, 0);
+  const cl = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1), calls = cl.reduce((a, c) => a + c.calls, 0);
+  const who = k => st.rows.filter(r => r[k]).sort((a, b) => b[k] - a[k]).map(r => esc(r.name.split(' ')[0]) + ' ' + r[k]).join(' · ');
+  const meetAll = st.rows.reduce((a, r) => a + r.fact.meet, 0);
+  const noPo = st.rows.filter(r => r.hasPlan && !r.po).map(r => esc(r.name.split(' ')[0]));
+  const line = (t, v, cls, sub) => '<div class="act"><div><b>' + t + '</b><small>' + sub + '</small></div><span class="' + cls + '">' + v + '</span></div>';
+  return '<div class="card"><div class="mpp"><b>Активности</b><span class="hint">за месяц</span></div>' +
+    line('Новые клиенты', nc, nc ? 'y' : '', nc ? who('newc') + ' · конверсия ' + convText(meetAll, nc) : 'кнопка «+» у «Новый» во вкладке дня') +
+    line('Полевое обучение', po, po ? 'g' : '', (po ? who('po') : 'ещё не проводилось') + (noPo.length && po ? ' · без ПО: ' + noPo.join(', ') : '')) +
+    line('Звонки в ГЧ', fmt(calls), calls ? 'g' : '', calls ? 'в среднем ' + fmt(calls / cl.length) + ' в день · ' + shortDate(cl[cl.length - 1].date) + ': ' + fmt(cl[cl.length - 1].calls) : 'поле вверху вкладки дня') + '</div>';
 }
 function newcCard(st) {
   const total = st.rows.reduce((a, r) => a + r.newc, 0);
