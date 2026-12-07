@@ -1080,13 +1080,13 @@ function addWorkdays(date, n, d) {
 function drawDay(mode, I) {
   const S2 = 2, W = 540, P = 24, rows = I.rows, RH = mode === 'fact' ? 44 : 34;
   const TOP = mode === 'fact' ? (I.prevTot ? 242 : 222) : 196;
-  const MAXB = 6;
+  const TH = 62, TG = 6, NC = 3;   // кубики: по три в ряд, показываем всё
   const blocks = mode !== 'plan' ? [] : [
     { title: 'РЕШЕНИЯ ПО НАРАБОТКАМ', all: I.dueLeads || [], kind: 'lead' },
     { title: 'ПРОДЛЕНИЯ · РЕШЕНИЕ И КО НА СЕГОДНЯ', all: I.dueRenew || [], kind: 'rn', col: '#22c55e' },
     { title: 'ЗАДАЧИ ГРУППЫ · ДО ' + shortDate(I.d2 || I.date), all: I.dueTasks || [], kind: 'task' },
-  ].filter(b => b.all.length).map(b => Object.assign(b, { list: b.all.slice(0, MAXB), more: Math.max(0, b.all.length - MAXB) }));
-  const H = TOP + 40 + rows.length * RH + 16 + blocks.reduce((a, b) => a + 40 + b.list.length * 42 + (b.more ? 22 : 0), 0) + 10;
+  ].filter(b => b.all.length);
+  const H = TOP + 40 + rows.length * RH + 16 + blocks.reduce((a, b) => a + 44 + Math.ceil(b.all.length / NC) * (TH + TG), 0) + 10;
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
   if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
@@ -1142,25 +1142,29 @@ function drawDay(mode, I) {
     if (mode === 'fact' && (r.nc || r.po)) { c.fillStyle = Y; c.font = F(600, 10); c.fillText((r.nc ? 'НК ' + r.nc : '') + (r.nc && r.po ? ' · ' : '') + (r.po ? 'ПО' : ''), cols[0], y + 15); }
     y += RH;
   });
-  // снизу — решения по наработкам, продления на сегодня (решение / КО) и задачи группы на Д+2; в каждом блоке до 6 строк
+  // снизу — решения по наработкам, продления на сегодня (решение / КО) и задачи группы на Д+2: кубиками по три в ряд, без обрезки списка
   const fit = (t, w) => { let nm = String(t); while (c.measureText(nm).width > w && nm.length > 3) nm = nm.slice(0, -2) + '…'; return nm; };
+  const wrap2 = (t, w) => { const out = []; let line = ''; String(t).split(/\s+/).forEach(wd => { const t2 = line ? line + ' ' + wd : wd; if (c.measureText(t2).width > w && line) { out.push(line); line = wd; } else line = t2; }); if (line) out.push(line); if (out.length > 2) { out.length = 2; out[1] = fit(out[1] + '…', w); } return out; };
+  const TW = (W - 2 * P - 16 - TG * (NC - 1)) / NC;
   blocks.forEach(b => {
     y += 6; c.fillStyle = '#223028'; c.fillRect(P + 8, y - 14, W - 2 * P - 16, 1);
-    c.fillStyle = b.col || HN; c.font = F(600, 11); c.fillText(b.title, P + 8, y + 8); y += 34;
-    b.list.forEach(x => {
+    c.fillStyle = b.col || HN; c.font = F(600, 11); c.fillText(b.title + '  ·  ' + b.all.length, P + 8, y + 8); y += 22;
+    b.all.forEach((x, i) => {
+      const tx = P + 8 + (i % NC) * (TW + TG), ty = y + Math.floor(i / NC) * (TH + TG);
       const late = (x.due || x.date) < I.date;
-      let name, sub, right, rc, sub2 = '';
-      if (b.kind === 'lead') { name = x.company; sub = x.mpp + (x.vol ? ' · ' + money(x.vol) : ''); right = late ? 'срок был ' + shortDate(x.due) : 'сегодня'; rc = late ? R : G; if (x.moved) sub2 = 'перенос' + (x.moved > 1 ? ' ×' + x.moved : ''); }
-      else if (b.kind === 'rn') { name = x.firm; sub = (x.mpp || '').split(',')[0] + ' · ' + (x.ko ? 'контроль оплаты' : (x.note || 'решение')); right = late ? 'было ' + shortDate(x.date) : x.ko ? 'оплата' : 'решение'; rc = late ? R : x.ko ? G : Y; }
-      else { name = x.text; sub = x.who; right = late ? 'срок был ' + shortDate(x.due) : x.due === I.date ? 'сегодня' : shortDate(x.due); rc = late ? R : x.due === I.date ? Y : HN; }
-      c.fillStyle = T; c.font = F(600, 14); c.fillText(fit(name, 330), P + 8, y);
-      c.fillStyle = HN; c.font = F(400, 11); c.fillText(fit(sub, 330), P + 8, y + 15);
-      c.textAlign = 'right'; c.font = F(700, 12); c.fillStyle = rc; c.fillText(right, W - P - 8, y);
-      if (sub2) { c.fillStyle = Y; c.font = F(700, 11); c.fillText(sub2, W - P - 8, y + 15); }
-      c.textAlign = 'left';
-      y += 42;
+      let name, who, tag, rc;
+      if (b.kind === 'lead') { name = x.company; who = x.mpp; tag = late ? 'было ' + shortDate(x.due) : 'сегодня'; rc = late ? R : G; if (x.moved) tag += ' · перенос' + (x.moved > 1 ? '×' + x.moved : ''); }
+      else if (b.kind === 'rn') { name = x.firm; who = (x.mpp || '').split(',')[0]; tag = late ? 'было ' + shortDate(x.date) : x.ko ? 'оплата' : 'решение'; rc = late ? R : x.ko ? G : Y; }
+      else { name = x.text; who = x.who; tag = late ? 'было ' + shortDate(x.due) : x.due === I.date ? 'сегодня' : shortDate(x.due); rc = late ? R : x.due === I.date ? Y : HN; }
+      c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(tx, ty, TW, TH, 10); c.fill();
+      c.fillStyle = rc; c.beginPath(); c.roundRect(tx, ty, TW, 3, [10, 10, 0, 0]); c.fill();
+      c.font = F(600, 11); c.fillStyle = T;
+      wrap2(name, TW - 16).forEach((ln, k) => c.fillText(ln, tx + 8, ty + 18 + k * 13));
+      c.font = F(700, 10); c.fillStyle = rc; c.textAlign = 'right'; c.fillText(tag, tx + TW - 8, ty + TH - 8);
+      const tw = c.measureText(tag).width; c.textAlign = 'left';
+      c.font = F(500, 10); c.fillStyle = HN; c.fillText(fit(who, TW - 22 - tw), tx + 8, ty + TH - 8);
     });
-    if (b.more) { c.fillStyle = HN; c.font = F(500, 12); c.fillText('и ещё ' + b.more, P + 8, y - 4); y += 22; }
+    y += Math.ceil(b.all.length / NC) * (TH + TG) + 22;
   });
   return cv;
 }
