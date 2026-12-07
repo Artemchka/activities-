@@ -243,7 +243,7 @@ svg text{fill:var(--hint);font-size:10px}
 .lbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.lbtn button{height:36px;border-radius:10px;font-weight:700;font-size:13px;border:1.5px solid var(--bd);background:var(--card2);color:var(--text)}.lbtn .yes{border-color:var(--green);color:var(--green)}.lbtn .no{color:var(--red)}
 .rseg{margin-bottom:10px}.dsum.lb3{grid-template-columns:repeat(3,1fr)}.dsum.lb3 i{white-space:normal}
 .lbk{padding:8px 0;border-top:1px solid var(--line)}.lbt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lbt b{font-size:14px}.lbt b small{font-weight:400;color:var(--hint);font-size:12px}.lbt span{font-size:13px;font-weight:700;white-space:nowrap}.lbar{height:8px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}.lbar i{display:block;height:100%;border-radius:5px}
-.lday{display:grid;grid-template-columns:52px 1fr 64px 64px;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;align-items:baseline}.lday span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lday span:nth-child(3),.lday span:nth-child(4){text-align:right;font-weight:700}.lday span:nth-child(4){color:var(--green)}.lday.fh{border-top:0;font-size:11px;color:var(--hint)}.lday.fh span{font-weight:400!important;color:var(--hint)!important}.lday.late span:first-child{color:var(--red);font-weight:700}.lday.today span:first-child{color:var(--green);font-weight:700}
+.lday{display:grid;grid-template-columns:52px 1fr 64px 64px;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;align-items:baseline}.lday span:nth-child(2){min-width:0}.lday span:nth-child(2) em{display:block;font-style:normal;min-width:0;line-height:1.25}.lday span:nth-child(2) em+em{margin-top:5px}.lday span:nth-child(2) em>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lday span:nth-child(2) em small{display:block;color:var(--hint);font-size:11px;font-weight:400}.lcnav{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--hint)}.lcnav button{border:0;background:var(--card2);color:var(--accent);width:26px;height:26px;border-radius:8px;font-size:16px;padding:0}.lcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.lcal .lw{font-size:10px;color:var(--hint);text-align:center;padding-bottom:2px}.lcal .lw.we{opacity:.6}.lc{min-height:52px;border:1px solid transparent;background:var(--card2);border-radius:8px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text);font:inherit;min-width:0}.lc.empty{background:none}.lc.we{opacity:.55}.lc b{font-size:11px;font-weight:600;color:var(--hint)}.lc.has b{color:var(--text)}.lc.today{border-color:var(--ytxt)}.lc.sel{border-color:var(--green);background:var(--tabon)}.lc .ld{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}.lc .ld i,.lcleg i{font-style:normal;font-size:10px;font-weight:800;min-width:14px;height:14px;line-height:14px;border-radius:7px;text-align:center;padding:0 3px;color:#071009}.lc small{font-size:9.5px;color:var(--hint);white-space:nowrap}i.k-plan{background:#38bdf8}i.k-late{background:var(--red)}i.k-yes{background:var(--green)}i.k-no{background:#8b8f94}.lcleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11px;color:var(--hint)}.lcleg i{display:inline-block;min-width:10px;width:10px;height:10px;padding:0;margin-right:4px;vertical-align:-1px}.lcsel{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.lst{font-weight:700}.lst.k-plan{color:#38bdf8}.lst.k-late{color:var(--red)}.lst.k-yes{color:var(--green)}.lst.k-no{color:var(--hint)}.lday span:nth-child(3),.lday span:nth-child(4){text-align:right;font-weight:700}.lday span:nth-child(4){color:var(--green)}.lday.fh{border-top:0;font-size:11px;color:var(--hint)}.lday.fh span{font-weight:400!important;color:var(--hint)!important}.lday.late span:first-child{color:var(--red);font-weight:700}.lday.today span:first-child{color:var(--green);font-weight:700}
 .lmpp{display:grid;grid-template-columns:1.3fr .7fr 1fr .6fr;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center;text-align:center}.lmpp span:first-child{text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lmpp i{display:block;font-style:normal;font-size:11px;color:var(--hint)}.lmpp.fh{border-top:0;font-size:11px;color:var(--hint)}
 .badge.ylw2{background:rgba(250,204,21,.14);color:var(--ytxt)}
 .pltxt{display:flex;align-items:baseline;gap:8px;width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:2px 0 10px;margin:2px 0 10px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
@@ -599,7 +599,7 @@ function renderFact() {
           '<div class="rowcap">План на день <i>' + (pe ? 'изменён' : 'правка') + '</i></div>' +
           '<div class="fields f4 pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', '', pv('meet')) + field('pps', '', pv('pps')) + field('vol', '', pv('vol')) + field('pay', '', pv('pay')) + '</div>' +
           '<div class="rowcap">Факт</div>'
-        : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b>' + fmt(dp.meet) + ' встр' + (num(dp.pps) ? ' · ППС ' + fmt(dp.pps) : '') + ' · ' + mK(dp.vol) + ' · ' + mK(dp.pay) + '</b><i>' + (c ? 'свой' : p ? 'из месячного' : 'по умолчанию') + ' ✎</i></button>' +
+        : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b>' + fmt(dp.meet) + ' встр · ' + mK(dp.vol) + ' · ' + mK(dp.pay) + '</b><i>' + (c ? 'свой' : p ? 'из месячного' : 'по умолчанию') + ' ✎</i></button>' +
           '<div class="flabels f4"><span>Встречи</span><span>ППС</span><span>Объём</span><span>Оплаты</span></div>') +
       '<div class="fields f4" data-kind="fact" data-id="' + m.id + '" data-plan="' + [dp.meet, dp.vol, dp.pay, dp.pps].map(num).join(',') + '">' + field('meet', '', v('meet')) + field('pps', '', v('pps')) + field('vol', '', v('vol'), 1) + field('pay', '', v('pay'), 1) + '</div>' +
       '<div class="ncrow' + (nc ? ' on' : '') + '"><span>Новый</span><div class="ncctl">' +
@@ -1201,23 +1201,41 @@ function leadsBoardHtml(d, st) {
     '<div class="dsum lb3"><div class="ok"><span>Согласие</span><b>' + yes.length + '</b><i>' + mK(sv(yes)) + ' · опл ' + mK(sp(yes)) + '</i></div>' +
     '<div><span>Отказ</span><b style="color:var(--red)">' + no.length + '</b><i>' + mK(sv(no)) + '</i></div>' +
     '<div><span>Конверсия</span><b>' + (dec.length ? Math.round(yes.length / dec.length * 100) + '%' : '—') + '</b><i>из ' + dec.length + ' решённых</i></div></div></div>';
-  // график решений: корзины по срокам
-  const t = TODAY, wd = (utc(t).getUTCDay() + 6) % 7, wEnd = shiftDate(t, 6 - wd), nwEnd = shiftDate(wEnd, 7), mEnd = m + '-31';
-  const B = [
-    { k: 'late', l: 'Просрочено', f: x => x.due && x.due < t, c: 'var(--red)' },
-    { k: 'week', l: 'Эта неделя', s: 'до ' + shortDate(wEnd), f: x => x.due && x.due >= t && x.due <= wEnd, c: 'var(--green)' },
-    { k: 'next', l: 'Следующая неделя', s: shortDate(shiftDate(wEnd, 1)) + '–' + shortDate(nwEnd), f: x => x.due && x.due > wEnd && x.due <= nwEnd, c: '#38bdf8' },
-    { k: 'later', l: 'Позже в месяце', f: x => x.due && x.due > nwEnd && x.due <= mEnd, c: '#a78bfa' },
-    { k: 'nextm', l: 'Следующие месяцы', f: x => x.due && x.due > mEnd, c: 'var(--hint)' },
-    { k: 'none', l: 'Без даты решения', f: x => !x.due, c: 'var(--c-pace)' },
-  ].map(b => Object.assign(b, { list: open.filter(b.f) })).filter(b => b.list.length);
-  const mx = Math.max(1, ...B.map(b => sv(b.list)));
-  h += '<div class="card"><div class="mpp"><b>График решений</b><span class="hint">потенциал по срокам</span></div>';
-  if (!B.length) h += '<div class="hint">Наработок в работе нет. Добавляйте их во вкладке «День» или в карточке МПП.</div>';
-  B.forEach(b => {
-    h += '<div class="lbk"><div class="lbt"><b>' + b.l + (b.s ? ' <small>' + b.s + '</small>' : '') + '</b><span>' + b.list.length + ' · ' + mK(sv(b.list)) + (sp(b.list) ? ' · опл ' + mK(sp(b.list)) : '') + '</span></div>' +
-      '<div class="lbar"><i style="width:' + Math.max(2, sv(b.list) / mx * 100) + '%;background:' + b.c + '"></i></div></div>';
-  });
+  // Календарь решений: в каждом дне — сколько решений и на какую сумму. План (в работе) — по дате решения,
+  // принятые — по дате статуса: согласие зелёным, отказ красным. Нажатие на день — список клиентов ниже
+  const t = TODAY, cm = S.lcalM || m;
+  const nm = id => esc(name(id).split(' ')[0]);
+  const byDay = {};
+  const put = (dt, x, kind) => { if (dt && dt.slice(0, 7) === cm) (byDay[dt] = byDay[dt] || []).push({ x, kind }); };
+  open.forEach(x => put(x.due, x, x.due < t ? 'late' : 'plan'));
+  L.filter(x => x.st !== 'в работе' && x.at).forEach(x => put(x.at.slice(0, 10), x, x.st === 'согласие' ? 'yes' : 'no'));
+  const a0 = ymd(cm + '-01'), nDays = new Date(Date.UTC(a0[0], a0[1], 0)).getUTCDate(), lead0 = (utc(cm + '-01').getUTCDay() + 6) % 7;
+  h += '<div class="card"><div class="mpp"><b>Календарь решений</b><span class="lcnav"><button id="lcPrev">‹</button><span>' + monthLabel(cm) + '</span><button id="lcNext">›</button></span></div>' +
+    '<div class="lcal"><span class="lw">Пн</span><span class="lw">Вт</span><span class="lw">Ср</span><span class="lw">Чт</span><span class="lw">Пт</span><span class="lw we">Сб</span><span class="lw we">Вс</span>';
+  for (let i = 0; i < lead0; i++) h += '<span class="lc empty"></span>';
+  for (let dd = 1; dd <= nDays; dd++) {
+    const dt = cm + '-' + pad(dd), it = byDay[dt] || [], dow = (lead0 + dd - 1) % 7;
+    const cnt = k => it.filter(y => y.kind === k).length;
+    const sum = it.reduce((a, y) => a + num(y.x.vol), 0);
+    const dots = ['plan', 'late', 'yes', 'no'].map(k => cnt(k) ? '<i class="k-' + k + '">' + cnt(k) + '</i>' : '').join('');
+    h += '<button class="lc' + (dt === t ? ' today' : '') + (dow > 4 ? ' we' : '') + (it.length ? ' has' : '') + (S.lcalDay === dt ? ' sel' : '') + '" data-lcd="' + dt + '"><b>' + dd + '</b>' +
+      (it.length ? '<span class="ld">' + dots + '</span><small>' + (sum ? kShort(sum) : '') + '</small>' : '') + '</button>';
+  }
+  h += '</div><div class="lcleg"><span><i class="k-plan"></i>ожидается</span><span><i class="k-late"></i>просрочено</span><span><i class="k-yes"></i>согласие</span><span><i class="k-no"></i>отказ</span></div>';
+  const sel = S.lcalDay && S.lcalDay.slice(0, 7) === cm ? byDay[S.lcalDay] || [] : null;
+  if (sel) {
+    h += '<div class="lcsel"><div class="flbl">' + dateLabel(S.lcalDay) + ' · ' + sel.length + ' ' + plural(sel.length, 'решение', 'решения', 'решений') + '</div>';
+    if (!sel.length) h += '<div class="hint">В этот день решений нет</div>';
+    sel.forEach(({ x, kind }) => {
+      h += '<div class="lead" data-blid="' + x.lid + '"><div class="lt"><b>' + esc(x.company) + '</b><span class="hint">' + esc(name(x.id)) + '</span></div>' +
+        '<div class="ls"><span>' + (num(x.vol) ? 'объём ' + mK(x.vol) : 'объём —') + ' · ' + (num(x.pay) ? 'опл ' + mK(x.pay) : 'опл —') + '</span>' +
+        '<span class="lst k-' + kind + '">' + ({ plan: 'ожидается', late: 'просрочено', yes: 'согласие', no: 'отказ' })[kind] + '</span></div>' +
+        (kind === 'plan' || kind === 'late' ? '<div class="lbtn"><button class="no" data-lst="отказ">Отказ</button><button class="yes" data-lst="согласие">Согласие</button></div>' : '') + '</div>';
+    });
+    h += '</div>';
+  }
+  const nodate = open.filter(x => !x.due);
+  if (nodate.length) h += '<div class="hint" style="margin-top:10px">Без даты решения: ' + nodate.length + ' · ' + mK(sv(nodate)) + ' — их видно в списке «Все наработки в работе»</div>';
   // по датам с нарастающим итогом
   const dated = open.filter(x => x.due).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
   if (dated.length) {
@@ -1226,7 +1244,7 @@ function leadsBoardHtml(d, st) {
     h += '<div class="flbl" style="margin-top:12px">По дням</div><div class="lday fh"><span>Дата</span><span>Компании</span><span>Объём</span><span>Итого</span></div>';
     Object.keys(days).forEach(dt => {
       const a = days[dt]; run += sv(a);
-      h += '<div class="lday' + (dt < t ? ' late' : dt === t ? ' today' : '') + '"><span>' + shortDate(dt) + '</span><span>' + a.map(x => esc(x.company)).join(', ') + '</span><span>' + mK(sv(a)) + '</span><span>' + mK(run) + '</span></div>';
+      h += '<div class="lday' + (dt < t ? ' late' : dt === t ? ' today' : '') + '"><span>' + shortDate(dt) + '</span><span>' + a.map(x => '<em><span>' + esc(x.company) + '</span><small>' + nm(x.id) + '</small></em>').join('') + '</span><span>' + mK(sv(a)) + '</span><span>' + mK(run) + '</span></div>';
     });
   }
   h += '</div>';
@@ -1254,6 +1272,10 @@ function leadsBoardHtml(d, st) {
   return h;
 }
 function bindLeadsBoard(d) {
+  document.querySelectorAll('[data-lcd]').forEach(el => el.onclick = () => { S.lcalDay = S.lcalDay === el.dataset.lcd ? null : el.dataset.lcd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
+  const lcm = S.lcalM || d.month;
+  if ($('#lcPrev')) $('#lcPrev').onclick = () => { S.lcalM = shiftMonth(lcm, -1); S.lcalDay = null; render(); };
+  if ($('#lcNext')) $('#lcNext').onclick = () => { S.lcalM = shiftMonth(lcm, 1); S.lcalDay = null; render(); };
   document.querySelectorAll('.lead[data-blid]').forEach(el => el.onclick = e => {
     const x = (d.leads || []).find(y => y.lid === Number(el.dataset.blid)); if (!x) return;
     const st = e.target.closest('[data-lst]');
