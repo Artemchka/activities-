@@ -1391,7 +1391,7 @@ function renewPeriods() {
 function renewPick(rows, k) { const p = renewPeriods()[k]; return rows.filter(r => r.date ? r.date <= p.to : !!p.nodate); }
 function renewBoardHtml() {
   const R = S.renew, P = renewPeriods();
-  let h = '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из сводной</span></div>' +
+  let h = (R && R.stat ? renewDashHtml(R.stat) : '') + '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из сводной</span></div>' +
     '<div class="hint">Картинка в бот: решение «думает» или не стоит, плюс КО — продлены, но ещё не оплатили. Просроченные — сверху, без даты — в выгрузке на месяц.</div>' +
     '<div class="rnb">' + Object.keys(P).map(k => '<button data-rn="' + k + '">' + P[k].name + '<small>' + P[k].sub + '</small></button>').join('') + '</div>';
   if (R && R.rows) {
@@ -1402,6 +1402,19 @@ function renewBoardHtml() {
   h += '<div class="rnsrc">' + (R && R.file ? 'Сводная: <a href="#" id="rnOpen">' + esc(R.file) + ' · ' + esc(R.sheet) + ' ↗</a><br>' : '') + '<a href="#" id="rnLink">' + (R && R.file ? 'Сменить ссылку на сводную' : 'Указать ссылку на сводную') + '</a> · <a href="#" id="rnLoad">обновить</a></div></div>';
   if (R && R.rows) h += renewPayCalHtml(R.rows.filter(r => r.ko));
   return h;
+}
+// Дашборд продлений группы — как «Наработки группы»: подошло / продлено / % по грузу, думают / КО / отказ
+function renewDashHtml(st) {
+  const g = k => st[k] || { n: 0, vol: 0, volNew: 0 };
+  const came = g('came'), yes = g('yes'), think = g('think'), ko = g('ko'), no = g('no');
+  const pct = came.vol ? Math.round(yes.volNew / came.vol * 100) + '%' : '—';
+  return '<div class="card dash"><div class="dash-h"><b>Продления группы</b></div><div class="dsum lb3">' +
+    '<div><span>Подошло</span><b>' + came.n + '</b><i>груз ' + mK(came.vol) + '</i></div>' +
+    '<div class="ok"><span>Продлено</span><b>' + yes.n + '</b><i>' + mK(yes.volNew) + '</i></div>' +
+    '<div><span>% продления</span><b>' + pct + '</b><i>по грузу</i></div></div>' +
+    '<div class="dsum lb3"><div><span>Думают</span><b style="color:var(--ytxt)">' + think.n + '</b><i>' + mK(think.vol) + '</i></div>' +
+    '<div><span>На КО</span><b style="color:var(--green)">' + ko.n + '</b><i>' + mK(ko.volNew) + '</i></div>' +
+    '<div><span>Отказ</span><b style="color:var(--red)">' + no.n + '</b><i>' + mK(no.vol) + '</i></div></div></div>';
 }
 // Календарь оплат: только КО (продлен, но не оплачен) — по дате оплаты из сводной; прошедшие даты красным
 function renewPayCalHtml(ko) {
