@@ -1422,10 +1422,10 @@ function drawRenew(list, P, R) {
   const mc = document.createElement('canvas').getContext('2d');
   const wrap = (txt, w, font, max) => { mc.font = font; const out = []; let line = ''; String(txt).split(/\s+/).forEach(wd => { const t2 = line ? line + ' ' + wd : wd; if (mc.measureText(t2).width > w && line) { out.push(line); line = wd; } else line = t2; }); if (line) out.push(line); if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out; };
   const det = r => [r.vol || r.volNew ? 'объём ' + (r.vol ? mK(r.vol) : '—') + (r.volNew && r.volNew !== r.vol ? ' → ' + mK(r.volNew) : '') : '', r.pay ? 'оплаты ' + mK(r.pay) : '', r.city && !/^астана$/i.test(r.city) ? r.city : '', r.st].filter(Boolean).join(' · ');
-  const FN = F(600, 14), FD = F(500, 12), FC = F('italic 400', 12);
-  const itemH = r => wrap(r.firm, 350, FN, 2).length * 19 + (det(r) ? 17 : 0) + (r.note ? wrap(r.note, 440, FC, 2).length * 16 : 0) + 14;
+  const FN = F(600, 14), FD = F(500, 12), FC = F('italic 400', 13);
+  const itemH = r => wrap(r.firm, 350, FN, 2).length * 19 + (r.note ? wrap(r.note, 440, FC, 2).length * 17 : 0) + 14;
   names.forEach(n => by[n].sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : b.volNew - a.volNew));
-  const H = 118 + names.reduce((s, n) => s + 42 + by[n].reduce((t, r) => t + itemH(r), 0), 0) + 30;
+  const H = 118 + names.reduce((s, n) => s + 48 + by[n].reduce((t, r) => t + itemH(r), 0), 0) + 30;
   const S2 = H > 4200 ? 1 : 2;
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
@@ -1442,9 +1442,9 @@ function drawRenew(list, P, R) {
   names.forEach(n => {
     const a = by[n];
     c.fillStyle = '#223028'; c.fillRect(PD + 8, y - 8, W - 2 * PD - 16, 1);
-    c.fillStyle = T; c.font = F(800, 15); c.fillText(n, PD + 8, y + 14);
-    c.fillStyle = HN; c.font = F(500, 12); c.textAlign = 'right'; c.fillText(a.length + ' · ' + mK(a.reduce((s, r) => s + (r.volNew || r.vol), 0)), W - PD - 8, y + 14); c.textAlign = 'left';
-    y += 42;
+    c.fillStyle = G; c.font = F(800, 19); c.fillText(n, PD + 8, y + 18);
+    c.fillStyle = HN; c.font = F(600, 13); c.textAlign = 'right'; c.fillText(a.length + ' ' + plural(a.length, 'клиент', 'клиента', 'клиентов'), W - PD - 8, y + 18); c.textAlign = 'left';
+    y += 48;
     a.forEach(r => {
       const lt = r.date && r.date < TODAY, td = r.date === TODAY, colr = lt ? RD : td ? Y : HN;
       const fl = wrap(r.firm, 350, FN, 2);
@@ -1453,8 +1453,7 @@ function drawRenew(list, P, R) {
       c.textAlign = 'right'; c.font = F(700, 12); c.fillStyle = colr;
       c.fillText(!r.date ? 'без даты' : lt ? 'было ' + shortDate(r.date) : td ? 'сегодня' : shortDate(r.date), W - PD - 8, y); c.textAlign = 'left';
       y += fl.length * 19;
-      const dt = det(r); if (dt) { c.fillStyle = HN; c.font = FD; c.fillText(dt, PD + 30, y - 2); y += 17; }
-      if (r.note) { c.fillStyle = '#a9b8ad'; wrap(r.note, 440, FC, 2).forEach(ln => { c.font = FC; c.fillText(ln, PD + 30, y - 2); y += 16; }); }
+      if (r.note) { c.fillStyle = '#a9b8ad'; wrap(r.note, 440, FC, 2).forEach(ln => { c.font = FC; c.fillText(ln, PD + 30, y); y += 17; }); }
       y += 14;
     });
   });
