@@ -1400,7 +1400,39 @@ function renewBoardHtml() {
       (late ? '<span class="lt">просрочено <b>' + late + '</b></span>' : '') + (nd ? '<span>без даты <b>' + nd + '</b></span>' : '') + '</div>';
   }
   h += '<div class="rnsrc">' + (R && R.file ? 'Сводная: <a href="#" id="rnOpen">' + esc(R.file) + ' · ' + esc(R.sheet) + ' ↗</a><br>' : '') + '<a href="#" id="rnLink">' + (R && R.file ? 'Сменить ссылку на сводную' : 'Указать ссылку на сводную') + '</a> · <a href="#" id="rnLoad">обновить</a></div></div>';
+  if (R && R.rows) h += renewPayCalHtml(R.rows.filter(r => r.ko));
   return h;
+}
+// Календарь оплат: только КО (продлен, но не оплачен) — по дате оплаты из сводной; прошедшие даты красным
+function renewPayCalHtml(ko) {
+  const t = TODAY, cm = S.rnM || t.slice(0, 7), amt = r => r.pay || r.volNew || r.vol || 0;
+  const byDay = {}; ko.forEach(r => { if (r.date && r.date.slice(0, 7) === cm) (byDay[r.date] = byDay[r.date] || []).push(r); });
+  const a0 = ymd(cm + '-01'), nDays = new Date(Date.UTC(a0[0], a0[1], 0)).getUTCDate(), lead0 = (utc(cm + '-01').getUTCDay() + 6) % 7;
+  const inM = ko.filter(r => r.date && r.date.slice(0, 7) === cm), late = inM.filter(r => r.date < t);
+  let h = '<div class="card"><div class="mpp"><b>Оплаты по КО</b><span class="lcnav"><button id="rcPrev">‹</button><span>' + monthLabel(cm) + '</span><button id="rcNext">›</button></span></div>' +
+    '<div class="rncnt"><span>ждём <b>' + inM.length + '</b> · <b>' + mK(inM.reduce((a, r) => a + amt(r), 0)) + '</b></span>' + (late.length ? '<span class="lt">просрочено <b>' + late.length + '</b> · <b>' + mK(late.reduce((a, r) => a + amt(r), 0)) + '</b></span>' : '') + '</div>' +
+    '<div class="lcal"><span class="lw">Пн</span><span class="lw">Вт</span><span class="lw">Ср</span><span class="lw">Чт</span><span class="lw">Пт</span><span class="lw we">Сб</span><span class="lw we">Вс</span>';
+  for (let i = 0; i < lead0; i++) h += '<span class="lc empty"></span>';
+  for (let dd = 1; dd <= nDays; dd++) {
+    const dt = cm + '-' + pad(dd), it = byDay[dt] || [], dow = (lead0 + dd - 1) % 7, sum = it.reduce((a, r) => a + amt(r), 0);
+    h += '<button class="lc' + (dt === t ? ' today' : '') + (dow > 4 ? ' we' : '') + (it.length ? ' has' : '') + (S.rnDay === dt ? ' sel' : '') + '" data-rcd="' + dt + '"><b>' + dd + '</b>' +
+      (it.length ? '<span class="ld"><i class="k-' + (dt < t ? 'late' : 'yes') + '">' + it.length + '</i></span><small>' + (sum ? kShort(sum) : '') + '</small>' : '') + '</button>';
+  }
+  h += '</div><div class="lcleg"><span><i class="k-yes"></i>ожидается оплата</span><span><i class="k-late"></i>дата прошла, не оплачено</span></div>';
+  const sel = S.rnDay && S.rnDay.slice(0, 7) === cm ? byDay[S.rnDay] || [] : null;
+  if (sel) {
+    h += '<div class="lcsel"><div class="flbl">' + dateLabel(S.rnDay) + ' · ' + sel.length + ' ' + plural(sel.length, 'оплата', 'оплаты', 'оплат') + '</div>';
+    if (!sel.length) h += '<div class="hint">В этот день оплат по КО нет</div>';
+    sel.forEach(r => {
+      const note = String(r.note || '').replace(/(^|\s)ко(\s|$|[,.])/i, '$1').trim();
+      h += '<div class="lead"><div class="lt"><b>' + esc(r.firm) + '</b><span class="hint">' + esc((r.mpp || '').split(',')[0]) + '</span></div>' +
+        '<div class="ls"><span>' + (amt(r) ? mK(amt(r)) : 'сумма —') + (note ? ' · ' + esc(note) : '') + '</span><span class="lst k-' + (r.date < t ? 'late' : 'yes') + '">' + (r.date < t ? 'не оплачено' : 'ждём оплату') + '</span></div></div>';
+    });
+    h += '</div>';
+  }
+  const nd = ko.filter(r => !r.date);
+  if (nd.length) h += '<div class="hint" style="margin-top:10px">КО без даты оплаты: ' + nd.length + ' — ' + nd.map(r => esc(r.firm.split(',')[0])).join(', ') + '</div>';
+  return h + '</div>';
 }
 async function renewLoad(body) {
   if (!body && S.renew && Date.now() - S.renew._t < RN_TTL) return S.renew;
@@ -1424,6 +1456,10 @@ function bindRenew() {
   const op = $('#rnOpen'); if (op) op.onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(S.renew.url); else window.open(S.renew.url); };
   $('#rnLoad').onclick = async e => { e.preventDefault(); busy(1); try { await renewLoad({ fresh: 1 }); toast('Обновлено: ' + S.renew.rows.length + ' в работе'); } catch (er) { toast('Не получилось: ' + er.message); } finally { busy(-1); rerender(); } };
   $('#rnLink').onclick = e => { e.preventDefault(); renewLinkForm(); };
+  document.querySelectorAll('[data-rcd]').forEach(el => el.onclick = () => { S.rnDay = S.rnDay === el.dataset.rcd ? null : el.dataset.rcd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
+  const rcm = S.rnM || TODAY.slice(0, 7);
+  if ($('#rcPrev')) $('#rcPrev').onclick = () => { S.rnM = shiftMonth(rcm, -1); S.rnDay = null; render(); };
+  if ($('#rcNext')) $('#rcNext').onclick = () => { S.rnM = shiftMonth(rcm, 1); S.rnDay = null; render(); };
   if (!S.renew && !S.renewTried) { S.renewTried = 1; renewLoad().then(rerender, () => {}); }
 }
 function renewLinkForm() {
