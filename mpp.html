@@ -582,7 +582,7 @@ function renderFact() {
     dayRows.push({ name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !onVac && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn, vac: onVac });
     if (S.open !== m.id && !e && !pe) {
       const cell = (l, k, isM) => { const pv = num(dp[k]), fv = f ? num(f[k]) : null;
-        const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : ' class="r"') : '';
+        const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : late ? ' class="r"' : '') : '';   // красный — только после 17:30 (или за прошлые дни)
         return '<span>' + l + '&nbsp;<b' + c + '>' + (fv == null ? '0' : isM ? fmt(fv) : kShort(fv)) + '</b>/' + (isM ? fmt(pv) : kShort(pv)) + '</span>'; };
       const tags = (nc ? '<em>НК ' + nc + '</em>' : '') + (poOn ? '<em>ПО</em>' : '');
       h += '<div class="card cmp' + (hit ? ' hit' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + esc(m.name) + '</b>' + nrDot(d, m.id, date) + tags +
@@ -825,7 +825,8 @@ function tintFact(inp) {
   const box = inp.closest('.fields[data-plan]'); if (!box) return;
   const pl = box.dataset.plan.split(',').map(Number), i = ['meet', 'vol', 'pay', 'pps'].indexOf(inp.dataset.k), p = pl[i];
   const n = parseNum(inp.value);
-  inp.classList.toggle('lo', !!(p > 0 && inp.value.trim() !== '' && !isNaN(n) && n < p));
+  const late = S.factDate < TODAY || (S.factDate === TODAY && afterDeadline());   // до 17:30 недобор не красим
+  inp.classList.toggle('lo', !!(late && p > 0 && inp.value.trim() !== '' && !isNaN(n) && n < p));
   inp.classList.toggle('hi', !!(p > 0 && inp.value.trim() !== '' && !isNaN(n) && n >= p));
 }
 // Автосохранение факта: когда ушли из поля и больше ничего не вводите — сохраняем сами
