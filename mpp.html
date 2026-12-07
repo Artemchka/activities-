@@ -1973,7 +1973,7 @@ function renderRg() {
   const ki = rgKind === 'idea';
   h += '<div class="card"><div class="kseg"><button data-kind="task" class="' + (ki ? '' : 'on') + '">Задача</button><button data-kind="idea" class="' + (ki ? 'on' : '') + '">Идея</button></div>' +
     '<div class="tadd">' + (ki ? '' : '<div class="whoseg"><span>Кто</span><button data-who="me" class="' + (rgWho === 'me' ? 'on' : '') + '">Я</button><button data-who="mpp" class="' + (rgWho === 'mpp' ? 'on' : '') + '">МПП</button>' +
-      (rgWho === 'mpp' ? '<select id="tWho"><option value="">— выберите —</option>' + act.map(m => '<option value="' + m.id + '"' + (m.id === rgWhoId ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select>' : '') + '</div>') +
+      (rgWho === 'mpp' ? '<select id="tWho"><option value="">— выберите —</option><option value="-1"' + (rgWhoId === -1 ? ' selected' : '') + '>Все МПП</option>' + act.map(m => '<option value="' + m.id + '"' + (m.id === rgWhoId ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select>' : '') + '</div>') +
     '<textarea id="tText" rows="2" maxlength="500" placeholder="' + (ki ? 'Какая идея' : 'Что нужно сделать') + '"></textarea>' +
     (ki ? '' : '<div class="trow"><label class="tdate"><span>Срок</span><input type="date" id="tDue" min="' + TODAY + '"></label>' +
     '<div class="tquick"><button data-q="0">Сегодня</button><button data-q="1">Завтра</button><button data-q="7">Через неделю</button></div></div>') +
@@ -2057,7 +2057,7 @@ function renderRg() {
     await taskApi('taskDue', { id: t.id, due: t.due });
   });
 }
-function mppNameAny(id) { for (const k in D) { const m = D[k] && D[k].mpp && D[k].mpp.find(x => x.id === id); if (m) return m.name; } return 'МПП'; }
+function mppNameAny(id) { if (id === -1) return 'Вся группа'; for (const k in D) { const m = D[k] && D[k].mpp && D[k].mpp.find(x => x.id === id); if (m) return m.name; } return 'МПП'; }
 // Выгрузка задач МПП картинкой в бот: выбор периода → картинка по менеджерам
 function tasksExport(d) {
   const mon = shiftDate(TODAY, -((utc(TODAY).getUTCDay() + 6) % 7));
@@ -2092,7 +2092,7 @@ function drawTasks(list, from, to) {
   const F = (w, s) => w + ' ' + s + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
   const G = '#22c55e', R = '#d9776c', T = '#eef5ef', HN = '#7f8f84';
   const by = {}; list.forEach(t => (by[t.who] = by[t.who] || []).push(t));
-  const ids = Object.keys(by).map(Number).sort((a, b) => mppNameAny(a).localeCompare(mppNameAny(b), 'ru'));
+  const ids = Object.keys(by).map(Number).sort((a, b) => a === -1 ? -1 : b === -1 ? 1 : mppNameAny(a).localeCompare(mppNameAny(b), 'ru'));   // задачи для всех — первыми
   // перенос текста по ширине
   const mc = document.createElement('canvas').getContext('2d'); mc.font = F(500, 14);
   const wrap = (txt, w) => { const out = []; let line = ''; String(txt).split(/\s+/).forEach(wd => { const t2 = line ? line + ' ' + wd : wd; if (mc.measureText(t2).width > w && line) { out.push(line); line = wd; } else line = t2; }); if (line) out.push(line); return out.slice(0, 3); };
@@ -2131,7 +2131,7 @@ function taskRow(t, cls) {
   return '<div class="task ' + cls + '"><button class="tchk' + (t.done ? ' on' : '') + '" data-id="' + t.id + '" aria-label="Готово"></button>' +
     '<div class="tbody">' + (rgEdit === t.id
       ? '<div class="tedit"><textarea id="tEditText" rows="2" maxlength="500">' + esc(t.text) + '</textarea><div class="tedit-b"><button class="btn ghost" id="tEditCancel">Отмена</button><button class="btn" id="tEditSave">Сохранить</button></div></div>'
-      : '<div class="ttext' + (t.done || t.id < 0 ? '' : ' editable') + '" data-edit="' + t.id + '">' + (t.who ? '<em class="twho">' + esc(mppNameAny(t.who).split(' ')[0]) + '</em>' : '') + esc(t.text) + '</div>') +
+      : '<div class="ttext' + (t.done || t.id < 0 ? '' : ' editable') + '" data-edit="' + t.id + '">' + (t.who ? '<em class="twho">' + (t.who === -1 ? 'Все' : esc(mppNameAny(t.who).split(' ')[0])) + '</em>' : '') + esc(t.text) + '</div>') +
     (t.done ? '<div class="tdue">' + (t.kind === 'idea' ? 'идея · ' : '') + lbl + '</div>' : t.kind === 'idea' ? '' : '<label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>') +
     '</div><button class="tdel" data-id="' + t.id + '" aria-label="Удалить">✕</button></div>';
 }
