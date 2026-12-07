@@ -654,7 +654,11 @@ function renderFact() {
   // решения по наработкам на этот день и просроченные — для картинки плана
   const dueLeads = (d.leads || []).filter(x => x.st === 'в работе' && x.due && x.due <= date).sort((a, b) => a.due < b.due ? -1 : 1)
     .map(x => ({ company: x.company, mpp: ((d.mpp.find(m => m.id === x.id) || {}).name || '').split(' ')[0], vol: num(x.vol), due: x.due, moved: (x.moved || []).length }));
-  const dayInfo = { date, rows: dayRows, tot, totP, prevDate, prevTot, dueLeads, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
+  // задачи МПП (не мои): просроченные и со сроком до Д+2 рабочих дней — тоже в картинку плана
+  const d2 = addWorkdays(date, 2, d);
+  const dueTasks = (d.tasks || []).filter(t => t.who && !t.done && t.kind !== 'idea' && t.id > 0 && t.due && t.due <= d2).sort((a, b) => a.due < b.due ? -1 : 1)
+    .map(t => ({ text: t.text, who: t.who === -1 ? 'вся группа' : mppNameAny(t.who).split(' ')[0], due: t.due }));
+  const dayInfo = { date, rows: dayRows, tot, totP, prevDate, prevTot, dueLeads, dueTasks, d2, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
   if ($('#dOpen')) $('#dOpen').onclick = () => { S.dashOpen = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   if ($('#dFold')) $('#dFold').onclick = () => { S.dashOpen = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} flushAutoSave(); render(); };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
@@ -1062,11 +1066,27 @@ function weeksCard(d, st) {
 }
 
 // --- Картинка дня: планы утром, факт вечером ---
+// дата через n рабочих дней (выходные и праздники месяца пропускаются)
+function addWorkdays(date, n, d) {
+  let x = date, k = 0;
+  while (k < n) {
+    x = shiftDate(x, 1); const w = utc(x).getUTCDay();
+    if (w === 0 || w === 6) continue;
+    if (d && x.slice(0, 7) === d.month && (d.workdays || []).length && d.workdays.indexOf(x) < 0) continue;
+    k++;
+  }
+  return x;
+}
 function drawDay(mode, I) {
   const S2 = 2, W = 540, P = 24, rows = I.rows, RH = mode === 'fact' ? 44 : 34;
   const TOP = mode === 'fact' ? (I.prevTot ? 242 : 222) : 196;
-  const LD = mode === 'plan' ? (I.dueLeads || []).slice(0, 12) : [];
-  const H = TOP + 40 + rows.length * RH + 16 + (LD.length ? 56 + LD.length * 34 : 0);
+  const MAXB = 6;
+  const blocks = mode !== 'plan' ? [] : [
+    { title: 'РЕШЕНИЯ ПО НАРАБОТКАМ', all: I.dueLeads || [], kind: 'lead' },
+    { title: 'ПРОДЛЕНИЯ · РЕШЕНИЕ И КО НА СЕГОДНЯ', all: I.dueRenew || [], kind: 'rn', col: '#22c55e' },
+    { title: 'ЗАДАЧИ ГРУППЫ · ДО ' + shortDate(I.d2 || I.date), all: I.dueTasks || [], kind: 'task' },
+  ].filter(b => b.all.length).map(b => Object.assign(b, { list: b.all.slice(0, MAXB), more: Math.max(0, b.all.length - MAXB) }));
+  const H = TOP + 40 + rows.length * RH + 16 + blocks.reduce((a, b) => a + 40 + b.list.length * 42 + (b.more ? 22 : 0), 0) + 10;
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
   if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
@@ -1122,23 +1142,26 @@ function drawDay(mode, I) {
     if (mode === 'fact' && (r.nc || r.po)) { c.fillStyle = Y; c.font = F(600, 10); c.fillText((r.nc ? 'НК ' + r.nc : '') + (r.nc && r.po ? ' · ' : '') + (r.po ? 'ПО' : ''), cols[0], y + 15); }
     y += RH;
   });
-  // снизу — решения по наработкам: сегодня и просроченные, переносы жёлтым
-  if (LD.length) {
+  // снизу — решения по наработкам, продления на сегодня (решение / КО) и задачи группы на Д+2; в каждом блоке до 6 строк
+  const fit = (t, w) => { let nm = String(t); while (c.measureText(nm).width > w && nm.length > 3) nm = nm.slice(0, -2) + '…'; return nm; };
+  blocks.forEach(b => {
     y += 6; c.fillStyle = '#223028'; c.fillRect(P + 8, y - 14, W - 2 * P - 16, 1);
-    c.fillStyle = HN; c.font = F(600, 11); c.fillText('РЕШЕНИЯ ПО НАРАБОТКАМ', P + 8, y + 8); y += 34;
-    LD.forEach(x => {
-      c.fillStyle = T; c.font = F(600, 14);
-      let nm = x.company; while (c.measureText(nm).width > 250 && nm.length > 3) nm = nm.slice(0, -2) + '…';
-      c.fillText(nm, P + 8, y);
-      c.fillStyle = HN; c.font = F(400, 11); c.fillText(x.mpp + (x.vol ? ' · ' + money(x.vol) : ''), P + 8, y + 15);
-      c.textAlign = 'right';
-      const late = x.due < I.date;
-      c.font = F(700, 12); c.fillStyle = late ? R : G; c.fillText(late ? 'срок был ' + shortDate(x.due) : 'сегодня', W - P - 8, y);
-      if (x.moved) { c.fillStyle = Y; c.font = F(700, 11); c.fillText('перенос' + (x.moved > 1 ? ' ×' + x.moved : ''), W - P - 8, y + 15); }
+    c.fillStyle = b.col || HN; c.font = F(600, 11); c.fillText(b.title, P + 8, y + 8); y += 34;
+    b.list.forEach(x => {
+      const late = (x.due || x.date) < I.date;
+      let name, sub, right, rc, sub2 = '';
+      if (b.kind === 'lead') { name = x.company; sub = x.mpp + (x.vol ? ' · ' + money(x.vol) : ''); right = late ? 'срок был ' + shortDate(x.due) : 'сегодня'; rc = late ? R : G; if (x.moved) sub2 = 'перенос' + (x.moved > 1 ? ' ×' + x.moved : ''); }
+      else if (b.kind === 'rn') { name = x.firm; sub = (x.mpp || '').split(',')[0] + ' · ' + (x.ko ? 'контроль оплаты' : (x.note || 'решение')); right = late ? 'было ' + shortDate(x.date) : x.ko ? 'оплата' : 'решение'; rc = late ? R : x.ko ? G : Y; }
+      else { name = x.text; sub = x.who; right = late ? 'срок был ' + shortDate(x.due) : x.due === I.date ? 'сегодня' : shortDate(x.due); rc = late ? R : x.due === I.date ? Y : HN; }
+      c.fillStyle = T; c.font = F(600, 14); c.fillText(fit(name, 330), P + 8, y);
+      c.fillStyle = HN; c.font = F(400, 11); c.fillText(fit(sub, 330), P + 8, y + 15);
+      c.textAlign = 'right'; c.font = F(700, 12); c.fillStyle = rc; c.fillText(right, W - P - 8, y);
+      if (sub2) { c.fillStyle = Y; c.font = F(700, 11); c.fillText(sub2, W - P - 8, y + 15); }
       c.textAlign = 'left';
-      y += 34;
+      y += 42;
     });
-  }
+    if (b.more) { c.fillStyle = HN; c.font = F(500, 12); c.fillText('и ещё ' + b.more, P + 8, y - 4); y += 22; }
+  });
   return cv;
 }
 async function shareDay(mode, I) {
@@ -1146,6 +1169,11 @@ async function shareDay(mode, I) {
   if (Object.keys(drafts.fact[I.date] || {}).length || Object.keys(drafts.dplan[I.date] || {}).length) { toast('Сначала сохраните изменения'); return; }
   b.disabled = true; b.textContent = 'Отправляю…';
   try {
+    if (mode === 'plan') {
+      // продления из сводной: решение или оплата (КО) на этот день и просроченные; если сводная недоступна — картинка уходит без них
+      try { const R = await renewLoad(); I.dueRenew = (R.rows || []).filter(r => r.date && r.date <= I.date).sort((a, b2) => a.date < b2.date ? -1 : 1); }
+      catch (e) { I.dueRenew = []; }
+    }
     const png = drawDay(mode, I).toDataURL('image/png');
     await api('shareImage', { png, caption: (mode === 'plan' ? 'Планы на день · ' : 'Факт за день · ') + dateLabel(I.date) });
     haptic('success'); toast('Картинка в чате с ботом');
@@ -1328,7 +1356,7 @@ function renderReport() {
   const pmk = shiftMonth(month, -1); if (!D[pmk] && !loading[pmk]) { const c0 = cacheGet(pmk); if (c0) D[pmk] = c0; else load(pmk); }
   let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
-  h += '<div class="fseg rseg"><button data-rseg="sum" class="' + (S.repSeg !== 'leads' ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button><button data-rseg="renew" class="' + (S.repSeg === 'renew' ? 'on' : '') + '">Продления</button></div>';
+  h += '<div class="fseg rseg"><button data-rseg="sum" class="' + (S.repSeg !== 'leads' && S.repSeg !== 'renew' ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button><button data-rseg="renew" class="' + (S.repSeg === 'renew' ? 'on' : '') + '">Продления</button></div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   if (S.repSeg === 'renew') { $('#app').innerHTML = h + renewBoardHtml(); bindNav(prevM, nextM); bindSeg(); bindRenew(); return; }
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
