@@ -1361,7 +1361,7 @@ function renewPick(rows, k) { const p = renewPeriods()[k]; return rows.filter(r 
 function renewBoardHtml() {
   const R = S.renew, P = renewPeriods();
   let h = '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из сводной</span></div>' +
-    '<div class="hint">Картинка в бот: клиенты, где решение «думает» или ещё не стоит. Просроченные — сверху, без даты — в выгрузке на месяц.</div>' +
+    '<div class="hint">Картинка в бот: решение «думает» или не стоит, плюс КО — продлены, но ещё не оплатили. Просроченные — сверху, без даты — в выгрузке на месяц.</div>' +
     '<div class="rnb">' + Object.keys(P).map(k => '<button data-rn="' + k + '">' + P[k].name + '<small>' + P[k].sub + '</small></button>').join('') + '</div>';
   if (R && R.rows) {
     const late = R.rows.filter(r => r.date && r.date < TODAY).length, nd = R.rows.filter(r => !r.date).length;
@@ -1423,7 +1423,8 @@ function drawRenew(list, P, R) {
   const wrap = (txt, w, font, max) => { mc.font = font; const out = []; let line = ''; String(txt).split(/\s+/).forEach(wd => { const t2 = line ? line + ' ' + wd : wd; if (mc.measureText(t2).width > w && line) { out.push(line); line = wd; } else line = t2; }); if (line) out.push(line); if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out; };
   const det = r => [r.vol || r.volNew ? 'объём ' + (r.vol ? mK(r.vol) : '—') + (r.volNew && r.volNew !== r.vol ? ' → ' + mK(r.volNew) : '') : '', r.pay ? 'оплаты ' + mK(r.pay) : '', r.city && !/^астана$/i.test(r.city) ? r.city : '', r.st].filter(Boolean).join(' · ');
   const FN = F(600, 14), FD = F(500, 12), FC = F('italic 400', 13);
-  const itemH = r => wrap(r.firm, 350, FN, 2).length * 19 + (r.note ? wrap(r.note, 440, FC, 2).length * 17 : 0) + 14;
+  const noteOf = r => r.ko ? 'контроль оплаты' + (/^\s*ко\s*$/i.test(r.note) ? '' : ' · ' + r.note.replace(/(^|\s)ко(\s|$|[,.])/i, '$1').trim()) : r.note;
+  const itemH = r => wrap(r.firm, 350, FN, 2).length * 19 + (noteOf(r) ? wrap(noteOf(r), 440, FC, 2).length * 17 : 0) + 14;
   names.forEach(n => by[n].sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : b.volNew - a.volNew));
   const H = 118 + names.reduce((s, n) => s + 48 + by[n].reduce((t, r) => t + itemH(r), 0), 0) + 30;
   const S2 = H > 4200 ? 1 : 2;
@@ -1436,8 +1437,9 @@ function drawRenew(list, P, R) {
   c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText(P.to === TODAY ? shortDate(TODAY) : shortDate(TODAY) + ' – ' + shortDate(P.to), W - PD - 8, 50); c.textAlign = 'left';
   const late = list.filter(r => r.date && r.date < TODAY).length, sum = list.reduce((s, r) => s + (r.volNew || r.vol), 0);
   c.font = F(600, 13); let x = PD + 8;
-  [['Клиентов ' + list.length, T], ['   ·   объём ' + mK(sum), G], ['   ·   просрочено ' + late, late ? RD : HN]].forEach(([t2, col2]) => { c.fillStyle = col2; c.fillText(t2, x, 78); x += c.measureText(t2).width; });
-  c.fillStyle = HN; c.font = F(400, 11); c.fillText('из сводной: ' + R.sheet + ' · решение «думает» или не стоит', PD + 8, 98);
+  const nko = list.filter(r => r.ko).length;
+  [['Клиентов ' + list.length, T], ['   ·   на КО ' + nko, nko ? G : HN], ['   ·   просрочено ' + late, late ? RD : HN]].forEach(([t2, col2]) => { c.fillStyle = col2; c.fillText(t2, x, 78); x += c.measureText(t2).width; });
+  c.fillStyle = HN; c.font = F(400, 11); c.fillText('из сводной: ' + R.sheet + ' · «думает», без решения и КО (продлен, не оплачен)', PD + 8, 98);
   let y = 126;
   names.forEach(n => {
     const a = by[n];
@@ -1446,14 +1448,14 @@ function drawRenew(list, P, R) {
     c.fillStyle = HN; c.font = F(600, 13); c.textAlign = 'right'; c.fillText(a.length + ' ' + plural(a.length, 'клиент', 'клиента', 'клиентов'), W - PD - 8, y + 18); c.textAlign = 'left';
     y += 48;
     a.forEach(r => {
-      const lt = r.date && r.date < TODAY, td = r.date === TODAY, colr = lt ? RD : td ? Y : HN;
+      const lt = r.date && r.date < TODAY, td = r.date === TODAY, colr = lt ? RD : td ? Y : HN, dot = lt ? RD : r.ko ? G : td ? Y : HN;
       const fl = wrap(r.firm, 350, FN, 2);
-      c.fillStyle = colr; c.font = F(800, 13); c.fillText('●', PD + 10, y);
+      c.fillStyle = dot; c.font = F(800, 13); c.fillText('●', PD + 10, y);
       c.fillStyle = T; c.font = FN; fl.forEach((ln, i) => c.fillText(ln, PD + 30, y + i * 19));
       c.textAlign = 'right'; c.font = F(700, 12); c.fillStyle = colr;
-      c.fillText(!r.date ? 'без даты' : lt ? 'было ' + shortDate(r.date) : td ? 'сегодня' : shortDate(r.date), W - PD - 8, y); c.textAlign = 'left';
+      c.fillText(!r.date ? 'без даты' : lt ? 'было ' + shortDate(r.date) : td ? 'сегодня' : (r.ko ? 'оплата ' : '') + shortDate(r.date), W - PD - 8, y); c.textAlign = 'left';
       y += fl.length * 19;
-      if (r.note) { c.fillStyle = '#a9b8ad'; wrap(r.note, 440, FC, 2).forEach(ln => { c.font = FC; c.fillText(ln, PD + 30, y); y += 17; }); }
+      if (noteOf(r)) { c.fillStyle = r.ko ? G : '#a9b8ad'; wrap(noteOf(r), 440, FC, 2).forEach(ln => { c.font = FC; c.fillText(ln, PD + 30, y); y += 17; }); }
       y += 14;
     });
   });
