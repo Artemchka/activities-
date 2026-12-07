@@ -177,9 +177,9 @@ svg text{fill:var(--hint);font-size:10px}
 .plan div{background:var(--card2);border-radius:10px;padding:7px 8px}
 .plan span{display:block;font-size:11px;color:var(--hint)}
 .plan b{font-size:15px;font-variant-numeric:tabular-nums}
-.fields.pl input{background:var(--plin);border-style:dashed;color:var(--green)}
+.fields.pl input{background:var(--plin);border-style:dashed;color:var(--text)}
 .fields.pl{margin-bottom:12px}
-.sub i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--green);margin-left:4px}
+.sub i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--hint);margin-left:4px}.rowcap{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);margin:2px 0 4px}.rowcap i{font-style:normal;text-transform:none;letter-spacing:0;margin-left:4px}.fields.f4.pl{margin-bottom:8px}
 .tr{display:flex;align-items:center;gap:10px}
 .del{border:0;background:var(--delbg);border-radius:10px;width:36px;height:32px;font-size:16px}
 .fields.task{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;border-bottom:0;align-items:end}.fields.task>div:first-child{grid-column:1/3}.fields.task input[type=date]{padding:9px 8px;font-size:15px;min-height:40px;height:40px}.sdue{font-size:var(--f1);color:var(--hint);font-weight:600;margin-left:4px}.sdue.late{color:var(--red)}
@@ -247,7 +247,7 @@ svg text{fill:var(--hint);font-size:10px}
 .lmpp{display:grid;grid-template-columns:1.3fr .7fr 1fr .6fr;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center;text-align:center}.lmpp span:first-child{text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lmpp i{display:block;font-style:normal;font-size:11px;color:var(--hint)}.lmpp.fh{border-top:0;font-size:11px;color:var(--hint)}
 .badge.ylw2{background:rgba(250,204,21,.14);color:var(--ytxt)}
 .pltxt{display:flex;align-items:baseline;gap:8px;width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:2px 0 10px;margin:2px 0 10px;color:var(--text);text-align:left;cursor:pointer;font:inherit}
-.pltxt span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);flex:none}.pltxt b{font-size:15px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pltxt i{margin-left:auto;font-style:normal;font-size:12px;color:var(--hint);white-space:nowrap;flex:none}
+.pltxt span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);flex:none}.pltxt b{font-size:15px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pltxt i{margin-left:auto;font-style:normal;font-size:12px;color:var(--hint);white-space:nowrap;flex:none}
 .flabels{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px;margin:0 0 4px}.flabels span{font-size:12px;color:var(--hint);padding-left:2px}
 .ncrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:8px 0 0;border-top:1px solid var(--line)}.ncrow>span{font-size:13px;color:var(--hint)}
 .ncrow>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ncrow>span small{font-size:12px;color:var(--text);opacity:.75;margin-left:4px}.ldrow{border-top:0;margin-top:4px;padding-top:0}
@@ -560,8 +560,9 @@ function renderFact() {
   list.forEach(m => {
     const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
     const auto = { meet: p && num(p.meet) ? Math.round(num(p.meet) / nd) : DAY_MEET, vol: p ? Math.round(num(p.vol) / nd) : 0, pay: p ? Math.round(num(p.pay) / nd) : 0 };
-    let dp = c ? { meet: c.meet, vol: c.vol, pay: c.pay } : auto;
-    if (pe) { const t = {}; ['meet', 'vol', 'pay'].forEach(k => { const n = parseNum(pe[k]); t[k] = n == null || isNaN(n) ? 0 : n; }); dp = t; }
+    auto.pps = 0;
+    let dp = c ? { meet: c.meet, vol: c.vol, pay: c.pay, pps: num(c.pps) } : auto;
+    if (pe) { const t = {}; ['meet', 'vol', 'pay', 'pps'].forEach(k => { const n = parseNum(pe[k]); t[k] = n == null || isNaN(n) ? 0 : n; }); dp = t; }
     const pv = k => pe ? pe[k] : dp ? fmtIn(dp[k]) : '';
     const v = k => e ? e[k] : f ? fmt(f[k]) : '';
     if (f) add(tot, f);
@@ -582,7 +583,7 @@ function renderFact() {
     if (S.open !== m.id && !e && !pe) {
       const cell = (l, k, isM) => { const pv = num(dp[k]), fv = f ? num(f[k]) : null;
         const c = fv == null ? '' : pv > 0 ? (fv >= pv ? ' class="g"' : ' class="r"') : '';
-        return '<span>' + l + '&nbsp;<b' + c + '>' + (fv == null ? '—' : isM ? fmt(fv) : kShort(fv)) + '</b>/' + (isM ? fmt(pv) : kShort(pv)) + '</span>'; };
+        return '<span>' + l + '&nbsp;<b' + c + '>' + (fv == null ? '0' : isM ? fmt(fv) : kShort(fv)) + '</b>/' + (isM ? fmt(pv) : kShort(pv)) + '</span>'; };
       const tags = (nc ? '<em>НК ' + nc + '</em>' : '') + (poOn ? '<em>ПО</em>' : '');
       h += '<div class="card cmp' + (hit ? ' hit' : '') + '" data-open="' + m.id + '"><div class="mpp"><b>' + esc(m.name) + '</b>' + nrDot(d, m.id, date) + tags +
         (f ? '' : onVac ? vacBadge(d, m.id, date) : '<span class="badge' + (wait ? ' ylw2' : '') + '">не внесено</span>') + '<i class="chev">›</i></div>' +
@@ -592,12 +593,15 @@ function renderFact() {
     h += '<div class="crow"><div class="card' + (hit ? ' hit' : '') + '"><div class="mpp"><span class="nmw"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' <i>›</i></b>' + nrDot(d, m.id, date) + '</span><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '<button class="fold" data-fold="' + m.id + '" aria-label="Свернуть">⌃</button>' + '</div></div>' +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
-      (pe || (S.plEdit && S.plEdit[date + '|' + m.id])
-        ? '<div class="sub">План на день <i>' + (pe ? 'изменён' : 'правка') + '</i></div>' +
-          '<div class="fields pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', 'Встречи', pv('meet')) + field('vol', 'Объём', pv('vol')) + field('pay', 'Оплаты', pv('pay')) + '</div>'
-        : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b>' + fmt(dp.meet) + ' встр · ' + mK(dp.vol) + ' · ' + mK(dp.pay) + '</b><i>' + (c ? 'свой' : p ? 'из месячного' : 'по умолчанию') + ' ✎</i></button>') +
-      '<div class="flabels f4"><span>Встречи</span><span>ППС</span><span>Объём</span><span>Оплаты</span></div>' +
-      '<div class="fields f4" data-kind="fact" data-id="' + m.id + '" data-plan="' + [dp.meet, dp.vol, dp.pay].map(num).join(',') + '">' + field('meet', '', v('meet')) + field('pps', '', v('pps')) + field('vol', '', v('vol'), 1) + field('pay', '', v('pay'), 1) + '</div>' +
+      // План дня: в режиме правки — строка полей ровно над фактом, те же 4 колонки (встречи, ППС, объём, оплаты)
+      ((pe || (S.plEdit && S.plEdit[date + '|' + m.id]))
+        ? '<div class="flabels f4"><span>Встречи</span><span>ППС</span><span>Объём</span><span>Оплаты</span></div>' +
+          '<div class="rowcap">План на день <i>' + (pe ? 'изменён' : 'правка') + '</i></div>' +
+          '<div class="fields f4 pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', '', pv('meet')) + field('pps', '', pv('pps')) + field('vol', '', pv('vol')) + field('pay', '', pv('pay')) + '</div>' +
+          '<div class="rowcap">Факт</div>'
+        : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b>' + fmt(dp.meet) + ' встр' + (num(dp.pps) ? ' · ППС ' + fmt(dp.pps) : '') + ' · ' + mK(dp.vol) + ' · ' + mK(dp.pay) + '</b><i>' + (c ? 'свой' : p ? 'из месячного' : 'по умолчанию') + ' ✎</i></button>' +
+          '<div class="flabels f4"><span>Встречи</span><span>ППС</span><span>Объём</span><span>Оплаты</span></div>') +
+      '<div class="fields f4" data-kind="fact" data-id="' + m.id + '" data-plan="' + [dp.meet, dp.vol, dp.pay, dp.pps].map(num).join(',') + '">' + field('meet', '', v('meet')) + field('pps', '', v('pps')) + field('vol', '', v('vol'), 1) + field('pay', '', v('pay'), 1) + '</div>' +
       '<div class="ncrow' + (nc ? ' on' : '') + '"><span>Новый</span><div class="ncctl">' +
         '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать"' + (nc ? '' : ' disabled') + '>−</button><b>' + nc + '</b><button class="ncp" data-id="' + m.id + '" aria-label="Продажа новому клиенту">+</button></div></div>' +
       (() => { const ld = leadsOf(d, m.id).filter(x => x.date === date), n = ld.length;
@@ -816,7 +820,7 @@ function openAdd(inp) {
 // Факт ниже плана — красным, план выполнен — зелёным (по каждому показателю отдельно)
 function tintFact(inp) {
   const box = inp.closest('.fields[data-plan]'); if (!box) return;
-  const pl = box.dataset.plan.split(',').map(Number), i = ['meet', 'vol', 'pay'].indexOf(inp.dataset.k), p = pl[i];
+  const pl = box.dataset.plan.split(',').map(Number), i = ['meet', 'vol', 'pay', 'pps'].indexOf(inp.dataset.k), p = pl[i];
   const n = parseNum(inp.value);
   inp.classList.toggle('lo', !!(p > 0 && inp.value.trim() !== '' && !isNaN(n) && n < p));
   inp.classList.toggle('hi', !!(p > 0 && inp.value.trim() !== '' && !isNaN(n) && n >= p));
