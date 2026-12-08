@@ -294,7 +294,7 @@ svg text{fill:var(--hint);font-size:10px}
 .tdate{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px 10px}
 .tdate span{font-size:13px;color:var(--hint)}
 .tdate input{border:0;background:transparent;color:var(--text);font-size:15px;padding:6px 0;outline:none;font-family:inherit}
-.tquick{display:flex;gap:6px;flex-wrap:wrap}
+.tquick{display:flex;gap:6px;flex-wrap:wrap}.tdrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.task .tdrow .tdue.ttm{color:var(--hint);font-weight:500}.task .tdrow .tdue.ttm.on{color:var(--ytxt);font-weight:600}.task .tdrow .tdue.ttm.sent{color:var(--hint);font-weight:500}
 .tquick button{border:1.5px solid var(--bd);background:var(--card2);color:var(--text);border-radius:20px;padding:7px 12px;font-size:13px}
 .tquick button.on{border-color:var(--green);color:var(--green);background:var(--tabon)}
 .tgroup{display:block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--hint);margin:16px 6px 8px}
@@ -2388,7 +2388,7 @@ function renderRg() {
     '<div class="tadd">' + (ki ? '' : '<div class="whoseg"><span>Кто</span><button data-who="me" class="' + (rgWho === 'me' ? 'on' : '') + '">Я</button><button data-who="mpp" class="' + (rgWho === 'mpp' ? 'on' : '') + '">МПП</button>' +
       (rgWho === 'mpp' ? '<select id="tWho"><option value="">— выберите —</option><option value="-1"' + (rgWhoId === -1 ? ' selected' : '') + '>Все МПП</option>' + act.map(m => '<option value="' + m.id + '"' + (m.id === rgWhoId ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select>' : '') + '</div>') +
     '<textarea id="tText" rows="2" maxlength="500" placeholder="' + (ki ? 'Какая идея' : 'Что нужно сделать') + '"></textarea>' +
-    (ki ? '' : '<div class="trow"><label class="tdate"><span>Срок</span><input type="date" id="tDue" min="' + TODAY + '"></label>' +
+    (ki ? '' : '<div class="trow"><label class="tdate"><span>Срок</span><input type="date" id="tDue" min="' + TODAY + '"></label><label class="tdate"><span>Время</span><input type="time" id="tTime"></label>' +
     '<div class="tquick"><button data-q="0">Сегодня</button><button data-q="1">Завтра</button><button data-q="7">Через неделю</button></div></div>') +
     '<button class="btn" id="tAdd">Добавить</button></div></div>' +
     '<button class="btn ghost" id="tExport" style="margin:0 0 10px">Задачи МПП → картинка в бот</button>';
@@ -2419,19 +2419,21 @@ function renderRg() {
   };
   const dueIn = $('#tDue');
   document.querySelectorAll('.kseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value; rgKind = b.dataset.kind; render(); $('#tText').value = txt; });
-  document.querySelectorAll('.whoseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value, du = $('#tDue') ? $('#tDue').value : ''; rgWho = b.dataset.who; render(); $('#tText').value = txt; if ($('#tDue')) $('#tDue').value = du; if (rgWho === 'mpp' && $('#tWho') && !rgWhoId) $('#tWho').focus(); });
+  document.querySelectorAll('.whoseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value, du = $('#tDue') ? $('#tDue').value : '', tm = $('#tTime') ? $('#tTime').value : ''; rgWho = b.dataset.who; render(); $('#tText').value = txt; if ($('#tDue')) $('#tDue').value = du; if ($('#tTime')) $('#tTime').value = tm; if (rgWho === 'mpp' && $('#tWho') && !rgWhoId) $('#tWho').focus(); });
   if ($('#tWho')) $('#tWho').onchange = () => { rgWhoId = Number($('#tWho').value) || 0; };
   $('#tExport').onclick = () => tasksExport(d);
   document.querySelectorAll('.tquick button').forEach(b => b.onclick = () => { dueIn.value = shiftDate(TODAY, +b.dataset.q); document.querySelectorAll('.tquick button').forEach(x => x.classList.toggle('on', x === b)); });
   if (dueIn) dueIn.onchange = () => document.querySelectorAll('.tquick button').forEach(x => x.classList.remove('on'));
   $('#tAdd').onclick = async () => {
     const text = $('#tText').value.trim(); if (!text) { $('#tText').focus(); return; }
-    const due = dueIn ? dueIn.value || '' : '', kind = rgKind;
+    const kind = rgKind, time = kind !== 'idea' && $('#tTime') ? $('#tTime').value || '' : '';
+    const due = (dueIn ? dueIn.value || '' : '') || (time ? TODAY : '');
+    if (time && due === TODAY && time <= nowHM()) { toast('Это время уже прошло — выберите позже'); $('#tTime').focus(); return; }
     const who = kind === 'idea' || rgWho !== 'mpp' ? 0 : rgWhoId;
     if (kind !== 'idea' && rgWho === 'mpp' && !who) { toast('Выберите МПП'); if ($('#tWho')) $('#tWho').focus(); return; }
-    d.tasks = (d.tasks || []).concat([{ id: -Date.now(), text, due, done: false, kind, who, created: TODAY }]); cachePut(month, d);
+    d.tasks = (d.tasks || []).concat([{ id: -Date.now(), text, due, time, done: false, kind, who, created: TODAY }]); cachePut(month, d);
     haptic('success'); render();
-    await taskApi('taskAdd', { text, due, kind, who });
+    await taskApi('taskAdd', { text, due, kind, who, time });
   };
   const tg2 = $('#tDoneToggle'); if (tg2) tg2.onclick = () => { rgShowDone = !rgShowDone; render(); };
   document.querySelectorAll('.tchk').forEach(b => b.onclick = async () => {
@@ -2459,7 +2461,7 @@ function renderRg() {
       const oldId = t.id; t.text = text; t.id = -Date.now(); cachePut(month, d); haptic('success'); render();
       // правка = новая задача с тем же сроком + удаление старой (сервер не трогаем)
       busy(1);
-      try { await api('taskAdd', { month, text, due: t.due || '', kind: t.kind || 'task' }); const j = await api('taskDelete', { month, id: oldId }); j._fresh = true; accept(j); toast('Задача изменена'); }
+      try { await api('taskAdd', { month, text, due: t.due || '', kind: t.kind || 'task', who: t.who || 0, time: t.sent ? '' : t.time || '' }); const j = await api('taskDelete', { month, id: oldId }); j._fresh = true; accept(j); toast('Задача изменена'); }
       catch (e) { toast('Не сохранилось: ' + e.message); if (D[month]) D[month]._fresh = false; load(month, true); }
       finally { busy(-1); safeRender(); }
     };
@@ -2469,7 +2471,13 @@ function renderRg() {
     t.due = inp.value || ''; cachePut(month, d); render();
     await taskApi('taskDue', { id: t.id, due: t.due });
   });
+  document.querySelectorAll('.ttimein').forEach(inp => inp.onchange = async () => {
+    const t = d.tasks.find(x => x.id == inp.dataset.id); if (!t || t.id < 0) return;
+    t.time = inp.value || ''; t.sent = false; if (t.time && !t.due) t.due = TODAY; cachePut(month, d); render();
+    await taskApi('taskTime', { id: t.id, time: t.time });
+  });
 }
+function nowHM() { const n = new Date(Date.now() + 5 * 3600e3); return String(n.getUTCHours()).padStart(2, '0') + ':' + String(n.getUTCMinutes()).padStart(2, '0'); }
 function mppNameAny(id) { if (id === -1) return 'Вся группа'; for (const k in D) { const m = D[k] && D[k].mpp && D[k].mpp.find(x => x.id === id); if (m) return m.name; } return 'МПП'; }
 // Выгрузка задач МПП картинкой в бот: выбор периода → картинка по менеджерам
 function tasksExport(d) {
@@ -2545,7 +2553,8 @@ function taskRow(t, cls) {
     '<div class="tbody">' + (rgEdit === t.id
       ? '<div class="tedit"><textarea id="tEditText" rows="2" maxlength="500">' + esc(t.text) + '</textarea><div class="tedit-b"><button class="btn ghost" id="tEditCancel">Отмена</button><button class="btn" id="tEditSave">Сохранить</button></div></div>'
       : '<div class="ttext' + (t.done || t.id < 0 ? '' : ' editable') + '" data-edit="' + t.id + '">' + (t.who ? '<em class="twho">' + (t.who === -1 ? 'Все' : esc(mppNameAny(t.who).split(' ')[0])) + '</em>' : '') + esc(t.text) + '</div>') +
-    (t.done ? '<div class="tdue">' + (t.kind === 'idea' ? 'идея · ' : '') + lbl + '</div>' : t.kind === 'idea' ? '' : '<label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>') +
+    (t.done ? '<div class="tdue">' + (t.kind === 'idea' ? 'идея · ' : '') + lbl + '</div>' : t.kind === 'idea' ? '' : '<div class="tdrow"><label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>' +
+      '<label class="tdue ttm' + (t.time ? ' on' : '') + (t.sent ? ' sent' : '') + '">⏰ ' + (t.time ? t.time + (t.sent ? ' · отправлено' : '') : 'время') + '<input type="time" class="ttimein" data-id="' + t.id + '" value="' + (t.time || '') + '"></label></div>') +
     '</div><button class="tdel" data-id="' + t.id + '" aria-label="Удалить">✕</button></div>';
 }
 async function taskApi(action, body) {
