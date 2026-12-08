@@ -1152,7 +1152,7 @@ function drawReport(d, st) {
     const mz = k === 'meet' ? meetNaz(d, null) : null;
     const x = mz ? (mz.naz ? mz.held / mz.naz : null) : ratio(tf[k], tp[k]), t = k === 'meet' ? 0.8 : targetNow(d, k), col2 = cT(x, t);
     c.fillStyle = T; c.font = F(600, 15); c.fillText(l, P + 8, y);
-    c.fillStyle = HN; c.font = F(400, 13); c.fillText(mz ? fmt(tf.meet) + ' проведено · ' + (mz.naz ? mz.held + ' из ' + mz.naz + ' назначенных' : 'назначенные не внесены') : (m ? money(tf[k]) : fmt(tf[k])) + ' из ' + (m ? money(tp[k]) : fmt(tp[k])) + (st.isCurrent ? ' · цель ' + pf(t) : ''), P + 90, y);
+    c.fillStyle = HN; c.font = F(400, 13); c.fillText(mz ? 'проведено ' + fmt(tf.meet) + (mz.naz ? ' · дошли ' + mz.held + ' из ' + mz.naz + ' назначенных' : '') : (m ? money(tf[k]) : fmt(tf[k])) + ' из ' + (m ? money(tp[k]) : fmt(tp[k])) + (st.isCurrent ? ' · цель ' + pf(t) : ''), P + 90, y);
     c.fillStyle = col2; c.font = F(800, 17); c.textAlign = 'right'; c.fillText(pf(x), W - P - 8, y); c.textAlign = 'left';
     c.fillStyle = '#223028'; c.beginPath(); c.roundRect(P + 8, y + 9, W - 2 * P - 16, 8, 4); c.fill();
     c.fillStyle = col2; c.beginPath(); c.roundRect(P + 8, y + 9, Math.max(4, (W - 2 * P - 16) * Math.min(1, x || 0)), 8, 4); c.fill();
@@ -1982,9 +1982,11 @@ function ratingCard(d, st) {
   });
   return h + '<div class="hint" style="margin-top:6px">Порядок — по ИК (40% выполнения по объёму + 60% по оплатам). Цвет — относительно цели на сегодня. Метка «N дн» — дни подряд без результата, «ПО» — полевые обучения за месяц.</div></div>';
 }
-// Назначено (план дня) и проведено в те же дни — для дашборда, профиля и воронки
+// Назначено (план дня) и проведено в те же дни — для дашборда, профиля и воронки.
+// До 08.12.2026 в плане дня были плановые встречи, а не назначенные, — их не считаем.
+const NAZ_FROM = '2026-12-08';
 function meetNaz(d, ids) {
-  const dp = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === d.month && num(x.meet) > 0 && (!ids || ids.includes(x.id)));
+  const dp = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === d.month && x.date >= NAZ_FROM && num(x.meet) > 0 && (!ids || ids.includes(x.id)));
   const naz = dp.reduce((a, x) => a + num(x.meet), 0);
   const held = dp.reduce((a, x) => { const f = d.facts.find(y => y.date === x.date && y.id === x.id); return a + (f ? num(f.meet) : 0); }, 0);
   return { naz, held: Math.min(held, naz) };
@@ -1992,13 +1994,13 @@ function meetNaz(d, ids) {
 // Строка «Встречи»: сколько проведено и какая доля назначенных проведена
 function meetLine(d, fact, ids) {
   const z = meetNaz(d, ids), x = z.naz ? z.held / z.naz : null, c = x == null ? 'var(--hint)' : x >= 0.8 ? 'var(--green)' : x >= 0.6 ? 'var(--yellow)' : 'var(--red)';
-  return '<div class="metric"><div class="top"><div>Встречи <span>' + fmt(fact) + ' проведено · ' + (z.naz ? z.held + ' из ' + z.naz + ' назначенных' : 'назначенные не внесены') + '</span></div><b style="color:' + c + '">' + (x == null ? '—' : pf(x)) + '</b></div>' +
-    '<div class="bar"><i style="width:' + Math.min(100, (x || 0) * 100) + '%;background:' + c + '"></i></div></div>';
+  return '<div class="metric"><div class="top"><div>Встречи <span>проведено за месяц</span></div><b>' + fmt(fact) + '</b></div></div>' +
+    '<div class="ppsl"><span>' + (z.naz ? 'Дошли до встречи: ' + z.held + ' из ' + z.naz + ' назначенных' : 'Дошли до встречи: назначенные пока не внесены') + '</span><b style="color:' + c + '">' + (x == null ? '—' : pf(x)) + '</b></div>';
 }
 // Воронка: назначено → встречи → наработки → согласие → новые клиенты (ППС не входят)
 function funnelCalc(d, st) {
   const m = d.month, L = d.leads || [];
-  const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && num(x.meet) > 0);
+  const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && x.date >= NAZ_FROM && num(x.meet) > 0);
   return ids => {
     const meet = st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.fact.meet, 0);
     const dp = DP.filter(x => ids.includes(x.id)), naz = dp.reduce((a, x) => a + num(x.meet), 0);
@@ -2018,7 +2020,7 @@ function funnelMini(d, st, r) {
 }
 function funnelCard(d, st) {
   const m = d.month, L = d.leads || [], calc = funnelCalc(d, st);
-  const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && num(x.meet) > 0);
+  const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && x.date >= NAZ_FROM && num(x.meet) > 0);
   const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id) || DP.some(x => x.id === r.id));
   if (!rows.length) return '';
   const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
