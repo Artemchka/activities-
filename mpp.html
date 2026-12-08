@@ -1148,8 +1148,13 @@ function drawReport(d, st) {
   c.fillText((st.isCurrent ? 'на ' + dateLabel(TODAY) + ' · ' : '') + 'рабочих дней ' + st.done + ' из ' + st.days, P + 8, 72);
   let y = 104;
   const tp = st.total.plan, tf = st.total.fact;
-  [['Встречи', 'meet', false], ['Объём', 'vol', true], ['Оплаты', 'pay', true]].forEach(([l, k, m]) => {
-    const mz = k === 'meet' ? meetNaz(d, null) : null;
+  // встречи — просто сколько проведено за месяц
+  c.fillStyle = T; c.font = F(600, 15); c.fillText('Встречи', P + 8, y);
+  c.fillStyle = HN; c.font = F(400, 13); c.fillText('проведено за месяц', P + 90, y);
+  c.fillStyle = T; c.font = F(800, 17); c.textAlign = 'right'; c.fillText(fmt(tf.meet), W - P - 8, y); c.textAlign = 'left';
+  y += 34;
+  [['Объём', 'vol', true], ['Оплаты', 'pay', true]].forEach(([l, k, m]) => {
+    const mz = null;
     const x = mz ? (mz.naz ? mz.held / mz.naz : null) : ratio(tf[k], tp[k]), t = k === 'meet' ? 0.8 : targetNow(d, k), col2 = cT(x, t);
     c.fillStyle = T; c.font = F(600, 15); c.fillText(l, P + 8, y);
     c.fillStyle = HN; c.font = F(400, 13); c.fillText(mz ? 'проведено ' + fmt(tf.meet) + (mz.naz ? ' · дошли ' + mz.held + ' из ' + mz.naz + ' назначенных' : '') : (m ? money(tf[k]) : fmt(tf[k])) + ' из ' + (m ? money(tp[k]) : fmt(tp[k])) + (st.isCurrent ? ' · цель ' + pf(t) : ''), P + 90, y);
@@ -1992,10 +1997,8 @@ function meetNaz(d, ids) {
   return { naz, held: Math.min(held, naz) };
 }
 // Строка «Встречи»: сколько проведено и какая доля назначенных проведена
-function meetLine(d, fact, ids) {
-  const z = meetNaz(d, ids), x = z.naz ? z.held / z.naz : null, c = x == null ? 'var(--hint)' : x >= 0.8 ? 'var(--green)' : x >= 0.6 ? 'var(--yellow)' : 'var(--red)';
-  return '<div class="metric"><div class="top"><div>Встречи <span>проведено за месяц</span></div><b>' + fmt(fact) + '</b></div></div>' +
-    '<div class="ppsl"><span>' + (z.naz ? 'Дошли до встречи: ' + z.held + ' из ' + z.naz + ' назначенных' : 'Дошли до встречи: назначенные пока не внесены') + '</span><b style="color:' + c + '">' + (x == null ? '—' : pf(x)) + '</b></div>';
+function meetLine(d, fact) {
+  return '<div class="metric"><div class="top"><div>Встречи <span>проведено за месяц</span></div><b>' + fmt(fact) + '</b></div></div>';
 }
 // Воронка: назначено → встречи → наработки → согласие → новые клиенты (ППС не входят)
 function funnelCalc(d, st) {
