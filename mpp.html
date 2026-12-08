@@ -290,7 +290,7 @@ svg text{fill:var(--hint);font-size:10px}
 .tadd{display:grid;gap:10px;margin-top:10px}
 .tadd textarea{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:16px/1.35 inherit;font-family:inherit;resize:vertical;outline:none}
 .tadd textarea:focus{border-color:var(--accent)}
-.trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}.trow .tquick{grid-column:1/-1}.trow .tdate{min-width:0;width:auto;padding:4px 8px;gap:6px;overflow:hidden}.trow .tdate input{min-width:0;width:100%;flex:1;font-size:15px}
 .tdate{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px 10px}
 .tdate span{font-size:13px;color:var(--hint)}
 .tdate input{border:0;background:transparent;color:var(--text);font-size:15px;padding:6px 0;outline:none;font-family:inherit}
