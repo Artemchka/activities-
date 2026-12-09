@@ -130,7 +130,7 @@ h1.tl{min-height:30px;margin:2px 4px 8px}h1.tl small{font-size:14px;margin:0}h1.
 .svsel{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;background:var(--card2);border:1px solid var(--accent);border-radius:12px;padding:9px 12px;font-size:14px}.svsel>div{min-width:0}.svsel b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svsel small{display:block;color:var(--hint);font-size:11px;margin-top:2px}.svsel button{background:transparent;border:0;color:var(--hint);font-size:18px;padding:0 2px;cursor:pointer}
 .svart{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.svart button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer}.svart button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .svcard{display:flex;justify-content:space-between;align-items:center;gap:10px}.svcard>div{min-width:0}.svcard b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fg4{display:grid;gap:8px;grid-template-columns:1fr 1fr}
-.addbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.addbtns .btn{min-height:46px}.addbtns .btn.out{background:transparent;color:var(--text);border:1.5px solid var(--bd)}
+.addsg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}.addsg button{border:1.5px solid var(--bd);background:var(--card2);color:var(--hint);border-radius:12px;padding:9px 4px;font-size:13px;font-weight:700}.addsg button.on{border-color:var(--green);color:var(--green);background:var(--tabon)}.addsg button[data-sg="-1"].on{border-color:var(--red);color:var(--red);background:var(--missbg)}.addin.minus{border-color:var(--red)}.addin.minus i{color:var(--red)}.addres b.neg{color:var(--red)}.fields input.neg{color:var(--red)!important}.addbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.addbtns .btn{min-height:46px}.addbtns .btn.out{background:transparent;color:var(--text);border:1.5px solid var(--bd)}
 .sum{display:flex;justify-content:space-between;font-size:14px}
 .sum span{color:var(--hint)}
 .big{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
@@ -409,19 +409,19 @@ const shortDate = d => { const a = ymd(d); return pad(a[2]) + '.' + pad(a[1]); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = x => { const n = Number(x); return isNaN(n) ? 0 : n; };
 const fmt = n => Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const money = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + ' М'; if (n >= 1e3) return Math.round(n / 1e3) + ' К'; return String(Math.round(n)); };
+const money = n => { n = num(n); if (n < 0) return '−' + money(-n); if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + ' М'; if (n >= 1e3) return Math.round(n / 1e3) + ' К'; return String(Math.round(n)); };
 const pf = x => x == null ? '—' : Math.round(x * 100) + '%';
 const zero = () => ({ meet: 0, vol: 0, pay: 0 });
 const add = (a, b) => { a.meet += num(b.meet); a.vol += num(b.vol); a.pay += num(b.pay); };
 const ratio = (f, p) => p > 0 ? f / p : null;
 function parseNum(s) {
-  s = String(s || '').toLowerCase().replace(/[\s  ]/g, '').replace(',', '.');
+  s = String(s || '').toLowerCase().replace(/[\s  ]/g, '').replace(',', '.').replace(/^[−–—]/, '-');
   if (!s) return null;
-  const m = s.match(/^(\d+(?:\.\d+)?)(к|k|т|тыс|м|m|млн)?$/);
+  const m = s.match(/^(-?)(\d+(?:\.\d+)?)(к|k|т|тыс|м|m|млн)?$/);
   if (!m) return NaN;
-  let n = parseFloat(m[1]);
-  if (/^(к|k|т|тыс)$/.test(m[2] || '')) n *= 1e3; else if (/^(м|m|млн)$/.test(m[2] || '')) n *= 1e6;
-  return Math.round(n * 100) / 100;
+  let n = parseFloat(m[2]);
+  if (/^(к|k|т|тыс)$/.test(m[3] || '')) n *= 1e3; else if (/^(м|m|млн)$/.test(m[3] || '')) n *= 1e6;
+  return (m[1] ? -1 : 1) * Math.round(n * 100) / 100;
 }
 
 let TODAY = todayStr();
@@ -738,28 +738,36 @@ function noResultBanner(d, id, date) {
 const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const mK = n => money(n).replace(' млн', ' М').replace(' тыс', ' К');
-const kShort = n => { n = num(n); if (n >= 1e6) return (Math.round(n / 1e5) / 10).toString().replace('.', ',') + 'М'; if (n >= 1e3) return Math.round(n / 1e3) + 'К'; return String(Math.round(n)); };
+const kShort = n => { n = num(n); if (n < 0) return '−' + kShort(-n); if (n >= 1e6) return (Math.round(n / 1e5) / 10).toString().replace('.', ',') + 'М'; if (n >= 1e3) return Math.round(n / 1e3) + 'К'; return String(Math.round(n)); };
 const fmtMeet = x => (Math.round(num(x) * 10) / 10).toString().replace('.', ',');
 function tfield(k, label, val, ph) {
   return '<div>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" type="text" autocomplete="off" placeholder="' + (ph || '') + '" value="' + esc(val) + '"></div>';
 }
 function field(k, label, val, plus) {
   return '<div' + (plus ? ' class="hasadd"' : '') + '>' + (label ? '<label>' + label + '</label>' : '') + '<input data-k="' + k + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(val) + '">' +
-    (plus ? '<button type="button" class="addb" aria-label="Прибавить сумму">+</button>' : '') + '</div>';
+    (plus ? '<button type="button" class="addb" aria-label="Прибавить или вычесть сумму">±</button>' : '') + '</div>';
 }
 // Калькулятор: «+» у поля прибавляет новую сумму к уже внесённой
 function openAdd(inp) {
-  const cur = parseNum(inp.value) || 0, name = inp.dataset.k === 'pay' ? 'оплатам' : 'объёму';
+  const cur = parseNum(inp.value) || 0, name = inp.dataset.k === 'pay' ? 'оплаты' : 'объём';
+  let sg = 1;   // 1 — прибавить, −1 — вычесть (снятие, возврат)
   const ov = document.createElement('div'); ov.className = 'addov';
-  ov.innerHTML = '<div class="addbox"><div class="addh">Прибавить к ' + name + '</div><div class="addcur"><span>Сейчас</span><b>' + mK(cur) + '</b></div>' +
+  ov.innerHTML = '<div class="addbox"><div class="addh">Изменить ' + name + '</div><div class="addcur"><span>Сейчас</span><b>' + mK(cur) + '</b></div>' +
+    '<div class="addsg"><button type="button" data-sg="1" class="on">+ Прибавить</button><button type="button" data-sg="-1">− Снятие / возврат</button></div>' +
     '<div class="addin"><i>+</i><input inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="250к или 1,5м"></div>' +
     '<div class="addres"></div><div class="addbtns"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Прибавить</button></div></div>';
   document.body.appendChild(ov);
   const ai = ov.querySelector('input'), res = ov.querySelector('.addres');
   const close = () => ov.remove();
-  const calc = () => { const n = parseNum(ai.value); res.innerHTML = n && !isNaN(n) ? '<span>Станет</span><b>' + mK(cur + n) + '</b>' : ''; return n; };
+  const calc = () => { const n = Math.abs(parseNum(ai.value)); res.innerHTML = n && !isNaN(n) ? '<span>Станет</span><b' + (cur + sg * n < 0 ? ' class="neg"' : '') + '>' + mK(cur + sg * n) + '</b>' : ''; return n; };
+  ov.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => {
+    sg = Number(b.dataset.sg); ov.querySelectorAll('[data-sg]').forEach(x => x.classList.toggle('on', x === b));
+    ov.querySelector('.addin i').textContent = sg > 0 ? '+' : '−'; ov.querySelector('.addin').classList.toggle('minus', sg < 0);
+    ov.querySelector('[data-x="1"]').textContent = sg > 0 ? 'Прибавить' : 'Вычесть'; calc(); ai.focus();
+  });
   const ok = () => { const n = calc(); if (!n || isNaN(n)) { toast('Введите сумму: 250000, 250к или 1,5м'); return; }
-    inp.value = fmtIn(cur + n); inp.dispatchEvent(new Event('input')); try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} close(); toast('+' + mK(n) + ' → ' + mK(cur + n));
+    const v = cur + sg * n;
+    inp.value = fmtIn(v); inp.dispatchEvent(new Event('input')); try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} close(); toast((sg > 0 ? '+' : '−') + mK(n) + ' → ' + mK(v));
     if (S.tab === 'fact') scheduleAutoSave(); };
   ai.oninput = calc;
   ai.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } };
@@ -773,6 +781,7 @@ function tintFact(inp) {
   const box = inp.closest('.fields[data-plan]'); if (!box) return;
   const pl = box.dataset.plan.split(',').map(Number), i = ['meet', 'vol', 'pay', 'pps'].indexOf(inp.dataset.k), p = pl[i];
   const n = parseNum(inp.value);
+  inp.classList.toggle('neg', !isNaN(n) && n < 0);
   const late = S.factDate < TODAY || (S.factDate === TODAY && afterDeadline());   // до 17:30 недобор не красим
   inp.classList.toggle('lo', !!(late && p > 0 && inp.value.trim() !== '' && !isNaN(n) && n < p));
   inp.classList.toggle('hi', !!(p > 0 && inp.value.trim() !== '' && !isNaN(n) && n >= p));
