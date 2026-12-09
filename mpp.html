@@ -1260,22 +1260,6 @@ function leadsBoardHtml(d, st) {
   }
   const nodate = open.filter(x => !x.due);
   if (nodate.length) h += '<div class="hint" style="margin-top:10px">Без даты решения: ' + nodate.length + ' · ' + mK(sv(nodate)) + ' — их видно в «По МПП»</div>';
-  // по неделям (Пн–Вс) с нарастающим итогом; всё просроченное — отдельной строкой сверху
-  const dated = open.filter(x => x.due).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
-  if (dated.length) {
-    const wk = {}, mon = dt => shiftDate(dt, -((utc(dt).getUTCDay() + 6) % 7));
-    dated.forEach(x => { const k = x.due < t ? 'late' : mon(x.due); (wk[k] = wk[k] || []).push(x); });
-    const curMon = mon(t);
-    let run = 0;
-    h += '<div class="flbl" style="margin-top:12px">По неделям</div><div class="lday fh"><span>Неделя</span><span>Компании</span><span>Объём</span><span>Итого</span></div>';
-    Object.keys(wk).sort((a, b) => a === 'late' ? -1 : b === 'late' ? 1 : a < b ? -1 : 1).forEach(k => {
-      const a = wk[k]; run += sv(a);
-      const lbl = k === 'late' ? 'Просрочено' : k === curMon ? 'Эта неделя<small>' + shortDate(k) + '–' + shortDate(shiftDate(k, 6)) + '</small>' : shortDate(k) + '–<br>' + shortDate(shiftDate(k, 6));
-      h += '<div class="lday' + (k === 'late' ? ' late' : k === curMon ? ' today' : '') + '"><span>' + lbl + '</span><span>' +
-        a.map(x => '<em><span>' + esc(x.company) + '</span><small>' + nm(x.id) + ' · ' + shortDate(x.due) + (x.moved && x.moved.length ? ' · <b class="mvt">перенос' + (x.moved.length > 1 ? ' ×' + x.moved.length : '') + '</b>' : '') + '</small></em>').join('') +
-        '</span><span>' + mK(sv(a)) + '</span><span>' + mK(run) + '</span></div>';
-    });
-  }
   h += '</div>';
   // по МПП: нажатие на строку раскрывает наработки этого МПП (в работе — с кнопками решения, решённые за месяц — ниже)
   const ids = [...new Set(L.map(x => x.id))];
