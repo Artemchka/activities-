@@ -592,10 +592,10 @@ function renderFact() {
     h += '<div class="crow"><div class="card' + (hit ? ' hit' : '') + '"><div class="mpp"><span class="nmw"><b class="nm-link" data-card="' + m.id + '">' + esc(m.name) + ' <i>›</i></b>' + nrDot(d, m.id, date) + '</span><div class="hd">' +
       '<button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '" title="Полевое обучение">' + (poOn ? '✓ ' : '') + 'ПО</button>' + badge + '<button class="fold" data-fold="' + m.id + '" aria-label="Свернуть">⌃</button>' + '</div></div>' +
       (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
-      // План дня: в режиме правки — строка полей ровно над фактом, те же 4 колонки (встречи, ППС, объём, оплаты)
-      ((pe || (S.plEdit && S.plEdit[date + '|' + m.id]))
+      // План дня всегда открыт: строка полей ровно над фактом, те же 4 колонки (встречи, ППС, объём, оплаты)
+      (true
         ? '<div class="flabels f4"><span>Встречи</span><span>ППС</span><span>Объём</span><span>Оплаты</span></div>' +
-          '<div class="rowcap">План на день · встречи — назначено <i>' + (pe ? 'изменён' : 'правка') + '</i></div>' +
+          '<div class="rowcap">План на день · встречи — назначено' + (pe ? ' <i>изменён</i>' : '') + '</div>' +
           '<div class="fields f4 pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', '', pv('meet')) + field('pps', '', pv('pps')) + field('vol', '', pv('vol')) + field('pay', '', pv('pay')) + '</div>' +
           '<div class="rowcap">Факт · встречи — проведено</div>'
         : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b' + (c ? '' : ' class="none"') + '>' + (c ? 'назн. ' + fmt(dp.meet) + ' встр · ' + mK(dp.vol) + ' · ' + mK(dp.pay) : 'не задан') + '</b><i class="plsq" aria-label="Редактировать план дня">✎</i></button>' +
