@@ -319,7 +319,7 @@ svg text{fill:var(--hint);font-size:10px}
 .badge.day{color:#04120a;font-weight:700}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
 .link{color:var(--accent);text-decoration:none;font-size:14px;display:block;text-align:center;padding:6px}
-.shares{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.shares .btn{background:var(--card);color:var(--accent);border:1.5px solid var(--accent);padding:12px 6px}
+.shares{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.shares.s3{grid-template-columns:1fr 1fr 1.2fr}.shares .btn.dlg:disabled{opacity:.6}.shares .btn{background:var(--card);color:var(--accent);border:1.5px solid var(--accent);padding:12px 6px}
 .dsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.dsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 7px;min-width:0;text-align:center}.dsum span{display:block;font-size:11px;color:var(--hint)}.dsum b{display:block;font-size:16px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum i{display:block;font-style:normal;font-size:11px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum .ok b{color:var(--green)}
 .card.cmp{padding:10px 12px;margin-bottom:8px;cursor:pointer}.cmp .mpp{display:flex;align-items:center;gap:6px}.cmp .mpp b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmp .mpp em{font-style:normal;font-size:11px;font-weight:700;color:var(--yellow)}.cmp .mpp .badge{margin-left:2px}.cmp .chev{margin-left:auto;font-style:normal;color:var(--hint);font-size:18px;line-height:1}.cmp .mini{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:6px;margin-top:4px;font-size:13px;color:var(--hint);white-space:nowrap}.cmp .mini span{overflow:hidden;text-overflow:ellipsis}.cmp .mini b{color:var(--text)}.cmp .mini b.g{color:var(--green)}.cmp .mini b.r{color:var(--red)}.fold{border:1px solid var(--line);background:transparent;color:var(--hint);border-radius:20px;width:28px;height:24px;font-size:13px;line-height:1;padding:0}
 /* ===== Единый формат: 5 размеров шрифта и 3 вида кнопок ===== */
@@ -439,6 +439,13 @@ function haptic(type) { try { tg.HapticFeedback.notificationOccurred(type); } ca
 let pending = 0;
 function busy(d) { pending += d; $('#status').textContent = pending > 0 ? 'Обновляю…' : ''; }
 
+// Встречи из Dialogic сразу, не дожидаясь автосинхронизации (она — раз в 15 минут)
+async function dlgSync(date) {
+  const b = $('#dlgSync'); if (!b || b.disabled) return;
+  flushAutoSave(); b.disabled = true; b.textContent = 'Обновляю…';
+  try { await api('dlgSync', {}); haptic('success'); toast('Встречи из Dialogic обновлены'); await load(date.slice(0, 7), true); }
+  catch (e) { haptic('error'); toast('Dialogic: ' + e.message); const x = $('#dlgSync'); if (x) { x.disabled = false; x.textContent = '↻ Встречи'; } }
+}
 async function api(action, body) {
   const r = await fetch(API, {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -617,7 +624,8 @@ function renderFact() {
     const dayLd = (d.leads || []).filter(x => x.date === date && list.some(m => m.id === x.id)).length;
     const dayPps = list.reduce((a, m) => a + (facts[m.id] ? num(facts[m.id].pps) : 0), 0);
     // Дашборд дня: по умолчанию свёрнут в одну строку итогов, по нажатию раскрывается полностью
-    const shares = '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button></div>';
+    const shares = '<div class="shares' + (date === TODAY ? ' s3' : '') + '"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button>' +
+      (date === TODAY ? '<button class="btn dlg" id="dlgSync">↻ Встречи</button>' : '') + '</div>';
     if (!S.dashOpen) {
       const sc = (l, f, p2, m) => '<span class="' + (p2 > 0 && f >= p2 ? 'ok' : '') + '"><i>' + l + '</i><b>' + (m ? mM(f) : fmt(f)) + '</b><small>из ' + (m ? mM(p2) : fmtMeet(p2)) + '</small></span>';
       h = h.replace('<!--sum-->', '<div class="card dash dmini"><button class="dline" id="dOpen" aria-label="Раскрыть дашборд">' + sc('Встречи', tot.meet, totP.meet) + sc('Объём', tot.vol, totP.vol, 1) + sc('Оплаты', tot.pay, totP.pay, 1) +
@@ -665,6 +673,7 @@ function renderFact() {
   if ($('#dOpen')) $('#dOpen').onclick = () => { S.dashOpen = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   if ($('#dFold')) $('#dFold').onclick = () => { S.dashOpen = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} flushAutoSave(); render(); };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
+  if ($('#dlgSync')) $('#dlgSync').onclick = () => dlgSync(date);
   if ($('#shFact')) $('#shFact').onclick = () => shareDay('fact', dayInfo);
   document.querySelectorAll('.po').forEach(b => b.onclick = () => togglePo(d, date, Number(b.dataset.id)));
   document.querySelectorAll('input[data-po]').forEach(inp => {
