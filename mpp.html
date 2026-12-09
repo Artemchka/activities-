@@ -596,7 +596,7 @@ function renderFact() {
       (true
         ? '<div class="flabels f4"><span>Встречи</span><span>ППС</span><span>Объём</span><span>Оплаты</span></div>' +
           '<div class="rowcap">План на день · встречи — назначено' + (pe ? ' <i>изменён</i>' : '') + '</div>' +
-          '<div class="fields f4 pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', '', pv('meet')) + field('pps', '', pv('pps')) + field('vol', '', pv('vol')) + field('pay', '', pv('pay')) + '</div>' +
+          '<div class="fields f4 pl" data-kind="dplan" data-id="' + m.id + '">' + field('meet', '', pv('meet')) + field('pps', '', pv('pps')) + field('vol', '', pv('vol'), 1) + field('pay', '', pv('pay'), 1) + '</div>' +
           '<div class="rowcap">Факт · встречи — проведено</div>'
         : '<button class="pltxt" data-pledit="' + m.id + '"><span>План</span><b' + (c ? '' : ' class="none"') + '>' + (c ? 'назн. ' + fmt(dp.meet) + ' встр · ' + mK(dp.vol) + ' · ' + mK(dp.pay) : 'не задан') + '</b><i class="plsq" aria-label="Редактировать план дня">✎</i></button>' +
           '<div class="flabels f4"><span>Встречи</span><span>ППС</span><span>Объём</span><span>Оплаты</span></div>') +
@@ -778,6 +778,7 @@ function openAdd(inp) {
 }
 // Факт ниже плана — красным, план выполнен — зелёным (по каждому показателю отдельно)
 function tintFact(inp) {
+  const n0 = parseNum(inp.value); inp.classList.toggle('neg', !isNaN(n0) && n0 < 0);   // минус — красным (снятия, возвраты)
   const box = inp.closest('.fields[data-plan]'); if (!box) return;
   const pl = box.dataset.plan.split(',').map(Number), i = ['meet', 'vol', 'pay', 'pps'].indexOf(inp.dataset.k), p = pl[i];
   const n = parseNum(inp.value);
@@ -802,7 +803,7 @@ function scheduleAutoSave(ms) {
 function flushAutoSave() { clearTimeout(autoT); if (S.tab === 'fact' && hasDayDrafts()) saveFacts(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushAutoSave(); });
 function bindFields(kind, key) {
-  document.querySelectorAll('.fields[data-plan] input').forEach(tintFact);
+  document.querySelectorAll('.fields input').forEach(tintFact);
   if (kind === 'fact') document.querySelectorAll('#app .fields input').forEach(inp => inp.addEventListener('blur', () => scheduleAutoSave()));
   document.querySelectorAll('.fields .addb').forEach(b => b.onclick = e => { e.preventDefault(); openAdd(b.parentNode.querySelector('input')); });
   document.querySelectorAll('.fields input').forEach(inp => {
