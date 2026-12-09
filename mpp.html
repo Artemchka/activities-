@@ -1727,7 +1727,7 @@ function leadsCardHtml(d, id, r) {
       (x.st === 'в работе' ? '<div class="lbtn"><button class="no" data-lst="отказ" data-lid="' + x.lid + '">Отказ</button><button class="yes" data-lst="согласие" data-lid="' + x.lid + '">Согласие</button></div>' : '') +
       (x.st === 'согласие' ? payLine(d, x) : '') + '</div>';
   });
-  return h + '<button class="btn ghost" id="leadAdd" style="margin-top:10px">+ Наработка</button></div>';
+  return h + '<button class="btn" id="leadAdd" style="margin-top:10px;background:var(--green);color:#071009;border:0">+ Наработка</button></div>';
 }
 function bindLeadsCard(d, id) {
   const a = $('#leadAdd'); if (a) a.onclick = () => leadForm(d, id, null, TODAY.slice(0, 7) === d.month ? TODAY : d.workdays[d.workdays.length - 1]);
