@@ -320,7 +320,7 @@ svg text{fill:var(--hint);font-size:10px}
 .empty{text-align:center;color:var(--hint);padding:18px 6px}
 .link{color:var(--accent);text-decoration:none;font-size:14px;display:block;text-align:center;padding:6px}
 .shares{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.shares.s3{grid-template-columns:1fr 1fr 1.2fr}.shares .btn.dlg:disabled{opacity:.6}.shares .btn{background:var(--card);color:var(--accent);border:1.5px solid var(--accent);padding:12px 6px}
-.dsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.dsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 7px;min-width:0;text-align:center}.dsum span{display:block;font-size:11px;color:var(--hint)}.dsum b{display:block;font-size:16px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum i{display:block;font-style:normal;font-size:11px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum .ok b{color:var(--green)}
+.dsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.dsum.d5{grid-template-columns:repeat(5,1fr);gap:5px}.dline.d5{grid-template-columns:repeat(5,1fr) 12px;gap:3px}.dash .gbar.g4.g3x{grid-template-columns:repeat(3,1fr)}.dsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 7px;min-width:0;text-align:center}.dsum span{display:block;font-size:11px;color:var(--hint)}.dsum b{display:block;font-size:16px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum i{display:block;font-style:normal;font-size:11px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum .ok b{color:var(--green)}
 .card.cmp{padding:10px 12px;margin-bottom:8px;cursor:pointer}.cmp .mpp{display:flex;align-items:center;gap:6px}.cmp .mpp b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmp .mpp em{font-style:normal;font-size:11px;font-weight:700;color:var(--yellow)}.cmp .mpp .badge{margin-left:2px}.cmp .chev{margin-left:auto;font-style:normal;color:var(--hint);font-size:18px;line-height:1}.cmp .mini{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:6px;margin-top:4px;font-size:13px;color:var(--hint);white-space:nowrap}.cmp .mini span{overflow:hidden;text-overflow:ellipsis}.cmp .mini b{color:var(--text)}.cmp .mini b.g{color:var(--green)}.cmp .mini b.r{color:var(--red)}.fold{border:1px solid var(--line);background:transparent;color:var(--hint);border-radius:20px;width:28px;height:24px;font-size:13px;line-height:1;padding:0}
 /* ===== Единый формат: 5 размеров шрифта и 3 вида кнопок ===== */
 :root{--f1:11px;--f2:13px;--f3:15px;--f4:17px;--f5:22px}
@@ -623,18 +623,20 @@ function renderFact() {
     const nHit = dayRows.filter(r => r.hit).length;
     const dayLd = (d.leads || []).filter(x => x.date === date && list.some(m => m.id === x.id)).length;
     const dayPps = list.reduce((a, m) => a + (facts[m.id] ? num(facts[m.id].pps) : 0), 0);
+    // ППС из Dialogic: проведено (факт) из назначенных (план дня)
+    const dayPpsP = (d.dayPlans || []).filter(x => x.date === date && list.some(m => m.id === x.id)).reduce((a, x) => a + num(x.pps), 0);
     // Дашборд дня: по умолчанию свёрнут в одну строку итогов, по нажатию раскрывается полностью
     const shares = '<div class="shares' + (date === TODAY ? ' s3' : '') + '"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button>' +
       (date === TODAY ? '<button class="btn dlg" id="dlgSync">↻ Встречи</button>' : '') + '</div>';
     if (!S.dashOpen) {
       const sc = (l, f, p2, m) => '<span class="' + (p2 > 0 && f >= p2 ? 'ok' : '') + '"><i>' + l + '</i><b>' + (m ? mM(f) : fmt(f)) + '</b><small>из ' + (m ? mM(p2) : fmtMeet(p2)) + '</small></span>';
-      h = h.replace('<!--sum-->', '<div class="card dash dmini"><button class="dline" id="dOpen" aria-label="Раскрыть дашборд">' + sc('Встречи', tot.meet, totP.meet) + sc('Объём', tot.vol, totP.vol, 1) + sc('Оплаты', tot.pay, totP.pay, 1) +
+      h = h.replace('<!--sum-->', '<div class="card dash dmini"><button class="dline d5" id="dOpen" aria-label="Раскрыть дашборд">' + sc('Встречи', tot.meet, totP.meet) + sc('ППС', dayPps, dayPpsP) + sc('Объём', tot.vol, totP.vol, 1) + sc('Оплаты', tot.pay, totP.pay, 1) +
         '<span class="' + (nHit ? 'ok' : '') + '"><i>В цели</i><b>' + nHit + '</b><small>из ' + list.length + '</small></span><em>⌄</em></button>' + shares + '</div>');
     } else
-    h = h.replace('<!--sum-->', '<div class="card dash"><button class="dash-h dfold" id="dFold"><b>Дашборд</b><em>⌃</em></button><div class="dsum">' + cell('Встречи', tot.meet, totP.meet) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
+    h = h.replace('<!--sum-->', '<div class="card dash"><button class="dash-h dfold" id="dFold"><b>Дашборд</b><em>⌃</em></button><div class="dsum d5">' + cell('Встречи', tot.meet, totP.meet) + cell('ППС', dayPps, dayPpsP) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>' +
-      '<div class="gbar g3 g4"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
-      '<div class="gnc pps"><span>ППС</span><b>' + dayPps + '</b></div><div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых</span><b>' + dayNc + '</b></div><div class="gnc ld' + (dayLd ? ' on' : '') + '"><span>Наработок</span><b>' + dayLd + '</b></div></div>' +
+      '<div class="gbar g3 g4 g3x"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
+      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых</span><b>' + dayNc + '</b></div><div class="gnc ld' + (dayLd ? ' on' : '') + '"><span>Наработок</span><b>' + dayLd + '</b></div></div>' +
       shares + '</div>');
   }
   $('#app').innerHTML = h;
