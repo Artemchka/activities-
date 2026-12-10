@@ -1646,11 +1646,21 @@ function renewMppHtml(bm) {
   if (!ks.length) return '';
   const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
   const cl = (a, b) => !b ? '' : a / b >= 0.65 ? 'color:var(--green)' : a / b >= 0.4 ? 'color:var(--ytxt)' : 'color:var(--red)';
-  const row = (nm, o, tot) => { const c = g(o, 'came'), y = g(o, 'yes'), t = g(o, 'think');
-    return '<div class="rnm' + (tot ? ' tot' : '') + '"><span>' + esc(nm) + '</span><span>' + mK(c.vol) + '<i>' + c.n + ' ' + plural(c.n, 'клиент', 'клиента', 'клиентов') + '</i></span><span>' + mK(y.volNew) + '<i>' + y.n + ' прод.</i></span>' +
-      '<span style="font-weight:800;' + cl(y.volNew, c.vol) + '">' + pc(y.volNew, c.vol) + '</span><span>' + mK(y.pay || 0) + (t.n ? '<i>думают ' + t.n + '</i>' : '') + '</span></div>'; };
+  const all = (S.renew && S.renew.all) || [];
+  // раскрытие: все клиенты МПП из сводной — думают сверху, потом КО, продлены, отказы
+  const ORD = { 'думает': 0, 'продлен': 2, 'отказ': 3, 'нет в продлении': 4 };
+  const rk = x => x.ko ? 1 : ORD[x.dec] != null ? ORD[x.dec] : 5;
+  const clients = k => all.filter(x => x.mpp === k && x.dec !== 'нет в продлении').sort((a, b) => (rk(a) - rk(b)) || ((a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : 0)).map(x => {
+    const lbl = x.ko ? 'КО' : x.dec, cls = x.ko ? 'k-plan' : x.dec === 'продлен' ? 'k-yes' : x.dec === 'отказ' ? 'k-no' : 'k-late';
+    return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + cls + '">' + esc(lbl) + '</span></div>' +
+      '<div class="ls"><span>груз ' + mK(x.vol) + (num(x.volNew) ? ' → ' + mK(x.volNew) : '') + (num(x.pay) ? ' · опл ' + mK(x.pay) : '') + '</span><span class="' + (x.date && x.date < TODAY && (x.dec === 'думает' || x.ko) ? 'late' : 'hint') + '">' + (x.date ? shortDate(x.date) : '') + '</span></div>' +
+      (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>'; }).join('');
+  const row = (nm, o, tot) => { const c = g(o, 'came'), y = g(o, 'yes'), t = g(o, 'think'), on = !tot && S.rnMpp === nm;
+    return '<div class="rnm' + (tot ? ' tot' : ' lmb' + (on ? ' on' : '')) + '"' + (tot ? '' : ' data-rnmpp="' + esc(nm) + '"') + '><span>' + esc(nm) + (tot || !all.length ? '' : ' <i class="chev" style="display:inline">' + (on ? '▴' : '▾') + '</i>') + '</span><span>' + mK(c.vol) + '<i>' + c.n + ' ' + plural(c.n, 'клиент', 'клиента', 'клиентов') + '</i></span><span>' + mK(y.volNew) + '<i>' + y.n + ' прод.</i></span>' +
+      '<span style="font-weight:800;' + cl(y.volNew, c.vol) + '">' + pc(y.volNew, c.vol) + '</span><span>' + mK(y.pay || 0) + (t.n ? '<i>думают ' + t.n + '</i>' : '') + '</span></div>' +
+      (on ? '<div class="lmlist">' + (clients(nm) || '<div class="hint">Клиентов нет</div>') + '</div>' : ''); };
   const sum = {}; ks.forEach(k => ['came', 'yes', 'think'].forEach(s => { const a = g(bm[k], s), b = sum[s] = sum[s] || { n: 0, vol: 0, volNew: 0, pay: 0 }; b.n += a.n; b.vol += a.vol; b.volNew += a.volNew; b.pay += a.pay || 0; }));
-  return '<div class="card"><div class="mpp"><b>Продления по МПП</b></div><div class="rnm fh"><span></span><span>Подошло</span><span>Продлено</span><span>%</span><span>Оплаты</span></div>' +
+  return '<div class="card"><div class="mpp"><b>Продления по МПП</b>' + (all.length ? '<span class="hint">нажмите — клиенты</span>' : '') + '</div><div class="rnm fh"><span></span><span>Подошло</span><span>Продлено</span><span>%</span><span>Оплаты</span></div>' +
     ks.map(k => row(k, bm[k])).join('') + row('Итого', sum, 1) + '</div>';
 }
 // Календарь оплат по продлениям: КО (контроль оплат) — продлен, но не оплачен — по дате оплаты из сводной; прошедшие даты красным
@@ -1689,6 +1699,7 @@ async function renewLoad(body) {
   const j = await api('renewals', body || {}); j._t = Date.now(); S.renew = j; return j;
 }
 function bindRenew() {
+  document.querySelectorAll('[data-rnmpp]').forEach(el => el.onclick = () => { if (!(S.renew && S.renew.all)) return; const k = el.dataset.rnmpp; S.rnMpp = S.rnMpp === k ? null : k; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   const rerender = () => { if (S.tab === 'report' && S.repSeg === 'renew') render(); };
   document.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
     const k = b.dataset.rn, P = renewPeriods()[k], lbl = b.innerHTML;
