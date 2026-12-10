@@ -1322,11 +1322,10 @@ function renderReport() {
   h += '<div class="fseg rseg"><button data-rseg="sum" class="' + (['leads', 'renew', 'inst', 'pps3'].indexOf(S.repSeg) < 0 ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button><button data-rseg="renew" class="' + (S.repSeg === 'renew' ? 'on' : '') + '">Продления</button>' +
     '<button data-rseg="inst" class="r2' + (S.repSeg === 'inst' ? ' on' : '') + '">Рассрочки</button><button data-rseg="pps3" class="r2' + (S.repSeg === 'pps3' ? ' on' : '') + '">ППС3</button></div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
-  // Рассрочки и ППС3 — заготовки: наполнение (ссылки на листы сводной) будет позже
+  // Рассрочки и ППС3 — из листов МПП сводной группы (сервер: action 'inst')
   if (S.repSeg === 'inst' || S.repSeg === 'pps3') {
-    const nm = S.repSeg === 'inst' ? 'Рассрочки' : 'ППС3';
-    $('#app').innerHTML = h + '<div class="card"><div class="mpp"><b>' + nm + '</b><span class="hint">из сводной</span></div><div class="hint">Раздел в подготовке: данные будут подтягиваться из листа «' + nm + '» сводной, как продления.</div></div>';
-    bindNav(prevM, nextM); bindSeg(); return;
+    $('#app').innerHTML = h + (S.repSeg === 'inst' ? instBoardHtml() : pps3BoardHtml());
+    bindNav(prevM, nextM); bindSeg(); bindInst(); instEnsure(); return;
   }
   if (S.repSeg === 'renew') { $('#app').innerHTML = h + renewBoardHtml(); bindNav(prevM, nextM); bindSeg(); bindRenew(); return; }
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
@@ -1517,7 +1516,85 @@ function bindPayCal(d) {
   const pm = S.payM || d.month;
   if ($('#pcPrev')) $('#pcPrev').onclick = () => { S.payM = shiftMonth(pm, -1); S.payDay = null; render(); };
   if ($('#pcNext')) $('#pcNext').onclick = () => { S.payM = shiftMonth(pm, 1); S.payDay = null; render(); };
+  instEnsure();
   if (!S.renew && !S.renewTried) { S.renewTried = 1; renewLoad().then(() => { if (S.tab === 'report' && ['leads', 'renew', 'inst', 'pps3'].indexOf(S.repSeg) < 0) render(); }, () => {}); }
+}
+// ===== Итоги → Рассрочки и ППС3: листы МПП сводной группы =====
+async function instLoad(body) {
+  if (!body && S.inst && S.inst.ok && Date.now() - S.inst._t < RN_TTL) return S.inst;
+  const j = await api('inst', body || {}); j._t = Date.now(); S.inst = j; return j;
+}
+// подгрузить фоном и перерисовать, если пользователь всё ещё в Итогах
+function instEnsure() {
+  if (S.instLoading || (S.inst && Date.now() - S.inst._t < RN_TTL)) return;
+  S.instLoading = 1;
+  instLoad().catch(e => { S.inst = { ok: false, error: e.message, _t: Date.now() }; })
+    .finally(() => { S.instLoading = 0; if (S.tab === 'report') render(); });
+}
+const svName = s => String(s || '').split(',')[0].trim();
+function instSrcHtml() {
+  const R = S.inst;
+  return '<div class="rnsrc">' + (R && R.file ? 'Сводная: <a href="#" id="isOpen">' + esc(R.file) + ' ↗</a> · ' : '') + '<a href="#" id="isLoad">Обновить</a></div>';
+}
+function instBoardHtml() {
+  const R = S.inst;
+  if (!R) return '<div class="card"><div class="hint">Загружаю рассрочки из сводной…</div></div>';
+  if (!R.ok) return '<div class="card"><div class="hint">Не получилось загрузить: ' + esc(R.error || '') + '</div>' + instSrcHtml() + '</div>';
+  const L = R.inst || [], sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0), left = a => a.reduce((s, x) => s + Math.max(num(x.plan) - num(x.fact), 0), 0);
+  if (!L.length) return '<div class="card"><div class="mpp"><b>Рассрочки</b></div><div class="hint">В листах МПП нет рассрочек с суммой на этот месяц.</div>' + instSrcHtml() + '</div>';
+  const pl = sum(L, 'plan'), fc = sum(L, 'fact'), pc = (f, p) => p ? Math.round(f / p * 100) + '%' : '—';
+  let h = '<div class="card dash"><div class="dash-h"><b>Рассрочки группы</b></div><div class="dsum lb3">' +
+    '<div><span>Клиентов</span><b>' + L.length + '</b><i>платёж в месяце</i></div>' +
+    '<div><span>План оплат</span><b>' + mK(pl) + '</b><i>по листам МПП</i></div>' +
+    '<div class="' + (fc && fc >= pl ? 'ok' : '') + '"><span>Оплачено</span><b>' + mK(fc) + '</b><i>' + pc(fc, pl) + '</i></div></div>' +
+    '<div class="rnl"><span>Осталось собрать</span><b style="color:var(--ytxt)">' + mK(left(L)) + '</b></div></div>';
+  const ms = [...new Set(L.map(x => x.mpp))].map(m => ({ m, a: L.filter(x => x.mpp === m) })).sort((a, b) => sum(b.a, 'plan') - sum(a.a, 'plan'));
+  h += '<div class="card"><div class="mpp"><b>Рассрочки по МПП</b><span class="hint">нажмите — клиенты</span></div><div class="rnm fh"><span></span><span>План</span><span>Оплачено</span><span>%</span><span>Осталось</span></div>';
+  ms.forEach(r => {
+    const on = S.instMpp === r.m, p = sum(r.a, 'plan'), f = sum(r.a, 'fact');
+    h += '<div class="rnm lmb' + (on ? ' on' : '') + '" data-inm="' + esc(r.m) + '"><span>' + esc(svName(r.m)) + ' <i class="chev" style="display:inline">' + (on ? '▴' : '▾') + '</i></span><span>' + mK(p) + '<i>' + r.a.length + ' ' + plural(r.a.length, 'клиент', 'клиента', 'клиентов') + '</i></span><span>' + mK(f) + '</span>' +
+      '<span style="font-weight:800;' + (f >= p ? 'color:var(--green)' : '') + '">' + pc(f, p) + '</span><span>' + mK(left(r.a)) + '</span></div>';
+    if (on) h += '<div class="lmlist">' + r.a.slice().sort((a, b) => num(b.plan) - num(a.plan)).map(x => {
+      const paid = num(x.fact) >= num(x.plan) && num(x.plan) > 0;
+      return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + (paid ? 'k-yes' : num(x.fact) ? 'k-plan' : 'k-late') + '">' + (paid ? 'оплачено' : num(x.fact) ? 'частично' : 'ждём') + '</span></div>' +
+        '<div class="ls"><span>план ' + mK(x.plan) + ' · оплачено ' + mK(x.fact) + (num(x.prog) ? ' · прогноз ' + mK(x.prog) : '') + '</span></div>' + (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  });
+  h += '<div class="rnm tot"><span>Итого</span><span>' + mK(pl) + '</span><span>' + mK(fc) + '</span><span>' + pc(fc, pl) + '</span><span>' + mK(left(L)) + '</span></div>' + instSrcHtml() + '</div>';
+  return h;
+}
+function pps3BoardHtml() {
+  const R = S.inst;
+  if (!R) return '<div class="card"><div class="hint">Загружаю ППС3 из сводной…</div></div>';
+  if (!R.ok) return '<div class="card"><div class="hint">Не получилось загрузить: ' + esc(R.error || '') + '</div>' + instSrcHtml() + '</div>';
+  const L = R.pps3 || [], sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0), pc = (f, p) => p ? Math.round(f / p * 100) + '%' : '—';
+  if (!L.length) return '<div class="card"><div class="mpp"><b>ППС3</b></div><div class="hint">В листах МПП блок ППС3 пока пустой.</div>' + instSrcHtml() + '</div>';
+  const v = sum(L, 'vol'), vf = sum(L, 'volF'), pf = sum(L, 'payF'), done = L.filter(x => num(x.volF) > 0).length;
+  const ends = [...new Set(L.map(x => x.end).filter(Boolean))].sort();
+  let h = '<div class="card dash"><div class="dash-h"><b>ППС3 группы</b></div>' + (ends.length ? '<div class="hint" style="text-align:center;margin:-6px 0 8px">окончание договоров ' + shortDate(ends[0]) + (ends.length > 1 ? '–' + shortDate(ends[ends.length - 1]) : '') + '</div>' : '') + '<div class="dsum lb3">' +
+    '<div><span>Подошло</span><b>' + L.length + '</b><i>груз ' + mK(v) + '</i></div>' +
+    '<div class="' + (done ? 'ok' : '') + '"><span>Продлено</span><b>' + done + '</b><i>' + mK(vf) + '</i></div>' +
+    '<div><span>% по грузу</span><b>' + pc(vf, v) + '</b><i>оплаты ' + mK(pf) + '</i></div></div></div>';
+  const ms = [...new Set(L.map(x => x.mpp))].map(m => ({ m, a: L.filter(x => x.mpp === m) })).sort((a, b) => sum(b.a, 'vol') - sum(a.a, 'vol'));
+  h += '<div class="card"><div class="mpp"><b>ППС3 по МПП</b><span class="hint">нажмите — клиенты</span></div><div class="rnm fh"><span></span><span>Подошло</span><span>Груз факт</span><span>%</span><span>Оплаты</span></div>';
+  ms.forEach(r => {
+    const on = S.p3Mpp === r.m, a = sum(r.a, 'vol'), f = sum(r.a, 'volF');
+    h += '<div class="rnm lmb' + (on ? ' on' : '') + '" data-p3m="' + esc(r.m) + '"><span>' + esc(svName(r.m)) + ' <i class="chev" style="display:inline">' + (on ? '▴' : '▾') + '</i></span><span>' + mK(a) + '<i>' + r.a.length + ' ' + plural(r.a.length, 'клиент', 'клиента', 'клиентов') + '</i></span><span>' + mK(f) + '</span>' +
+      '<span style="font-weight:800;' + (a && f / a >= 0.65 ? 'color:var(--green)' : '') + '">' + pc(f, a) + '</span><span>' + mK(sum(r.a, 'payF')) + '</span></div>';
+    if (on) h += '<div class="lmlist">' + r.a.slice().sort((x, y) => num(y.vol) - num(x.vol)).map(x =>
+      '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b>' + (num(x.volF) ? '<span class="lst k-yes">продлён</span>' : '') + '</div>' +
+      '<div class="ls"><span>груз ' + mK(x.vol) + (x.city ? ' · ' + esc(x.city) : '') + (num(x.volF) ? ' → ' + mK(x.volF) : '') + (num(x.payF) ? ' · опл ' + mK(x.payF) : '') + '</span><span class="hint">' + (x.end ? 'до ' + shortDate(x.end) : esc(x.endRaw || '')) + '</span></div>' +
+      (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>').join('') + '</div>';
+  });
+  h += '<div class="rnm tot"><span>Итого</span><span>' + mK(v) + '</span><span>' + mK(vf) + '</span><span>' + pc(vf, v) + '</span><span>' + mK(pf) + '</span></div>' + instSrcHtml() + '</div>';
+  return h;
+}
+function bindInst() {
+  const tgl = (k, v) => { S[k] = S[k] === v ? null : v; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
+  document.querySelectorAll('[data-inm]').forEach(el => el.onclick = () => tgl('instMpp', el.dataset.inm));
+  document.querySelectorAll('[data-p3m]').forEach(el => el.onclick = () => tgl('p3Mpp', el.dataset.p3m));
+  const op = $('#isOpen'); if (op) op.onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(S.inst.url); else window.open(S.inst.url); };
+  const ld = $('#isLoad'); if (ld) ld.onclick = async e => { e.preventDefault(); ld.textContent = 'Обновляю…'; try { await instLoad({ fresh: 1 }); toast('Обновлено из сводной'); } catch (er) { toast('Не получилось: ' + er.message); } render(); };
 }
 // ===== Итоги → Продления: задачи из сводной (лист «продления…») картинкой в бот =====
 // Сервер отдаёт строки группы, где решение «думает» или пусто; период и картинка — здесь.
@@ -1964,19 +2041,20 @@ function potCalc(d) {
   const fut = (d.pays || []).filter(p => p.st !== 'оплачено' && p.date && p.date >= TODAY && p.date.slice(0, 7) === d.month && (d.leads || []).some(x => x.lid === p.lid && x.st === 'согласие'));
   const sv = (a, k) => a.reduce((s, x) => s + num(x[k]), 0);
   const vol = { rn: g('think').vol * POT_W.think + g('ko').volNew * POT_W.sure, ld: sv(open, 'vol') * POT_W.think };
-  const pay = { rn: (g('think').pay || 0) * POT_W.think + (g('ko').pay || 0) * POT_W.sure, ld: sv(open, 'pay') * POT_W.think + sv(fut, 'amt') * POT_W.sure, in: 0, pp: 0 };
+  const instLeft = ((S.inst && S.inst.inst) || []).reduce((s, x) => s + Math.max(num(x.plan) - num(x.fact), 0), 0);
+  const pay = { rn: (g('think').pay || 0) * POT_W.think + (g('ko').pay || 0) * POT_W.sure, ld: sv(open, 'pay') * POT_W.think + sv(fut, 'amt') * POT_W.sure, in: d.month === TODAY.slice(0, 7) ? instLeft * POT_W.sure : 0, pp: 0 };
   return { vol, pay, rnOk: !!st, vT: vol.rn + vol.ld, pT: pay.rn + pay.ld + pay.in + pay.pp };
 }
 function potBlock(r, d) {
   const p = potCalc(d), pc = (f, pl) => pl ? Math.round(f / pl * 100) + '%' : '—';
   const line = (lbl, tot, parts, fact, plan) => '<div class="potl"><div class="pt"><span>' + lbl + '</span><b>' + mK(tot) + '</b></div>' +
     '<div class="pp">' + parts + '</div>' + (plan ? '<div class="pp">факт + потенциал = <b>' + pc(fact + tot, plan) + '</b> плана</div>' : '') + '</div>';
-  const part = (k, v) => '<span><i class="p-' + k + '"></i>' + PAY_SRC[k].toLowerCase() + ' ' + (k === 'rn' && !p.rnOk ? '…' : (k === 'in' || k === 'pp') ? '—' : mK(v)) + '</span>';
+  const part = (k, v) => '<span><i class="p-' + k + '"></i>' + PAY_SRC[k].toLowerCase() + ' ' + (k === 'rn' && !p.rnOk ? '…' : k === 'in' && !(S.inst && S.inst.ok) ? '…' : k === 'pp' ? '—' : mK(v)) + '</span>';
   const on = !!FOLD.potOpen;
   return '<div class="potb' + (on ? ' on' : '') + '"><button class="poth" onclick="togPot(this)"><span class="flbl">Потенциал месяца</span><span class="psum">объём <b>' + mK(p.vT) + '</b> · оплаты <b>' + mK(p.pT) + '</b> <i>▾</i></span></button><div class="pbody">' +
     line('Объём', p.vT, part('rn', p.vol.rn) + part('ld', p.vol.ld), r.fact.vol, r.plan.vol) +
-    line('Оплаты', p.pT, part('rn', p.pay.rn) + part('ld', p.pay.ld) + part('in', 0) + part('pp', 0), r.fact.pay, r.plan.pay) +
-    '<div class="hint" style="margin-top:6px">Думают — 30%, КО и будущие платежи — 90%. Рассрочки и ППС3 добавятся вместе с их листами.</div></div></div>';
+    line('Оплаты', p.pT, part('rn', p.pay.rn) + part('ld', p.pay.ld) + part('in', p.pay.in) + part('pp', 0), r.fact.pay, r.plan.pay) +
+    '<div class="hint" style="margin-top:6px">Думают — 30%; КО, будущие платежи и остаток по рассрочкам — 90%.</div></div></div>';
 }
 function togPot(b) {
   FOLD.potOpen = !FOLD.potOpen; try { localStorage.setItem('mppFold', JSON.stringify(FOLD)); } catch (x) {}
