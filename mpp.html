@@ -1469,6 +1469,11 @@ function payItems(d, cm) {
     const dt = x.st === 'в работе' ? x.due : x.st === 'согласие' ? (x.at || '').slice(0, 10) : '';
     if (dt && dt.slice(0, 7) === cm && num(x.pay)) out.push({ src: 'ld', date: dt, name: x.company, who: nm(x.id), amt: num(x.pay), st: x.st === 'согласие' ? 'согласие' : 'решение', lid: x.st === 'согласие' ? x.lid : 0 });
   });
+  // Рассрочки: дата платежа — из комментария в листе МПП; сумма — остаток (план − оплачено), оплаченные — полной суммой
+  ((S.inst && S.inst.inst) || []).filter(x => x.date && x.date.slice(0, 7) === cm).forEach(x => {
+    const paid = num(x.plan) > 0 && num(x.fact) >= num(x.plan);
+    out.push({ src: 'in', date: x.date, name: x.firm, who: svName(x.mpp), amt: paid ? num(x.plan) : Math.max(num(x.plan) - num(x.fact), 0) || num(x.plan), st: paid ? 'оплачено' : 'ждём' });
+  });
   return out;
 }
 function payCalHtml(d) {
@@ -1491,7 +1496,7 @@ function payCalHtml(d) {
     h += '<button class="lc' + (dt === t ? ' today' : '') + (dow > 4 ? ' we' : '') + (a.length ? ' has' : '') + (S.payDay === dt ? ' sel' : '') + '" data-pcd="' + dt + '"><b>' + dd + '</b>' +
       (a.length ? '<span class="ld">' + dots + '</span><small>' + (sum ? kShort(sum) : '') + '</small>' : '') + '</button>';
   }
-  h += '</div><div class="lcleg">' + Object.keys(PAY_SRC).map(k => '<span><i class="p-' + k + '"></i>' + PAY_SRC[k].toLowerCase() + (k === 'in' || k === 'pp' ? ' (скоро)' : '') + '</span>').join('') + '</div>';
+  h += '</div><div class="lcleg">' + Object.keys(PAY_SRC).map(k => '<span><i class="p-' + k + '"></i>' + PAY_SRC[k].toLowerCase() + (k === 'pp' ? ' (скоро)' : '') + '</span>').join('') + '</div>';
   const sel = S.payDay && S.payDay.slice(0, 7) === cm ? byDay[S.payDay] || [] : null;
   if (sel) {
     h += '<div class="lcsel"><div class="flbl">' + dateLabel(S.payDay) + ' · ' + sel.length + ' ' + plural(sel.length, 'оплата', 'оплаты', 'оплат') + ' · ' + mK(sumOf(sel)) + '</div>';
@@ -1557,7 +1562,7 @@ function instBoardHtml() {
     if (on) h += '<div class="lmlist">' + r.a.slice().sort((a, b) => num(b.plan) - num(a.plan)).map(x => {
       const paid = num(x.fact) >= num(x.plan) && num(x.plan) > 0;
       return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + (paid ? 'k-yes' : num(x.fact) ? 'k-plan' : 'k-late') + '">' + (paid ? 'оплачено' : num(x.fact) ? 'частично' : 'ждём') + '</span></div>' +
-        '<div class="ls"><span>план ' + mK(x.plan) + ' · оплачено ' + mK(x.fact) + (num(x.prog) ? ' · прогноз ' + mK(x.prog) : '') + '</span></div>' + (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>';
+        '<div class="ls"><span>план ' + mK(x.plan) + ' · оплачено ' + mK(x.fact) + (num(x.prog) ? ' · прогноз ' + mK(x.prog) : '') + '</span>' + (x.date ? '<span class="' + (!paid && x.date < TODAY ? 'late' : '') + '">оплата ' + shortDate(x.date) + '</span>' : '<span class="hint">без даты</span>') + '</div>' + (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   });
   h += '<div class="rnm tot"><span>Итого</span><span>' + mK(pl) + '</span><span>' + mK(fc) + '</span><span>' + pc(fc, pl) + '</span><span>' + mK(left(L)) + '</span></div>' + instSrcHtml() + '</div>';
