@@ -449,20 +449,69 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 .kdt.now{opacity:1;color:#ffd43b}.kdt.over{opacity:1;color:#ffa8a8}
 
 /* ===== только тренировки ===== */
-.bar a.nv2,.bar a.nv3,.bar a.nv4,.bar a.nv5,#english,#money,#tasks,#run{display:none!important}
+.bar a.nv4,.bar a.nv5,#english,#money,#tasks,#run{display:none!important}
 .rings{grid-template-columns:repeat(2,minmax(0,1fr))!important}.rings .rg[href="#english"]{display:none!important}
 .qa{grid-template-columns:repeat(2,minmax(0,1fr))!important}.qa .q2,#qa-st{display:none!important}
 .tdc{grid-template-columns:repeat(2,minmax(0,1fr))}.tdc a[href="#english"]{display:none!important}
 @media(max-width:600px){.tdc{grid-template-columns:minmax(0,1fr)}}
 #home .tiles{grid-template-columns:minmax(0,1fr)!important}#home .tile.t2,#home .tile.t3,#home .tile.t4{display:none!important}
+
+/* ===== визуал тренировок v17 ===== */
+:root{--blue:#a51d17}
+#home .tdc,#home .tiles{display:none!important}
+.rings{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:18px 0 0!important}
+.rg{padding:10px 6px 10px!important;border-radius:16px!important}
+.rg svg{width:52px!important;height:52px!important}
+.rg b{top:10px!important;height:52px!important;font-size:16px!important}
+.rg .sn{height:52px!important;font-size:34px!important}
+.rg.wt .sn{font-size:26px!important;color:var(--ink)}
+.rg span{font-size:11px!important;margin-top:4px!important}
+.dcard{display:block;background:linear-gradient(155deg,#e0322a 0%,#b3170f 55%,#7c0f0a 100%);color:#fff;border-radius:22px;padding:18px 18px 16px;margin:12px 0;box-shadow:0 10px 30px rgba(215,38,30,.25)}
+.dcard .dl1{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.dcard h3{font:600 34px/1.05 Oswald,sans-serif;margin:4px 0 12px;color:#fff}
+.dcard ul{list-style:none;margin:0 0 14px;padding:0}
+.dcard li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.16);font-size:15px}
+.dcard li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcard li b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.95;max-width:48%;overflow:hidden;text-overflow:ellipsis}
+.dcard li.more{opacity:.75;font-size:14px}
+.dcard .dgo{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:14px;background:#fff;color:#b3170f;font:700 17px Inter,sans-serif;text-decoration:none}
+.qa{grid-template-columns:minmax(0,1fr)!important}.qa .q1{display:none!important}
+.qa .q3{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--line)}
+.bar .ico{display:block;width:24px;height:24px}.bar .ico svg{width:24px;height:24px;display:block}
+.bar a.nv .dot{display:none!important}
+.bar a.nv1,.bar a.nv2,.bar a.nv3{border-color:var(--trn)!important}
+@media(min-width:821px){.bar a.nv .ico{display:none}.bar a.nv.on,.bar a.nv:hover{background:var(--trn)!important;color:#fff!important}}
+@media(max-width:820px){
+ .bar a.nv.on,.bar .logo.on{color:var(--trn)!important}
+ .bar a.nv .ico{opacity:.7}.bar a.nv.on .ico{opacity:1}
+ #sport nav{display:none!important}
+}
+#sport .row{position:relative;border-radius:18px;padding:14px;border:1px solid var(--line);transition:box-shadow .3s}
+#sport .row .nm{font:600 19px Oswald,sans-serif;background:none;border-color:transparent;padding-left:2px}
+#sport .lnh,#sport .ln{grid-template-columns:32px minmax(0,1fr) 12px minmax(0,1fr) 12px minmax(0,1fr) 36px!important}
+#sport .lnh span{visibility:visible!important}
+#sport .ln{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:14px;padding:4px 4px 4px 6px}
+#sport .ln input{border-radius:10px}
+#sport .ck{width:28px;height:28px;min-height:28px!important;padding:0;border-radius:50%;border:2px solid var(--mut);background:none;position:relative}
+#sport .ln.done{background:color-mix(in srgb,var(--trn) 16%,transparent)}
+#sport .ln.done .ck{background:var(--trn);border-color:var(--trn)}
+#sport .ln.done .ck::after{content:'';position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#sport .ln.done input{opacity:.7}
+#sport .row.isPR{box-shadow:0 0 0 2px var(--trn),0 0 26px rgba(215,38,30,.45)}
+#sport .row.isPR::after{content:'PR';position:absolute;top:-10px;right:14px;background:var(--trn);color:#fff;font:700 12px/1 Inter,sans-serif;letter-spacing:.06em;padding:5px 9px;border-radius:99px;animation:prp .5s ease}
+@keyframes prp{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+#sport .fig{background:var(--card);border-radius:18px}
+#sport .sum b{font-size:30px}
+#chart line,#bwchart line{opacity:.07}
+#chart path,#bwchart path{stroke-width:3.5}
 </style>
 </head>
 <body>
 <header class="bar"><div class="wrap">
  <a class="logo" href="#top" aria-label="Главная" title="Главная"><svg class="hico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="ltx">Главная</span></a>
- <a class="nv nv1" href="#sport" aria-label="Тренировки" title="Тренировки"><span class="dot" aria-hidden="true"></span><span class="nt">Тренировки</span></a>
- <a class="nv nv2" href="#english" aria-label="Английский" title="Английский"><span class="dot" aria-hidden="true"></span><span class="nt">Английский</span></a>
- <a class="nv nv3" href="#money" aria-label="Деньги" title="Деньги"><span class="dot" aria-hidden="true"></span><span class="nt">Деньги</span></a>
+ <a class="nv nv1" href="#sport" aria-label="Записать" title="Записать"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nt">Записать</span></a>
+ <a class="nv nv2" href="#sport-progress" aria-label="Прогресс" title="Прогресс"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M5 15l4-4 3 3 6-7"/><path d="M15 7h3v3"/></svg></span><span class="nt">Прогресс</span></a>
+ <a class="nv nv3" href="#sport-meas" aria-label="Замеры" title="Замеры"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v2"/></svg></span><span class="nt">Замеры</span></a>
  <a class="nv nv5" href="#tasks" aria-label="Задачи и идеи" title="Задачи и идеи"><span class="dot" aria-hidden="true"></span><span class="nt">Задачи</span></a>
  <a class="nv nv4" href="#run" aria-label="Бег" title="Бег"><span class="dot" aria-hidden="true"></span><span class="nt">Бег</span></a>
 </div></header>
@@ -476,6 +525,13 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   <a class="rg" href="#sport" style="--c:var(--trn)"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="p" id="rg-t" cx="22" cy="22" r="18"/></svg><b id="rg-t2">0/3</b><span>Тренировки<br>за неделю</span></a>
   <a class="rg" href="#english" style="--c:var(--yel)"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="p" id="rg-e" cx="22" cy="22" r="18"/></svg><b id="rg-e2">0/2</b><span>Уроки<br>за неделю</span></a>
   <a class="rg st" href="#sport-progress" style="--c:var(--trn)"><div class="sn" id="st-n">0</div><span id="st-l">недель подряд<br>по 3 тренировки</span></a>
+  <a class="rg wt" href="#sport-meas"><div class="sn" id="wt-n">—</div><span id="wt-l">вес, кг</span></a>
+ </div>
+ <div class="dcard" id="dcard">
+  <div class="dl1">Сегодня по кругу</div>
+  <h3 id="dc-t">—</h3>
+  <ul id="dc-l"></ul>
+  <a class="dgo" href="#sport">Начать тренировку</a>
  </div>
  <div class="qa">
   <a href="#sport" class="q1">+ Тренировка</a>
@@ -988,17 +1044,17 @@ function renderKpi(){const ws=sorted(),t=dd(today());const m30=ws.filter(w=>(t-d
 
 /* ---------- форма ---------- */
 function groups(sets){const g=[];for(const x of sets){const l=g[g.length-1];if(l&&l.w===x.w&&l.r===x.r)l.c++;else g.push({w:x.w,r:x.r,c:1})}return g}
-function lineHtml(w='',r='',c=''){return `<div class="ln"><input class="lw" inputmode="decimal" placeholder="кг" value="${esc(w)}" aria-label="Вес, кг"><i>×</i><input class="lr" inputmode="numeric" placeholder="макс" value="${esc(r)}" aria-label="Повторы"><i>×</i><input class="lc" inputmode="numeric" placeholder="1" value="${esc(c)}" aria-label="Подходов"><button type="button" class="dl" aria-label="Убрать строку">×</button></div>`}
+function lineHtml(w='',r='',c=''){return `<div class="ln"><button type="button" class="ck" aria-label="Подход сделан"></button><input class="lw" inputmode="decimal" placeholder="кг" value="${esc(w)}" aria-label="Вес, кг"><i>×</i><input class="lr" inputmode="numeric" placeholder="макс" value="${esc(r)}" aria-label="Повторы"><i>×</i><input class="lc" inputmode="numeric" placeholder="1" value="${esc(c)}" aria-label="Подходов"><button type="button" class="dl" aria-label="Убрать строку">×</button></div>`}
 function rowHtml(n='',s=''){const g=groups(parse(s).sets);const ls=(g.length?g:[{w:'',r:'',c:''}]).map(x=>lineHtml(x.w===''?'':x.w?String(x.w):'',x.r==null?'':String(x.r),x.c>1?String(x.c):x.c===''?'':'1')).join('');
- return `<div class="row"><input class="nm" list="exl" placeholder="Упражнение" value="${esc(n)}" aria-label="Упражнение"><button type="button" class="x" aria-label="Убрать упражнение">×</button><div class="lines"><div class="lnh"><span>Вес, кг</span><span></span><span>Повторы</span><span></span><span>Подходов</span><span></span></div>${ls}</div><button type="button" class="addset">+ Подход</button><div class="hint"></div></div>`}
+ return `<div class="row"><input class="nm" list="exl" placeholder="Упражнение" value="${esc(n)}" aria-label="Упражнение"><button type="button" class="x" aria-label="Убрать упражнение">×</button><div class="lines"><div class="lnh"><span></span><span>Вес, кг</span><span></span><span>Повторы</span><span></span><span>Подходов</span><span></span></div>${ls}</div><button type="button" class="addset">+ Подход</button><div class="hint"></div></div>`}
 function rowStr(row){const parts=[];let bad=false;for(const ln of row.querySelectorAll('.ln')){const [wi,ri,ci]=ln.querySelectorAll('input');const w=wi.value.trim().replace(',','.'),r=ri.value.trim().toLowerCase(),c=ci.value.trim();
   const okW=!w||/^\d+(\.\d+)?$/.test(w),okR=!r||/^(\d+|м|макс|max)$/.test(r),okC=!c||/^[1-9]\d?$/.test(c);wi.classList.toggle('bad',!okW);ri.classList.toggle('bad',!okR);ci.classList.toggle('bad',!okC);
   if(!okW||!okR||!okC){bad=true;continue}if(!w&&!r&&!c)continue;parts.push(`${w||0}x${r||'м'}${c&&c!=='1'?'*'+c:''}`)}
  return{str:parts.join(', '),bad}}
 function setRows(list){$('#rows').innerHTML=(list.length?list:[['','']]).map(([n,s])=>rowHtml(n,s)).join('');$$('#rows .row').forEach(hint)}
-function hint(row){const n=row.querySelector('.nm').value.trim(),rs=rowStr(row),h=row.querySelector('.hint');const p=parse(rs.str);if(rs.bad)p.errs.push('проверь подсвеченные поля');let out=[];
+function hint(row){row.classList.remove('isPR');const n=row.querySelector('.nm').value.trim(),rs=rowStr(row),h=row.querySelector('.hint');const p=parse(rs.str);if(rs.bad)p.errs.push('проверь подсвеченные поля');let out=[];
  if(p.errs.length)out.push(`<span class="err">${esc(p.errs.join(', '))}</span>`);
- if(p.sets.length){out.push(`${p.sets.length} подх. · ${fmtKg(vol(p.sets))} кг`);const prev=sessions(n).filter(x=>x.d!==$('#fd').value);const best=prev.length?Math.max(...prev.map(x=>x.top)):0;const top=Math.max(...p.sets.map(x=>x.w));if(prev.length&&top>best)out.push('<span class="pr">рекорд веса!</span>')}
+ if(p.sets.length){out.push(`${p.sets.length} подх. · ${fmtKg(vol(p.sets))} кг`);const prev=sessions(n).filter(x=>x.d!==$('#fd').value);const best=prev.length?Math.max(...prev.map(x=>x.top)):0;const top=Math.max(...p.sets.map(x=>x.w));if(prev.length&&top>best){out.push('<span class="pr">рекорд веса!</span>');row.classList.add('isPR')}}
  const last=sessions(n).filter(x=>x.d<($('#fd').value||'9'));if(last.length){const l=last[last.length-1];out.push(`прошлый раз ${fd(l.d)}: ${esc(fmtSets(l.sets))}`)}
  h.innerHTML=out.join(' · ')}
 function collect(){return $$('#rows .row').map(r=>[r.querySelector('.nm').value.trim(),rowStr(r).str]).filter(([n,s])=>n||s)}
@@ -1131,7 +1187,7 @@ $('#bwf').addEventListener('submit',e=>{e.preventDefault();const v=$('#bwi').val
 const ro=new ResizeObserver(draw);ro.observe($('#chart'));
 const robw=new ResizeObserver(()=>renderBwChart());robw.observe($('#bwchart'));
 
-window.__diaryAPI={get S(){return S},parse,vol,fmtSets};
+window.__diaryAPI={get S(){return S},parse,vol,fmtSets,next:nextType,tpl:templateFor};
 /* ---------- старт ---------- */
 function useLocalIfNewer(){try{const l=JSON.parse(localStorage.getItem(LK)||'null');if(l&&l.saved>S.saved){S=l;renderAll()}}catch(e){}}
 let draft=null;try{draft=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}
@@ -1148,7 +1204,7 @@ window.__monday=()=>{const n=new Date();const m=new Date(n.getFullYear(),n.getMo
 (()=>{
 const TG=window.Telegram&&Telegram.WebApp;const inTG=!!(TG&&TG.initData);
 if(TG){try{TG.ready();TG.expand()}catch(e){}}
-document.documentElement.classList.add('loading');
+document.documentElement.classList.add('loading');document.documentElement.setAttribute('data-theme','dark');
 {const h=new Date().getHours(),t=document.getElementById('today');if(t)t.innerHTML=h>=6&&h<11?'Доброе утро,<br><em>Артем</em>':h>=11&&h<16?'Калайсын,<br><em>Артем?</em>':'Акоса Носи,<br><em>Артем</em>'}
 const CS=inTG&&TG.CloudStorage&&(!TG.isVersionAtLeast||TG.isVersionAtLeast('6.9'))?TG.CloudStorage:null;const CH=3500;
 const TO=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
@@ -1266,7 +1322,16 @@ function streak(){const A=window.__diaryAPI;if(!A)return;const S=A.S;const days=
  let m=window.__monday(),n=0;if(cnt(m)>=3)n++;m.setDate(m.getDate()-7);while(cnt(m)>=3){n++;m.setDate(m.getDate()-7)}
  const w=n%10===1&&n%100!==11?'неделя':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'недели':'недель';
  document.getElementById('st-n').textContent=n;document.getElementById('st-l').innerHTML=w+' подряд<br>по 3 тренировки';document.querySelector('.rg.st').classList.toggle('ok',n>0)}
+function dayCard(){const A=window.__diaryAPI;if(!A||!A.next)return;const S=A.S;const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const t=A.next();const tp=A.tpl(t);document.getElementById('dc-t').textContent=t||'Тренировка';
+ const L=(tp.e||[]).filter(([n])=>n);document.getElementById('dc-l').innerHTML=L.length?L.slice(0,7).map(([n,st])=>{const p=A.parse(st).sets;return `<li><span>${e(n)}</span><b>${p.length?e(A.fmtSets(p)):''}</b></li>`}).join('')+(L.length>7?`<li class="more">и ещё ${L.length-7}</li>`:''):'<li class="more">Упражнения появятся после первой тренировки этого типа</li>';
+ const bw=(S.bw||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const c=bw[bw.length-1],p=bw[bw.length-2];
+ document.getElementById('wt-n').textContent=c?String(c.v).replace('.',','):'—';
+ const d=c&&p?Math.round((c.v-p.v)*10)/10:0;document.getElementById('wt-l').innerHTML=c?(d?`кг · ${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}`:'вес, кг'):'вес не записан'}
 function ux(){
+ try{dayCard()}catch(e){console.error(e)}addEventListener('hashchange',()=>setTimeout(()=>{try{dayCard()}catch(e){}},60));
+ {const navOn=()=>setTimeout(()=>{const h=location.hash.slice(1);const m={'sport':'.nv1','sport-progress':'.nv2','sport-meas':'.nv3'}[h];document.querySelectorAll('.bar a.nv').forEach(a=>a.classList.toggle('on',!!m&&a.matches(m)));const lg=document.querySelector('.bar .logo');if(lg)lg.classList.toggle('on',!h||h==='top')},0);navOn();addEventListener('hashchange',navOn)}
+ document.addEventListener('click',ev=>{const c=ev.target.closest('#rows .ck');if(c){c.closest('.ln').classList.toggle('done')}});
  {const off=()=>{const h=location.hash.slice(1);if(['english','money','tasks','run'].includes(h))location.hash='top'};off();addEventListener('hashchange',off)}
  try{streak()}catch(e){}
  document.getElementById('qa-l').onclick=()=>{const b=document.querySelector('.tile.t2 .lplus');if(b&&!b.disabled)b.click()};
@@ -1276,7 +1341,7 @@ function ux(){
  const ro=()=>{const h=location.hash.slice(1);const lg=document.querySelector('.bar .logo');if(lg)lg.classList.toggle('on',!h||h==='top')};ro();addEventListener('hashchange',ro);
  if(!TG)return;const ver=v=>!TG.isVersionAtLeast||TG.isVersionAtLeast(v);
  const BG={light:'#ffffff',dark:'#0f1218'};const SEC={sport:'#d7261e',english:'#ffcf33',money:'#00a862',tasks:'#7048e8'};
- const theme=()=>{const sc=TG.colorScheme==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',sc);const h=location.hash.slice(1);const k=h.startsWith('sport')?'sport':h;
+ const theme=()=>{const sc='dark';document.documentElement.setAttribute('data-theme',sc);const h=location.hash.slice(1);const k=h.startsWith('sport')?'sport':h;
   try{if(ver('6.1')){TG.setHeaderColor(SEC[k]||BG[sc]);TG.setBackgroundColor(BG[sc])}if(ver('7.10')&&TG.setBottomBarColor)TG.setBottomBarColor(BG[sc])}catch(e){}};
  theme();try{TG.onEvent('themeChanged',theme)}catch(e){}addEventListener('hashchange',theme);
  const HF=ver('6.1')&&TG.HapticFeedback;
