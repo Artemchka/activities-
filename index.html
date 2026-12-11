@@ -504,6 +504,22 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 #sport .sum b{font-size:30px}
 #chart line,#bwchart line{opacity:.07}
 #chart path,#bwchart path{stroke-width:3.5}
+
+/* ===== цвет по типу тренировки ===== */
+.dcard[data-tt=legs]{background:linear-gradient(155deg,#ffd43b 0%,#f2b705 55%,#b8860b 100%);color:#1d1a10;box-shadow:0 10px 30px rgba(242,183,5,.25)}
+.dcard[data-tt=legs] h3{color:#1d1a10}.dcard[data-tt=legs] li{border-color:rgba(0,0,0,.14)}
+.dcard[data-tt=legs] .dgo{background:#1d1a10;color:#ffd43b}
+.dcard[data-tt=chest]{background:linear-gradient(155deg,#4c8dff 0%,#1d5fd6 55%,#0f3184 100%);box-shadow:0 10px 30px rgba(29,95,214,.3)}
+.dcard[data-tt=chest] .dgo{color:#1d5fd6}
+.dcard[data-tt=back]{background:linear-gradient(155deg,#9b7bff 0%,#7048e8 55%,#3d1ea0 100%);box-shadow:0 10px 30px rgba(112,72,232,.3)}
+.dcard[data-tt=back] .dgo{color:#7048e8}
+#sport[data-tt=legs]{--trn:#f2b705;--red:#f2b705}
+#sport[data-tt=chest]{--trn:#1d5fd6;--red:#1d5fd6}
+#sport[data-tt=back]{--trn:#7048e8;--red:#7048e8}
+#sport[data-tt=legs] .top,#sport[data-tt=legs] .top *{color:#1d1a10!important;border-color:rgba(29,26,16,.35)!important}
+#sport[data-tt=legs] .pri,#sport[data-tt=legs] .row.isPR::after{color:#1d1a10!important}
+#sport[data-tt=legs] .ln.done .ck::after{border-color:#1d1a10}
+#sport .top,#sport .pri{transition:background-color .3s}
 </style>
 </head>
 <body>
@@ -1328,8 +1344,15 @@ function dayCard(){const A=window.__diaryAPI;if(!A||!A.next)return;const S=A.S;c
  const bw=(S.bw||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const c=bw[bw.length-1],p=bw[bw.length-2];
  document.getElementById('wt-n').textContent=c?String(c.v).replace('.',','):'—';
  const d=c&&p?Math.round((c.v-p.v)*10)/10:0;document.getElementById('wt-l').innerHTML=c?(d?`кг · ${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}`:'вес, кг'):'вес не записан'}
+const TT=t=>/ног/i.test(t||'')?'legs':/груд/i.test(t||'')?'chest':/спин/i.test(t||'')?'back':'';
+const TTC={legs:'#f2b705',chest:'#1d5fd6',back:'#7048e8'};
+function tint(){const sp=document.getElementById('sport'),ft=document.getElementById('ft');const h=location.hash.slice(1);
+ const tt=h==='sport'&&ft?TT(ft.value):'';if(sp){tt?sp.setAttribute('data-tt',tt):sp.removeAttribute('data-tt')}
+ const prev=window.__ttc;window.__ttc=tt?TTC[tt]:'';if(prev!==window.__ttc&&window.__theme)try{window.__theme()}catch(e){}
+ const dc=document.getElementById('dcard'),t=document.getElementById('dc-t');if(dc&&t){const x=TT(t.textContent);x?dc.setAttribute('data-tt',x):dc.removeAttribute('data-tt')}}
 function ux(){
- try{dayCard()}catch(e){console.error(e)}addEventListener('hashchange',()=>setTimeout(()=>{try{dayCard()}catch(e){}},60));
+ tint();addEventListener('hashchange',()=>setTimeout(tint,80));document.addEventListener('click',()=>setTimeout(tint,30));document.addEventListener('input',e=>{if(e.target&&e.target.id==='ft')tint()});
+ try{dayCard();tint()}catch(e){console.error(e)}addEventListener('hashchange',()=>setTimeout(()=>{try{dayCard();tint()}catch(e){}},60));
  {const navOn=()=>setTimeout(()=>{const h=location.hash.slice(1);const m={'sport':'.nv1','sport-progress':'.nv2','sport-meas':'.nv3'}[h];document.querySelectorAll('.bar a.nv').forEach(a=>a.classList.toggle('on',!!m&&a.matches(m)));const lg=document.querySelector('.bar .logo');if(lg)lg.classList.toggle('on',!h||h==='top')},0);navOn();addEventListener('hashchange',navOn)}
  document.addEventListener('click',ev=>{const c=ev.target.closest('#rows .ck');if(c){c.closest('.ln').classList.toggle('done')}});
  {const off=()=>{const h=location.hash.slice(1);if(['english','money','tasks','run'].includes(h))location.hash='top'};off();addEventListener('hashchange',off)}
@@ -1342,8 +1365,8 @@ function ux(){
  if(!TG)return;const ver=v=>!TG.isVersionAtLeast||TG.isVersionAtLeast(v);
  const BG={light:'#ffffff',dark:'#0f1218'};const SEC={sport:'#d7261e',english:'#ffcf33',money:'#00a862',tasks:'#7048e8'};
  const theme=()=>{const sc='dark';document.documentElement.setAttribute('data-theme',sc);const h=location.hash.slice(1);const k=h.startsWith('sport')?'sport':h;
-  try{if(ver('6.1')){TG.setHeaderColor(SEC[k]||BG[sc]);TG.setBackgroundColor(BG[sc])}if(ver('7.10')&&TG.setBottomBarColor)TG.setBottomBarColor(BG[sc])}catch(e){}};
- theme();try{TG.onEvent('themeChanged',theme)}catch(e){}addEventListener('hashchange',theme);
+  try{if(ver('6.1')){TG.setHeaderColor((k==='sport'&&window.__ttc)||SEC[k]||BG[sc]);TG.setBackgroundColor(BG[sc])}if(ver('7.10')&&TG.setBottomBarColor)TG.setBottomBarColor(BG[sc])}catch(e){}};
+ window.__theme=theme;theme();try{TG.onEvent('themeChanged',theme)}catch(e){}addEventListener('hashchange',theme);
  const HF=ver('6.1')&&TG.HapticFeedback;
  if(HF){document.addEventListener('click',e=>{const t=e.target.closest('button,a.nv,.logo,#sport nav a,.tdc a,a.tile,.chips *');if(!t)return;try{t.matches('a.nv,.logo,#sport nav a')?HF.selectionChanged():HF.impactOccurred('light')}catch(_){}},true);
   const mo=new MutationObserver(ms=>{for(const m of ms){const el=m.target.nodeType===1?m.target:m.target.parentElement;if(!el||!el.closest('[role=status],.status,.tst,.mstx,.rst,#flash'))continue;const tx=el.textContent||'';try{if(/^(Сохранено|Готово|Записал|Добавил|Сохранил)/.test(tx)||/отправлен|сохранён/.test(tx))HF.notificationOccurred('success');else if(/Не получилось|Не удалось|ошибк/i.test(tx))HF.notificationOccurred('error')}catch(_){}return}});
