@@ -106,6 +106,21 @@ li.row .s{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 li.row.new{background:var(--mist);margin:0 -12px;padding-inline:12px}
 .tag.nw{background:var(--green);color:#fff}
 .gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:500 17px -apple-system,system-ui,sans-serif;color:var(--mute)}.gate[hidden]{display:none}
+li.row{cursor:pointer}
+li.row .m{cursor:pointer}
+.addday{width:100%;min-height:48px;margin:6px 0 4px;border:1px dashed var(--green);background:var(--mist);color:var(--ink);border-radius:12px;font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer}
+.hint{color:var(--mute);font-size:13px;margin:-4px 0 8px}
+.datebadge{display:none;align-items:center;gap:8px;background:var(--mist);border-radius:10px;padding:6px 6px 6px 12px;margin-top:12px;font-size:15px}.datebadge.on{display:flex}.datebadge span{flex:1}.datebadge button{border:0;background:transparent;color:var(--green);font:600 14px -apple-system,system-ui,sans-serif;min-height:36px;cursor:pointer}
+.sheet{position:fixed;inset:0;z-index:15;background:color-mix(in srgb,var(--ink) 55%,transparent);display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
+.sheet>div{background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{display:flex;justify-content:space-between;align-items:center;font:600 20px -apple-system,'SF Pro Rounded',system-ui,sans-serif;margin:0}
+.sheet h2 button{width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:24px;cursor:pointer}
+.sheet .amt input{font-size:40px}
+.sheet .grid button{min-height:56px;font-size:13px}
+.sheet .acts{display:flex;gap:8px;margin-top:14px}
+.sheet .acts .save{flex:1}
+.sheet .acts .rm{min-height:56px;border:1px solid var(--err);background:transparent;color:var(--err);border-radius:16px;padding:0 16px;font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer}
+.sheet .acts .rm.go{background:var(--err);color:#fff}
 footer{padding:28px 0 calc(40px + env(safe-area-inset-bottom));color:var(--mute);font-size:13px}
 @media(max-width:360px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -132,9 +147,10 @@ footer{padding:28px 0 calc(40px + env(safe-area-inset-bottom));color:var(--mute)
       <button type="button" data-v="skip" aria-pressed="false">Можно без</button>
     </div>
 
-    <details>
+    <div class="datebadge" id="dbadge"><span id="dbT"></span><button type="button" id="dbReset">Сегодня</button></div>
+    <details id="dmore">
       <summary>Дата и комментарий</summary>
-      <input class="f" type="date" id="date" aria-label="Дата">
+      <input class="f" type="date" id="date" aria-label="Дата" max="">
       <input class="f" id="note" maxlength="120" placeholder="Комментарий, например «Magnum на неделю»" aria-label="Комментарий">
     </details>
 
@@ -180,6 +196,29 @@ footer{padding:28px 0 calc(40px + env(safe-area-inset-bottom));color:var(--mute)
   <footer>Данные хранятся в вашей Google Таблице и общие для Артема и Вики.</footer>
 </div>
 
+<div class="sheet" id="ed" role="dialog" aria-modal="true" aria-labelledby="edH">
+  <div>
+    <h2><span id="edH">Изменить трату</span><button type="button" id="edX" aria-label="Закрыть">×</button></h2>
+    <p class="hint" id="edWho"></p>
+    <label class="cap" for="edAmt">Сумма</label>
+    <div class="amt"><input id="edAmt" inputmode="numeric" placeholder="0" aria-label="Сумма в тенге"><span>₸</span></div>
+    <span class="cap">Категория</span>
+    <div class="grid" id="edGrid" role="group" aria-label="Категория"></div>
+    <span class="cap">Насколько нужна была трата</span>
+    <div class="seg" id="edNeed" role="group" aria-label="Необходимость">
+      <button type="button" data-v="need" aria-pressed="true">Нужно</button>
+      <button type="button" data-v="want" aria-pressed="false">Желательно</button>
+      <button type="button" data-v="skip" aria-pressed="false">Можно без</button>
+    </div>
+    <label class="cap" for="edDate">Дата</label>
+    <input class="f" type="date" id="edDate">
+    <label class="cap" for="edNote">Комментарий</label>
+    <input class="f" id="edNote" maxlength="120" placeholder="Комментарий">
+    <div class="acts"><button type="button" class="rm" id="edDel">Удалить</button><button type="button" class="save" id="edSave">Сохранить</button></div>
+    <p class="err" id="edErr" role="status"></p>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"><span id="tmsg"></span></div>
 
 <script>
@@ -218,8 +257,13 @@ $('#need').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 const amount=$('#amount');
 const amt=()=>Number(amount.value.replace(/\D/g,''))||0;
 amount.addEventListener('input',()=>{const d=amount.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9);amount.value=d?Number(d).toLocaleString('ru-RU'):'';$('#err').textContent='';updSave()});
-function updSave(){const a=amt();$('#save').textContent=busy?'Сохраняю…':a?'Сохранить '+fmt(a)+(cat?' · '+CAT[cat].name:''):'Сохранить'}
-$('#date').value=today();
+const dlabel=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'})};
+function updSave(){const a=amt();const dv=$('#date').value||today();const past=dv!==today();
+  $('#save').textContent=busy?'Сохраняю…':a?'Сохранить '+fmt(a)+(cat?' · '+CAT[cat].name:'')+(past?' · '+dv.slice(8)+'.'+dv.slice(5,7):''):(past?'Сохранить за '+dlabel(dv):'Сохранить');
+  $('#dbadge').classList.toggle('on',past);$('#dbT').textContent=past?'📅 Трата за '+dlabel(dv):''}
+$('#date').value=today();$('#date').max=today();
+$('#date').addEventListener('change',updSave);
+$('#dbReset').addEventListener('click',()=>{$('#date').value=today();updSave()});
 
 $('#form').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -287,7 +331,7 @@ $('#budForm').addEventListener('submit',async e=>{e.preventDefault();const v=Num
 const kfmt=n=>n<1000?String(Math.round(n)):n<1e6?(n/1000).toFixed(n<10000?1:0).replace('.',',')+'к':(n/1e6).toFixed(1).replace('.',',')+'М';
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?b:c;
 function rowHTML(r){const c=CAT[r.cat]||CAT.other;const d=String(r.date||'').split('-');
-  return `<li class="row" style="--c:${c.color}"><em class="e">${c.em}</em><div class="m">${esc(c.name)}${NEED[r.need]&&r.need!=='need'?`<span class="tag">${esc(NEED[r.need])}</span>`:''}<small>${esc(d[2]||'')}.${esc(d[1]||'')} · ${esc(r.who||'')}${r.note?' · '+esc(r.note):''}</small></div><span class="s">${fmt(r.amount)}</span><button class="del" type="button" data-id="${esc(r.id)}" aria-label="Удалить">×</button></li>`}
+  return `<li class="row" data-edit="${esc(r.id)}" style="--c:${c.color}" title="Нажмите, чтобы изменить"><em class="e">${c.em}</em><div class="m">${esc(c.name)}${NEED[r.need]&&r.need!=='need'?`<span class="tag">${esc(NEED[r.need])}</span>`:''}<small>${esc(d[2]||'')}.${esc(d[1]||'')} · ${esc(r.who||'')}${r.note?' · '+esc(r.note):''}</small></div><span class="s">${fmt(r.amount)}</span><button class="del" type="button" data-id="${esc(r.id)}" aria-label="Удалить">×</button></li>`}
 function renderList(list){
   const names=['Артем','Вика'];const extra=[...new Set(list.map(r=>r.who).filter(w=>!names.includes(w)))];
   $('#list').innerHTML=list.length?[...names,...extra].map(g=>{const it=list.filter(r=>(r.who||'')===(g||''));
@@ -307,7 +351,7 @@ function renderCal(){
   const it=rows.filter(r=>r.date===selDay);
   const [yy,mm,dd]=selDay.split('-').map(Number);
   const nm=new Date(yy,mm-1,dd).toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'});
-  dl.innerHTML=`<div class="dayh"><span>${esc(nm)}</span><span>${fmt(by[selDay]||0)}</span></div>`+(it.length?`<ul>${it.map(rowHTML).join('')}</ul>`:'<p class="note">В этот день трат нет.</p>');
+  dl.innerHTML=`<div class="dayh"><span>${esc(nm)}</span><span>${fmt(by[selDay]||0)}</span></div>`+(it.length?`<ul>${it.map(rowHTML).join('')}</ul>`:'<p class="note">В этот день трат нет.</p>')+(selDay<=t?`<button type="button" class="addday" data-add="${selDay}">＋ Добавить трату за ${esc(selDay===t?'сегодня':nm)}</button>`:'')+(it.length?'<p class="hint" style="margin-top:6px">Нажмите на трату, чтобы изменить сумму, категорию или дату.</p>':'');
 }
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selDay=selDay===b.dataset.d?null:b.dataset.d;renderCal()});
 
@@ -339,6 +383,58 @@ const onDel=async e=>{
 $('#list').addEventListener('click',onDel);$('#day').addEventListener('click',onDel);
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset?.g;if(g!==undefined)openG[g]=e.target.open},true);
 $('#list').addEventListener('click',e=>{const b=e.target.closest('.more');if(!b)return;allG[b.dataset.g]=!allG[b.dataset.g];render()});
+
+/* ---------- правка ---------- */
+let ed=null,edCat=null,edNeedV='need';
+const edGrid=$('#edGrid');
+edGrid.innerHTML=CATS.map(c=>`<button type="button" data-id="${c[0]}" aria-pressed="false" style="--c:${c[2]}"><em>${c[3]}</em>${esc(c[1])}</button>`).join('');
+edGrid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;edCat=b.dataset.id;for(const x of edGrid.children)x.setAttribute('aria-pressed',x===b)});
+$('#edNeed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;edNeedV=b.dataset.v;paint($('#edNeed'),edNeedV)});
+$('#edAmt').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9);e.target.value=d?Number(d).toLocaleString('ru-RU'):''});
+function openEdit(id){
+  const r=rows.find(x=>String(x.id)===String(id));if(!r)return;
+  ed=r;edCat=CAT[r.cat]?r.cat:'other';edNeedV=NEED[r.need]?r.need:'need';
+  $('#edAmt').value=Math.round(Number(r.amount)||0).toLocaleString('ru-RU');
+  for(const x of edGrid.children)x.setAttribute('aria-pressed',x.dataset.id===edCat);
+  paint($('#edNeed'),edNeedV);
+  $('#edDate').value=r.date;$('#edDate').max=today();$('#edNote').value=r.note||'';
+  $('#edWho').textContent='Внес(ла): '+(r.who||'—');$('#edErr').textContent='';
+  const d=$('#edDel');d.classList.remove('go');d.textContent='Удалить';d.disabled=false;$('#edSave').disabled=false;$('#edSave').textContent='Сохранить';
+  $('#ed').classList.add('on');document.body.style.overflow='hidden';
+}
+function closeEdit(){$('#ed').classList.remove('on');document.body.style.overflow='';ed=null}
+$('#edX').addEventListener('click',closeEdit);
+$('#ed').addEventListener('click',e=>{if(e.target===$('#ed'))closeEdit()});
+$('#edSave').addEventListener('click',async()=>{
+  if(!ed)return;const a=Number($('#edAmt').value.replace(/\D/g,''))||0;const date=$('#edDate').value;
+  if(!a){$('#edErr').textContent='Введите сумму';return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){$('#edErr').textContent='Выберите дату';return}
+  const upd={id:ed.id,amount:a,cat:edCat,need:edNeedV,date,note:$('#edNote').value.trim().slice(0,120)};
+  $('#edSave').disabled=true;$('#edSave').textContent='Сохраняю…';
+  try{
+    await api('edit',upd);haptic('success');
+    const r=rows.find(x=>String(x.id)===String(upd.id));
+    if(r){Object.assign(r,{amount:a,cat:upd.cat,need:upd.need,date,note:upd.note});if(date.slice(0,7)!==month)rows=rows.filter(x=>x!==r)}
+    LS.set('bud_'+month,{who,budget,rows});
+    closeEdit();if(date.slice(0,7)===month)selDay=date;render();toast('Изменено: '+fmt(a)+' · '+CAT[upd.cat].em+' '+CAT[upd.cat].name+' · '+date.slice(8)+'.'+date.slice(5,7));
+    load().catch(()=>{});
+  }catch(x){haptic('error');$('#edErr').textContent='Не удалось сохранить: '+x.message;$('#edSave').disabled=false;$('#edSave').textContent='Сохранить'}
+});
+$('#edDel').addEventListener('click',async()=>{
+  const b=$('#edDel');if(!ed)return;
+  if(!b.classList.contains('go')){b.classList.add('go');b.textContent='Точно удалить?';return}
+  b.disabled=true;
+  try{await api('del',{id:ed.id});haptic('success');const id=String(ed.id);rows=rows.filter(r=>String(r.id)!==id);LS.set('bud_'+month,{who,budget,rows});closeEdit();render();toast('Удалено')}
+  catch(x){$('#edErr').textContent='Не удалось удалить: '+x.message;b.disabled=false}
+});
+const onRow=e=>{
+  if(e.target.closest('.del'))return;
+  const a=e.target.closest('.addday');
+  if(a){$('#date').value=a.dataset.add;updSave();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>amount.focus(),350);return}
+  const li=e.target.closest('li.row[data-edit]');if(li)openEdit(li.dataset.edit);
+};
+$('#list').addEventListener('click',onRow);$('#day').addEventListener('click',onRow);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ed)closeEdit()});
 
 /* ---------- старт ---------- */
 const hdr=()=>{if(who)$('h1').textContent='Расходы · '+who};
