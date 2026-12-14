@@ -522,6 +522,17 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 #sport .top,#sport .pri{transition:background-color .3s}
 
 #sport .expb{width:100%;margin-top:8px;min-height:50px;border-radius:14px;background:transparent;color:var(--ink);border:2px solid var(--line);font:600 15px Inter,sans-serif}
+
+#sport .planbox{background:var(--card);border-radius:18px;padding:0 14px;margin:0 0 16px;border:1px solid var(--line)}
+#sport .planbox.on{border-color:var(--trn)}
+#sport .planbox summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none;font-weight:600}
+#sport .planbox summary::-webkit-details-marker{display:none}
+#sport .planbox summary b{font-size:14px;color:var(--trn);white-space:nowrap}
+#sport .planbox[open]{padding-bottom:14px}
+#sport .planbox textarea{min-height:200px;font:15px/1.5 Inter,sans-serif}
+#sport .planbox .help .err{color:var(--red)}
+#sport .planbox .tools .pri{width:auto;flex:1;padding:12px}
+#sport .row .hint .pl{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -606,6 +617,14 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 <div class="dmain wrap">
  <div id="flash"></div>
  <section id="log">
+  <details class="planbox" id="planbox"><summary><span id="pl-sum">План тренировок не задан</span><b>Изменить</b></summary>
+   <div class="g2"><div><label for="pl-from">С</label><input type="date" id="pl-from"></div><div><label for="pl-to">По</label><input type="date" id="pl-to"></div></div>
+   <label for="pl-txt">План</label>
+   <textarea id="pl-txt" rows="10" placeholder="А&#10;1. Жим штанги лёжа: 4×6–8&#10;2. Тяга верхнего блока: 3×8–12&#10;&#10;Б&#10;1. Жим гантелей на наклонной: 3×8–12&#10;2. Болгарские выпады: 3×10 на ногу"></textarea>
+   <p class="help" id="pl-prev">Дни подписывай буквой или названием отдельной строкой, упражнения — «Название: подходы×повторы».</p>
+   <div class="tools"><button type="button" class="pri" id="pl-save">Сохранить план</button><button type="button" id="pl-del" hidden>Удалить план</button></div>
+   <p class="status" id="pl-st" role="status"></p>
+  </details>
   <form id="f" autocomplete="off">
    <div class="g2">
     <div><label for="fd">Дата</label><input type="date" id="fd" required=""></div>
@@ -1074,6 +1093,7 @@ function setRows(list){$('#rows').innerHTML=(list.length?list:[['','']]).map(([n
 function hint(row){row.classList.remove('isPR');const n=row.querySelector('.nm').value.trim(),rs=rowStr(row),h=row.querySelector('.hint');const p=parse(rs.str);if(rs.bad)p.errs.push('проверь подсвеченные поля');let out=[];
  if(p.errs.length)out.push(`<span class="err">${esc(p.errs.join(', '))}</span>`);
  if(p.sets.length){out.push(`${p.sets.length} подх. · ${fmtKg(vol(p.sets))} кг`);const prev=sessions(n).filter(x=>x.d!==$('#fd').value);const best=prev.length?Math.max(...prev.map(x=>x.top)):0;const top=Math.max(...p.sets.map(x=>x.w));if(prev.length&&top>best){out.push('<span class="pr">рекорд веса!</span>');row.classList.add('isPR')}}
+ {const pt=planTarget(n);if(pt)out.push('<span class="pl">план: '+esc(pt)+'</span>')}
  const last=sessions(n).filter(x=>x.d<($('#fd').value||'9'));if(last.length){const l=last[last.length-1];out.push(`прошлый раз ${fd(l.d)}: ${esc(fmtSets(l.sets))}`)}
  h.innerHTML=out.join(' · ')}
 function collect(){return $$('#rows .row').map(r=>[r.querySelector('.nm').value.trim(),rowStr(r).str]).filter(([n,s])=>n||s)}
@@ -1081,10 +1101,10 @@ function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({id:editId,d:$('
 function loadForm(w){editId=w.id||null;$('#fd').value=w.d||today();$('#ft').value=w.t||'';$('#fn').value=w.n||'';setFeel(w.f||'');setRows(w.e||[]);renderTypeChips();$('#save').textContent=editId?'Сохранить изменения':'Сохранить тренировку'}
 function setFeel(v){$('#ff').value=v?String(v):'';$$('#feel button').forEach(b=>b.classList.toggle('on',b.dataset.f===$('#ff').value))}
 $('#feel').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;setFeel($('#ff').value===b.dataset.f?'':b.dataset.f);saveDraft()});
-function nextType(){const l=sorted()[0];const i=l?ROT.indexOf(l.t):-1;return ROT[(i+1)%ROT.length]}
+function nextType0(){const l=sorted()[0];const i=l?ROT.indexOf(l.t):-1;return ROT[(i+1)%ROT.length]}
 function lastOfType(t){return sorted().find(w=>w.t===t)}
-function templateFor(t){const l=lastOfType(t);return{d:today(),t,n:'',e:l?l.e.map(([n,s])=>[n,s]):[]}}
-function types(){const c={};for(const w of S.w)c[w.t]=(c[w.t]||0)+1;return [...new Set([...ROT,...Object.keys(c).sort((a,b)=>c[b]-c[a])])].slice(0,7)}
+function templateFor0(t){const l=lastOfType(t);return{d:today(),t,n:'',e:l?l.e.map(([n,s])=>[n,s]):[]}}
+function types(){const c={};for(const w of S.w)c[w.t]=(c[w.t]||0)+1;return [...new Set([...(planActive()?planActive().days.map(dayT):[]),...ROT,...Object.keys(c).sort((a,b)=>c[b]-c[a])])].slice(0,7)}
 function renderTypeChips(){const cur=$('#ft').value;$('#tchips').innerHTML=types().map(t=>`<button type="button" class="chip${t===cur?' on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
 
 /* ---------- прогресс ---------- */
@@ -1206,7 +1226,36 @@ $('#bwf').addEventListener('submit',e=>{e.preventDefault();const v=$('#bwi').val
 const ro=new ResizeObserver(draw);ro.observe($('#chart'));
 const robw=new ResizeObserver(()=>renderBwChart());robw.observe($('#bwchart'));
 
-window.__diaryAPI={get S(){return S},parse,vol,fmtSets,next:nextType,tpl:templateFor};
+/* ---------- план тренировок ---------- */
+function planParse(txt){const days=[];let cur=null;const bad=[];
+ for(const raw of String(txt||'').split(/\r?\n/)){const l=raw.trim();if(!l)continue;
+  const m=l.match(/^(?:\d+\s*[.)]\s*)?(.+?)\s*[:—–-]\s*(\d+)\s*[×xхX*]\s*(\d+(?:\s*[–—-]\s*\d+)?)\s*(.*)$/);
+  if(m){if(!cur){cur={name:'А',ex:[]};days.push(cur)}cur.ex.push({n:m[1].trim(),s:+m[2],r:m[3].replace(/\s/g,'').replace(/[-—]/,'–'),x:m[4].trim()});continue}
+  if(l.length<=24&&!/\d\s*[×xх*]\s*\d/.test(l)){cur={name:l.replace(/[:.]+$/,'').trim(),ex:[]};days.push(cur);continue}
+  bad.push(l)}
+ return{days:days.filter(d=>d.ex.length),bad}}
+const dayT=d=>/^(день|тренировка)/i.test(d.name)?d.name:'День '+d.name;
+function planActive(){const p=S.plan;if(!p||!p.days||!p.days.length)return null;const t=today();if(p.from&&t<p.from)return null;if(p.to&&t>p.to)return null;return p}
+function planDay(t){const p=planActive();return p&&p.days.find(x=>dayT(x)===t)||null}
+function planTarget(n){const d=planDay(($('#ft').value||'').trim());const e=d&&d.ex.find(x=>x.n.toLowerCase()===String(n).toLowerCase());return e?`${e.s}×${e.r}${e.x?' '+e.x:''}`:''}
+function nextType(){const p=planActive();if(!p)return nextType0();const names=p.days.map(dayT);const l=sorted().find(w=>names.includes(w.t));const i=l?names.indexOf(l.t):-1;return names[(i+1)%names.length]}
+function templateFor(t){const d=planDay(t);if(!d)return templateFor0(t);
+ return{d:today(),t,n:'',e:d.ex.map(x=>{const ss=sessions(x.n);const lw=ss.length?ss[ss.length-1].top:0;const r=parseInt(x.r)||0;return [x.n,`${lw||0}x${r||'м'}${x.s>1?'*'+x.s:''}`]})}}
+function planUI(){const p=S.plan;const del=$('#pl-del');del.hidden=!p;del.textContent='Удалить план';delete del.dataset.sure;
+ const add=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ $('#pl-from').value=p&&p.from||today();$('#pl-to').value=p&&p.to||add(28);$('#pl-txt').value=p&&p.txt||'';planPrev();
+ const t=today();$('#pl-sum').textContent=!p?'План тренировок не задан':p.to&&t>p.to?`План закончился ${fd(p.to)}`:p.from&&t<p.from?`План начнётся ${fd(p.from)}`:`План: ${p.days.map(d=>d.name).join(', ')}${p.to?' · до '+fd(p.to):''}`;
+ $('#planbox').classList.toggle('on',!!planActive())}
+function planPrev(){const r=planParse($('#pl-txt').value);const n=r.days.reduce((a,d)=>a+d.ex.length,0);
+ $('#pl-prev').innerHTML=r.days.length?`Распознано: ${r.days.map(d=>`<b>${esc(dayT(d))}</b> — ${d.ex.length} упр.`).join(', ')} (всего ${n})`+(r.bad.length?`<br><span class="err">Не понял строки: ${r.bad.slice(0,3).map(esc).join('; ')}</span>`:''):'Дни подписывай буквой или названием отдельной строкой, упражнения — «Название: подходы×повторы».'}
+$('#pl-txt').addEventListener('input',planPrev);
+$('#pl-save').addEventListener('click',()=>{const r=planParse($('#pl-txt').value);const from=$('#pl-from').value,to=$('#pl-to').value;
+ if(!r.days.length){$('#pl-st').textContent='Не нашёл ни одного упражнения — проверь формат';return}
+ if(from&&to&&to<from){$('#pl-st').textContent='Дата «по» раньше даты «с»';return}
+ S.plan={from,to,txt:$('#pl-txt').value,days:r.days};planUI();if(!editId)loadForm(templateFor(nextType()));$('#planbox').open=false;persist('План сохранён')});
+$('#pl-del').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Точно удалить?';return}S.plan=null;planUI();if(!editId)loadForm(templateFor(nextType()));persist('План удалён')});
+planUI();
+window.__diaryAPI={get S(){return S},parse,vol,fmtSets,next:nextType,tpl:templateFor,planDay,plan:planActive};
 /* ---------- старт ---------- */
 function useLocalIfNewer(){try{const l=JSON.parse(localStorage.getItem(LK)||'null');if(l&&l.saved>S.saved){S=l;renderAll()}}catch(e){}}
 let draft=null;try{draft=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}
@@ -1345,6 +1394,9 @@ function dayCard(){const A=window.__diaryAPI;if(!A||!A.next)return;const S=A.S;c
  const t=A.next();const tp=A.tpl(t);document.getElementById('dc-t').textContent=t||'Тренировка';
  const L=(tp.e||[]).filter(([n])=>n);document.getElementById('dc-l').innerHTML=L.length?L.slice(0,7).map(([n,st])=>{const p=A.parse(st).sets;return `<li><span>${e(n)}</span><b>${p.length?e(A.fmtSets(p)):''}</b></li>`}).join('')+(L.length>7?`<li class="more">и ещё ${L.length-7}</li>`:''):'<li class="more">Упражнения появятся после первой тренировки этого типа</li>';
  const bw=(S.bw||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const c=bw[bw.length-1],p=bw[bw.length-2];
+ {const pd=A.planDay&&A.planDay(t),pa=A.plan&&A.plan();const M=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  document.querySelector('#dcard .dl1').textContent=pd?'По плану'+(pa&&pa.to?' · до '+(d=>d.getDate()+' '+M[d.getMonth()])(new Date(pa.to+'T00:00')):''):'Сегодня по кругу';
+  if(pd)document.getElementById('dc-l').innerHTML=pd.ex.slice(0,8).map(x=>`<li><span>${e(x.n)}</span><b>${x.s}×${e(x.r)}${x.x?' '+e(x.x):''}</b></li>`).join('')+(pd.ex.length>8?`<li class="more">и ещё ${pd.ex.length-8}</li>`:'')}
  document.getElementById('wt-n').textContent=c?String(c.v).replace('.',','):'—';
  const d=c&&p?Math.round((c.v-p.v)*10)/10:0;document.getElementById('wt-l').innerHTML=c?(d?`кг · ${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}`:'вес, кг'):'вес не записан'}
 const TT=t=>/ног/i.test(t||'')?'legs':/груд/i.test(t||'')?'chest':/спин/i.test(t||'')?'back':'';
