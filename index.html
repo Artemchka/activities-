@@ -520,6 +520,8 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 #sport[data-tt=legs] .pri,#sport[data-tt=legs] .row.isPR::after{color:#1d1a10!important}
 #sport[data-tt=legs] .ln.done .ck::after{border-color:#1d1a10}
 #sport .top,#sport .pri{transition:background-color .3s}
+
+#sport .expb{width:100%;margin-top:8px;min-height:50px;border-radius:14px;background:transparent;color:var(--ink);border:2px solid var(--line);font:600 15px Inter,sans-serif}
 </style>
 </head>
 <body>
@@ -627,6 +629,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
   <div id="rep-box" style="margin-bottom:18px">
    <input id="rep-url" hidden autocomplete="off"><button type="button" id="rep-save" hidden>Сохранить</button>
    <button type="button" id="rep-send" class="pri">Отчёт</button>
+   <button type="button" id="exp-send" class="expb">Выгрузить данные</button>
    <p class="status" id="rep-st" role="status"></p>
    <img id="rep-pv" alt="" hidden>
   </div>
@@ -1350,7 +1353,22 @@ function tint(){const sp=document.getElementById('sport'),ft=document.getElement
  const tt=h==='sport'&&ft?TT(ft.value):'';if(sp){tt?sp.setAttribute('data-tt',tt):sp.removeAttribute('data-tt')}
  const prev=window.__ttc;window.__ttc=tt?TTC[tt]:'';if(prev!==window.__ttc&&window.__theme)try{window.__theme()}catch(e){}
  const dc=document.getElementById('dcard'),t=document.getElementById('dc-t');if(dc&&t){const x=TT(t.textContent);x?dc.setAttribute('data-tt',x):dc.removeAttribute('data-tt')}}
+async function expData(){const st=document.getElementById('rep-st');const say=t=>{st.textContent=t};const A=window.__diaryAPI;if(!A)return;const S=A.S;
+ const url=await repUrl();if(!url)return say('Адрес скрипта не сохранён');if(!inTG)return say('Выгрузка работает только внутри Telegram');
+ const q=v=>{v=v==null?'':String(v);return /[;"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const n=v=>v==null||v===''?'':String(v).replace('.',',');
+ const dt=d=>d.split('-').reverse().join('.');const FL={1:'плохо',2:'средне',3:'отлично'};const csv=rows=>'﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+ const T=[['Дата','Тренировка','Упражнение','Подход','Вес, кг','Повторы','Самочувствие','Заметка']];
+ for(const w of S.w.slice().sort((a,b)=>a.d.localeCompare(b.d))){let first=true;for(const [ex,s] of (w.e||[])){if(!ex)continue;A.parse(s).sets.forEach((x,i)=>{T.push([dt(w.d),w.t||'',ex,i+1,n(x.w),x.r==null?'макс':x.r,first?FL[w.f]||'':'',first?w.n||'':'']);first=false})}}
+ const m={};for(const x of (S.bw||[]))(m[x.d]=m[x.d]||{d:x.d}).w=x.v;for(const x of (S.ms||[]))Object.assign(m[x.d]=m[x.d]||{d:x.d},x);
+ const K=[['w','Вес, кг'],['waist','Талия, см'],['bic','Бицепс, см'],['chest','Грудь, см'],['back','Спина, см'],['quad','Квадрицепс, см']];
+ const M=[['Дата',...K.map(k=>k[1])],...Object.values(m).sort((a,b)=>a.d.localeCompare(b.d)).map(r=>[dt(r.d),...K.map(([k])=>n(r[k]))])];
+ const b64=t=>btoa(unescape(encodeURIComponent(t)));const day=new Date().toISOString().slice(0,10);
+ say('Готовлю файлы…');
+ try{const res=await fetch(url,{method:'POST',body:JSON.stringify({initData:TG.initData,docs:[{name:`trenirovki-${day}.csv`,b64:b64(csv(T))},{name:`zamery-${day}.csv`,b64:b64(csv(M))}]})});let j=null;try{j=await res.json()}catch(e){}
+  say(j&&j.ok?`Готово — файлы в чате с ботом (подходов: ${T.length-1}, замеров: ${M.length-1})`:'Скрипт ответил ошибкой: '+((j&&j.err)||res.status))}
+ catch(e){say('Не удалось связаться со скриптом: '+e.message)}}
 function ux(){
+ {const eb=document.getElementById('exp-send');if(eb)eb.onclick=expData}
  tint();addEventListener('hashchange',()=>setTimeout(tint,80));document.addEventListener('click',()=>setTimeout(tint,30));document.addEventListener('input',e=>{if(e.target&&e.target.id==='ft')tint()});
  try{dayCard();tint()}catch(e){console.error(e)}addEventListener('hashchange',()=>setTimeout(()=>{try{dayCard();tint()}catch(e){}},60));
  {const navOn=()=>setTimeout(()=>{const h=location.hash.slice(1);const m={'sport':'.nv1','sport-progress':'.nv2','sport-meas':'.nv3'}[h];document.querySelectorAll('.bar a.nv').forEach(a=>a.classList.toggle('on',!!m&&a.matches(m)));const lg=document.querySelector('.bar .logo');if(lg)lg.classList.toggle('on',!h||h==='top')},0);navOn();addEventListener('hashchange',navOn)}
