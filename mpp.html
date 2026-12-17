@@ -397,6 +397,19 @@ html[data-season=ice] .potag,html[data-season=ice] .act>span.g{border-color:rgba
 html[data-season=ice] .btn{border-color:var(--accent)}
 html[data-season=ice] .shares .btn,html[data-season=ice] .btn.ghost{border-color:var(--line)}
 html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html[data-season=ice] .dash .row3 div{background:rgba(3,10,18,.35)!important}
+.mstart .msh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.mstart .msh b{font-size:16px}
+.msrow{display:flex;gap:10px;padding:10px 0 4px;border-top:1px solid var(--line);margin-top:6px}
+.msn{flex:0 0 24px;height:24px;border-radius:50%;background:var(--line);color:var(--hint);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.msn.ok{background:var(--sg);color:var(--green)}
+.msb{flex:1;min-width:0}.msb>b{display:block;margin-bottom:2px}
+.mschips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.mschip{border:1px solid var(--line);background:transparent;color:var(--hint);border-radius:20px;padding:6px 12px;font-size:14px;text-decoration:line-through}
+.mschip.on{color:var(--text);background:var(--sg2);border-color:transparent;text-decoration:none}
+.mschip.add{text-decoration:none;color:var(--accent);border-style:dashed}
+.msbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.msbtns .btn{padding:9px 6px;min-height:0;font-size:14px}.msbtns .btn:only-child{grid-column:1/-1}
+.msx{background:none;border:0;color:var(--hint);font-size:13px;padding:0}
+.msnext{margin-bottom:10px}
+.msban{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;border-color:var(--yellow)}.msban span{color:var(--hint);font-size:13px}
 </style>
 </head>
 <body>
@@ -609,6 +622,8 @@ function renderFact() {
   const sub = (date === TODAY ? 'сегодня, ' : date === shiftDate(TODAY, -1) ? 'вчера, ' : '') + wd;
   let h = '<h1 class="tl c"><small>внесено ' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
   h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + '<!--sum--><!--hits-->';
+  { const np = list.filter(m => !d.plans[m.id]).length;
+    if (date === TODAY && np) h += '<div class="card msban" id="msBan"><div><b>' + (np === list.length ? 'Планы на ' + MONTHS[Number(month.slice(5)) - 1].toLowerCase() + ' не заданы' : 'Нет плана на месяц у ' + np + ' МПП') + '</b><br><span>Старт месяца: команда, планы, сводная</span></div><i class="chev">›</i></div>'; }
   if (!list.length) h += noTeam();
   const hits = [], misses = [];
   const late = date < TODAY || (date === TODAY && afterDeadline());
@@ -2391,6 +2406,61 @@ function mppCard(r, st, d) {
     specLine(r) + needBlock(r, d, st) + '</div>';
 }
 
+// --- Старт месяца: состав команды, планы, сводная ---
+const MS_KEY = m => 'mstart:' + m;
+function msHidden(m) { try { return localStorage.getItem(MS_KEY(m)) === '1'; } catch (e) { return false; } }
+function monthStartHtml(month, d) {
+  const cm = TODAY.slice(0, 7), nm = shiftMonth(cm, 1), day = Number(TODAY.slice(8, 10));
+  const act = d.mpp.filter(m => m.active), miss = act.filter(m => !d.plans[m.id]);
+  let h = '';
+  if (month === cm && day >= 15 && !msHidden(nm)) h += '<button class="btn ghost msnext" id="msNext">Подготовить ' + MONTHS[Number(nm.slice(5)) - 1].toLowerCase() + ' ›</button>';
+  if (month < cm || msHidden(month) || (month === cm && (!miss.length || day > 10))) return h;
+  const mi = Number(month.slice(5)) - 1, nd = d.workdays.length;
+  h += '<div class="card mstart"><div class="msh"><b>Старт месяца · ' + MONTHS[mi] + '</b><button class="msx" id="msHide">Скрыть</button></div>' +
+    '<div class="hint">' + nd + ' ' + plural(nd, 'рабочий день', 'рабочих дня', 'рабочих дней') + ' · план встреч ' + DAY_MEET * nd + ' на МПП</div>';
+  // 1. Команда
+  h += '<div class="msrow"><div class="msn' + (act.length ? ' ok' : '') + '">1</div><div class="msb"><b>Команда · ' + act.length + ' в группе</b>' +
+    '<div class="mschips">' + d.mpp.map(m => '<button class="mschip' + (m.active ? ' on' : '') + '" data-mst="' + m.id + '">' + esc(m.name) + '</button>').join('') +
+    '<button class="mschip add" id="msTeam">+ МПП</button></div>' +
+    '<div class="hint">Нажмите на имя, чтобы убрать МПП из группы или вернуть. ' + (month > cm ? 'Состав меняется сразу, и в текущем месяце тоже, поэтому ушедших лучше убирать 1-го числа.' : 'История сохраняется.') + '</div></div></div>';
+  // 2. Планы
+  const hasPrev = miss.some(m => d.prevPlans && d.prevPlans[m.id]);
+  h += '<div class="msrow"><div class="msn' + (act.length && !miss.length ? ' ok' : '') + '">' + (act.length && !miss.length ? '✓' : '2') + '</div><div class="msb"><b>Планы · заданы ' + (act.length - miss.length) + ' из ' + act.length + '</b>' +
+    (miss.length ? '<div class="hint">Нет плана: ' + miss.map(m => esc(m.name)).join(', ') + '</div><div class="msbtns">' +
+      (hasPrev ? '<button class="btn ghost" id="msCopy">Как в прошлом месяце</button>' : '') + '<button class="btn ghost" id="msPlan">Ввести</button></div>' : '') + '</div></div>';
+  // 3. Сводная с продлениями
+  const R = S.renew, rf = R && R.file ? R.file : '';
+  const fresh = rf && new RegExp(MONTHS[mi].slice(0, 4), 'i').test(rf + ' ' + (R.sheet || ''));
+  h += '<div class="msrow"><div class="msn' + (fresh ? ' ok' : '') + '">' + (fresh ? '✓' : '3') + '</div><div class="msb"><b>Сводная с продлениями</b>' +
+    '<div class="hint">' + (rf ? 'Подключена: ' + esc(rf) + (R.sheet ? ' · ' + esc(R.sheet) : '') + (fresh ? '' : '. Похоже, это сводная за прошлый месяц') : S.renewTried ? 'Не подключена' : 'Проверяю…') + '</div>' +
+    (fresh ? '' : '<div class="msbtns"><button class="btn ghost" id="msLink">Вставить новую ссылку</button></div>') + '</div></div>';
+  if (!S.renew && !S.renewTried) { S.renewTried = 1; renewLoad().then(() => { if (S.tab === 'plan') safeRender(); }, () => { if (S.tab === 'plan') safeRender(); }); }
+  return h + '</div>';
+}
+function bindMonthStart(month, d) {
+  const nx = $('#msNext'); if (nx) nx.onclick = () => { S.planMonth = shiftMonth(TODAY.slice(0, 7), 1); render(); window.scrollTo(0, 0); };
+  const hd = $('#msHide'); if (hd) hd.onclick = () => { try { localStorage.setItem(MS_KEY(month), '1'); } catch (e) {} render(); };
+  const tm = $('#msTeam'); if (tm) tm.onclick = () => go('team');
+  const ln = $('#msLink'); if (ln) ln.onclick = () => renewLinkForm();
+  const pl = $('#msPlan'); if (pl) pl.onclick = () => { S.planEdit = month; S.planOpen = {}; render(); setTimeout(() => { const f = document.querySelector('.fields[data-kind=plan] input'); if (f) f.focus(); }, 50); };
+  const cp = $('#msCopy'); if (cp) cp.onclick = () => {
+    const store = drafts.plan[month] = drafts.plan[month] || {}; let n = 0;
+    d.mpp.filter(m => m.active).forEach(m => { const pp = d.prevPlans[m.id]; if (pp && !d.plans[m.id] && !store[m.id]) { store[m.id] = { meet: fmt(pp.meet), vol: fmt(pp.vol), pay: fmt(pp.pay), task: pp.task || '', taskPlan: pp.taskPlan ? fmtIn(pp.taskPlan) : '' }; n++; } });
+    S.planEdit = month; S.planOpen = {}; haptic('success');
+    toast(n ? 'Заполнено: ' + n + '. Проверьте и сохраните' : 'Пустых планов нет'); render();
+  };
+  document.querySelectorAll('[data-mst]').forEach(b => b.onclick = async () => {
+    const m = d.mpp.find(x => x.id == b.dataset.mst); if (!m) return;
+    m.active = !m.active; cachePut(month, d); try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render();
+    busy(1);
+    try { const j = await api('mppToggle', { id: m.id, month }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== month) { D[k].mpp = j.mpp; D[k]._fresh = false; } }); toast((m.active ? 'В группе: ' : 'Убран из группы: ') + m.name); }
+    catch (e) { toast('Не сохранилось: ' + e.message); m.active = !m.active; }
+    finally { busy(-1); safeRender(); }
+  });
+}
+// Напоминание на «Дне»: у кого-то нет плана на месяц
+document.addEventListener('click', e => { if (e.target.closest('#msBan')) { S.planMonth = TODAY.slice(0, 7); go('plan'); } });
+
 function renderPlan() {
   const month = S.planMonth;
   const d = needData(month); if (!d) return;
@@ -2398,7 +2468,8 @@ function renderPlan() {
   const dr = drafts.plan[month] || {};
   const edit = S.planEdit === month || Object.keys(dr).length > 0;
   let h = '<h1 class="tl"><span></span><button class="fold' + (edit ? ' on' : '') + '" id="planEdit">' + (edit ? 'Готово' : '✎ Изменить') + '</button></h1>' + navHtml(monthLabel(month), edit ? 'режим редактирования' : 'на каждого МПП', false, false);
-  if (!list.length) { $('#app').innerHTML = h + noTeam(); bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); }); setSave(null); return; }
+  if (!edit) h += monthStartHtml(month, d);
+  if (!list.length) { $('#app').innerHTML = h + noTeam(); bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); }); bindMonthStart(month, d); setSave(null); return; }
   const tot = zero();
   const meetPlan = DAY_MEET * d.workdays.length;
   list.forEach(m => {
@@ -2429,6 +2500,7 @@ function renderPlan() {
   h += '<div class="hint" style="padding:0 6px 10px">' + (edit ? 'Измените цифры и нажмите «Сохранить планы». ' : 'Чтобы изменить планы, нажмите «✎ Изменить» вверху. ') + 'Встречи на месяц не планируются: в плане дня вносится, сколько МПП назначил.</div>';
   if (edit && Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
+  bindMonthStart(month, d);
   document.querySelectorAll('[data-popen]').forEach(el => el.onclick = () => { S.planOpen = S.planOpen || {}; S.planOpen[el.dataset.popen] = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   document.querySelectorAll('[data-pfold]').forEach(el => el.onclick = ev => { if (ev.target.closest('input')) return; S.planOpen = S.planOpen || {}; S.planOpen[el.dataset.pfold] = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   if (!edit) document.querySelectorAll('.fields[data-kind=plan] input').forEach(i => { i.readOnly = true; i.tabIndex = -1; i.classList.add('ro'); });
