@@ -1764,7 +1764,7 @@ function renewPeriods() {
 function renewPick(rows, k) { const p = renewPeriods()[k]; return rows.filter(r => r.date ? r.date <= p.to : !!p.nodate); }
 function renewBoardHtml() {
   const R = S.renew, P = renewPeriods();
-  let h = (R && R.stat ? renewDashHtml(R.stat) : '') + (R && R.byMpp ? renewMppHtml(R.byMpp) : '') + '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из сводной</span></div>' +
+  let h = (R && R.stat ? renewDashHtml(R.stat) + renewListHtml() : '') + (R && R.byMpp ? renewMppHtml(R.byMpp) : '') + '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из сводной</span></div>' +
     '<div class="hint">Картинка в бот: решение «думает» или не стоит, плюс КО — продлены, но ещё не оплатили. Просроченные — сверху, без даты — в выгрузке на месяц.</div>' +
     '<div class="rnb">' + Object.keys(P).map(k => '<button data-rn="' + k + '">' + P[k].name + '<small>' + P[k].sub + '</small></button>').join('') + '</div>';
   if (R && R.rows) {
@@ -1781,15 +1781,32 @@ function renewDashHtml(st) {
   const came = g('came'), yes = g('yes'), think = g('think'), ko = g('ko'), no = g('no');
   const pct = came.vol ? Math.round(yes.volNew / came.vol * 100) + '%' : '—';
   return '<div class="card dash"><div class="dash-h"><b>Продления группы</b></div><div class="dsum lb3">' +
-    '<div><span>Подошло</span><b>' + came.n + '</b><i>груз ' + mK(came.vol) + '</i></div>' +
-    '<div class="ok"><span>Продлено</span><b>' + yes.n + '</b><i>' + mK(yes.volNew) + '</i></div>' +
+    '<div class="lbt' + (S.rnF === 'came' ? ' on' : '') + '" data-rnf="came"><span>Подошло</span><b>' + came.n + '</b><i>груз ' + mK(came.vol) + '</i></div>' +
+    '<div class="ok lbt' + (S.rnF === 'yes' ? ' on' : '') + '" data-rnf="yes"><span>Продлено</span><b>' + yes.n + '</b><i>' + mK(yes.volNew) + '</i></div>' +
     '<div><span>% продления</span><b>' + pct + '</b><i>по грузу</i></div></div>' +
-    '<div class="dsum lb3"><div><span>Думают</span><b style="color:var(--ytxt)">' + think.n + '</b><i>' + mK(think.vol) + '</i></div>' +
-    '<div><span>На КО</span><b style="color:var(--green)">' + ko.n + '</b><i>' + mK(ko.volNew) + '</i></div>' +
-    '<div><span>Отказ</span><b style="color:var(--red)">' + no.n + '</b><i>' + mK(no.vol) + '</i></div></div>' +
+    '<div class="dsum lb3"><div class="lbt' + (S.rnF === 'think' ? ' on' : '') + '" data-rnf="think"><span>Думают</span><b style="color:var(--ytxt)">' + think.n + '</b><i>' + mK(think.vol) + '</i></div>' +
+    '<div class="lbt' + (S.rnF === 'ko' ? ' on' : '') + '" data-rnf="ko"><span>На КО</span><b style="color:var(--green)">' + ko.n + '</b><i>' + mK(ko.volNew) + '</i></div>' +
+    '<div class="lbt' + (S.rnF === 'no' ? ' on' : '') + '" data-rnf="no"><span>Отказ</span><b style="color:var(--red)">' + no.n + '</b><i>' + mK(no.vol) + '</i></div></div>' +
+    '<div class="hint" style="text-align:center;margin:-2px 0 6px">Нажмите на плитку — клиенты группы</div>' +
     // ниже — деньги из колонки «Оплаты»: подтверждённые по КО и потенциал по тем, кто думает
     '<div class="rnl"><span>Подтверждено оплат <small>КО · ' + ko.n + ' ' + plural(ko.n, 'клиент', 'клиента', 'клиентов') + '</small></span><b style="color:var(--green)">' + mK(ko.pay || 0) + '</b></div>' +
     '<div class="rnl"><span>Потенциал <small>думают · ' + think.n + ' ' + plural(think.n, 'клиент', 'клиента', 'клиентов') + '</small></span><b style="color:var(--ytxt)">' + mK(think.pay || 0) + '</b></div></div>';
+}
+// Список клиентов группы по плитке дашборда: подошло / продлено / думают / КО / отказ (статусы — из сводной)
+function renewListHtml() {
+  const k = S.rnF, all = (S.renew && S.renew.all) || []; if (!k) return '';
+  const T = { came: 'Подошли к продлению', yes: 'Продлены', think: 'Думают', ko: 'На КО — продлены, не оплачены', no: 'Отказ' };
+  const L = all.filter(x => k === 'came' ? x.dec !== 'нет в продлении' : k === 'yes' ? x.dec === 'продлен' : k === 'ko' ? x.ko : k === 'think' ? x.dec === 'думает' : x.dec === 'отказ')
+    .sort((a, b) => (k === 'think' || k === 'ko') ? ((a.date || '9') < (b.date || '9') ? -1 : 1) : num(b.vol) - num(a.vol));
+  const sum = L.reduce((a, x) => a + num(x.vol), 0);
+  return '<div class="card"><div class="mpp"><b>' + T[k] + '</b><span class="hint">' + L.length + ' · ' + mK(sum) + '</span></div>' +
+    (L.length ? L.map(x => {
+      const lbl = x.ko ? 'КО' : x.dec, cls = x.ko ? 'k-plan' : x.dec === 'продлен' ? 'k-yes' : x.dec === 'отказ' ? 'k-no' : 'k-late';
+      return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="hint">' + esc(x.mpp) + '</span></div>' +
+        '<div class="ls"><span>груз ' + mK(x.vol) + (num(x.volNew) && x.volNew !== x.vol ? ' → ' + mK(x.volNew) : '') + (num(x.pay) ? ' · опл ' + mK(x.pay) : '') + '</span><span><span class="lst ' + cls + '">' + esc(lbl) + '</span>' +
+        (x.date ? ' <span class="' + (x.date < TODAY && (x.dec === 'думает' || x.ko) ? 'late' : 'hint') + '">' + shortDate(x.date) + '</span>' : '') + '</span></div>' +
+        (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>';
+    }).join('') : '<div class="hint">Таких клиентов нет</div>') + '</div>';
 }
 // Продления по МПП: подошло (груз) → продлено (объём), % по грузу, оплаты по продлённым; думают — потенциал
 function renewMppHtml(bm) {
@@ -1851,6 +1868,7 @@ async function renewLoad(body) {
   const j = await api('renewals', body || {}); j._t = Date.now(); S.renew = j; return j;
 }
 function bindRenew() {
+  document.querySelectorAll('[data-rnf]').forEach(el => el.onclick = () => { S.rnF = S.rnF === el.dataset.rnf ? null : el.dataset.rnf; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   document.querySelectorAll('[data-rnmpp]').forEach(el => el.onclick = () => { if (!(S.renew && S.renew.all)) return; const k = el.dataset.rnmpp; S.rnMpp = S.rnMpp === k ? null : k; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   const rerender = () => { if (S.tab === 'report' && S.repSeg === 'renew') render(); };
   document.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
