@@ -1639,7 +1639,7 @@ function payCalHtml(d) {
     Object.keys(PAY_SRC).map(k => { const a = it.filter(x => x.src === k); return a.length ? '<span>' + PAY_SRC[k].toLowerCase() + ' <b>' + mK(sumOf(a)) + '</b></span>' : ''; }).join('') +
     (late.length ? '<span class="lt">просрочено <b>' + late.length + '</b></span>' : '') + '</div>' +
     '<div class="fchips pchips"><button data-psrc="" class="' + (S.paySrc ? '' : 'on') + '">Все</button>' + ['rn', 'ld', 'in', 'pp'].map(k => '<button data-psrc="' + k + '" class="' + (S.paySrc === k ? 'on' : '') + '"><i class="p-' + k + '"></i>' + PAY_SRC[k] + '</button>').join('') + '</div>' +
-    (!S.renew ? '<div class="hint" style="margin-bottom:6px">Продления подгружаются из сводной…</div>' : '') +
+    (!S.renew ? '<div class="hint" style="margin-bottom:6px">Продления подгружаются из файла планирования…</div>' : '') +
     '<div class="lcal"><span class="lw">Пн</span><span class="lw">Вт</span><span class="lw">Ср</span><span class="lw">Чт</span><span class="lw">Пт</span><span class="lw we">Сб</span><span class="lw we">Вс</span>';
   for (let i = 0; i < lead0; i++) h += '<span class="lc empty"></span>';
   for (let dd = 1; dd <= nDays; dd++) {
@@ -1691,14 +1691,14 @@ function instEnsure() {
 const svName = s => String(s || '').split(',')[0].trim();
 function instSrcHtml() {
   const R = S.inst;
-  return '<div class="rnsrc">' + (R && R.file ? 'Сводная: <a href="#" id="isOpen">' + esc(R.file) + ' ↗</a><br>' : '') + '<a href="#" id="isLink">' + (R && R.file ? 'Сменить ссылку на сводную' : 'Указать ссылку на сводную') + '</a> · <a href="#" id="isLoad">Обновить</a></div>';
+  return '<div class="rnsrc">' + (R && R.ok && R.file ? esc(R.file) + ' · ' : 'Рассрочки берутся из файла планирования — загрузите его во вкладке «Команда». ') + '<a href="#" id="isLoad">Обновить</a></div>';
 }
 function instBoardHtml() {
   const R = S.inst;
-  if (!R) return '<div class="card"><div class="hint">Загружаю рассрочки из сводной…</div></div>';
+  if (!R) return '<div class="card"><div class="hint">Загружаю рассрочки из файла планирования…</div></div>';
   if (!R.ok) return '<div class="card"><div class="hint">Не получилось загрузить: ' + esc(R.error || '') + '</div>' + instSrcHtml() + '</div>';
   const L = R.inst || [], sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0), left = a => a.reduce((s, x) => s + Math.max(num(x.plan) - num(x.fact), 0), 0);
-  if (!L.length) return '<div class="card"><div class="mpp"><b>Рассрочки</b></div><div class="hint">В листах МПП нет рассрочек с суммой на этот месяц.</div>' + instSrcHtml() + '</div>';
+  if (!L.length) return '<div class="card"><div class="mpp"><b>Рассрочки</b></div><div class="hint">В загруженном файле нет рассрочек с суммой на этот месяц.</div>' + instSrcHtml() + '</div>';
   const pl = sum(L, 'plan'), fc = sum(L, 'fact'), pc = (f, p) => p ? Math.round(f / p * 100) + '%' : '—';
   let h = '<div class="card dash"><div class="dash-h"><b>Рассрочки группы</b></div><div class="dsum lb3">' +
     '<div><span>Клиентов</span><b>' + L.length + '</b><i>платёж в месяце</i></div>' +
@@ -1722,7 +1722,7 @@ function instBoardHtml() {
 }
 function pps3BoardHtml() {
   const R = S.inst;
-  if (!R) return '<div class="card"><div class="hint">Загружаю ППС3 из сводной…</div></div>';
+  if (!R) return '<div class="card"><div class="hint">Загружаю ППС3…</div></div>';
   if (!R.ok) return '<div class="card"><div class="hint">Не получилось загрузить: ' + esc(R.error || '') + '</div>' + instSrcHtml() + '</div>';
   const L = R.pps3 || [], sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0), pc = (f, p) => p ? Math.round(f / p * 100) + '%' : '—';
   if (!L.length) return '<div class="card"><div class="mpp"><b>ППС3</b></div><div class="hint">В листах МПП блок ППС3 пока пустой.</div>' + instSrcHtml() + '</div>';
@@ -1752,8 +1752,7 @@ function bindInst() {
   document.querySelectorAll('[data-inm]').forEach(el => el.onclick = () => tgl('instMpp', el.dataset.inm));
   document.querySelectorAll('[data-p3m]').forEach(el => el.onclick = () => tgl('p3Mpp', el.dataset.p3m));
   const op = $('#isOpen'); if (op) op.onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(S.inst.url); else window.open(S.inst.url); };
-  const il = $('#isLink'); if (il) il.onclick = e => { e.preventDefault(); linkForm('inst'); };
-  const ld = $('#isLoad'); if (ld) ld.onclick = async e => { e.preventDefault(); ld.textContent = 'Обновляю…'; try { await instLoad({ fresh: 1 }); toast('Обновлено из сводной'); } catch (er) { toast('Не получилось: ' + er.message); } render(); };
+  const ld = $('#isLoad'); if (ld) ld.onclick = async e => { e.preventDefault(); ld.textContent = 'Обновляю…'; try { await instLoad({ fresh: 1 }); toast('Обновлено'); } catch (er) { toast('Не получилось: ' + er.message); } render(); };
 }
 // ===== Итоги → Продления: задачи из сводной (лист «продления…») картинкой в бот =====
 // Сервер отдаёт строки группы, где решение «думает» или пусто; период и картинка — здесь.
@@ -1766,7 +1765,7 @@ function renewPeriods() {
 function renewPick(rows, k) { const p = renewPeriods()[k]; return rows.filter(r => r.date ? r.date <= p.to : !!p.nodate); }
 function renewBoardHtml() {
   const R = S.renew, P = renewPeriods();
-  let h = (R && R.stat ? renewDashHtml(R.stat) : '') + (R && R.byMpp ? renewMppHtml(R.byMpp) : '') + '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из сводной</span></div>' +
+  let h = (R && R.stat ? renewDashHtml(R.stat) : '') + (R && R.byMpp ? renewMppHtml(R.byMpp) : '') + '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из файла планирования</span></div>' +
     '<div class="hint">Картинка в бот: решение «думает» или не стоит, плюс КО — продлены, но ещё не оплатили. Просроченные — сверху, без даты — в выгрузке на месяц.</div>' +
     '<div class="rnb">' + Object.keys(P).map(k => '<button data-rn="' + k + '">' + P[k].name + '<small>' + P[k].sub + '</small></button>').join('') + '</div>';
   if (R && R.rows) {
@@ -1774,7 +1773,7 @@ function renewBoardHtml() {
     h += '<div class="rncnt"><span>сегодня <b>' + renewPick(R.rows, 'day').length + '</b></span><span>неделя <b>' + renewPick(R.rows, 'week').length + '</b></span><span>месяц <b>' + renewPick(R.rows, 'month').length + '</b></span>' +
       (late ? '<span class="lt">просрочено <b>' + late + '</b></span>' : '') + (nd ? '<span>без даты <b>' + nd + '</b></span>' : '') + '</div>';
   }
-  h += '<div class="rnsrc">' + (R && R.file ? 'Сводная: <a href="#" id="rnOpen">' + esc(R.file) + ' · ' + esc(R.sheet) + ' ↗</a><br>' : '') + '<a href="#" id="rnLink">' + (R && R.file ? 'Сменить ссылку на сводную' : 'Указать ссылку на сводную') + '</a> · <a href="#" id="rnLoad">обновить</a></div></div>';
+  h += '<div class="rnsrc">' + (R && R.ok && R.file ? 'Файл планирования · ' + esc(R.sheet) + ' · ' : (R && R.error ? esc(R.error) + '<br>' : 'Продления берутся из файла планирования. ')) + (R && R.ok ? '' : 'Загрузите его во вкладке «Команда». ') + '<a href="#" id="rnLoad">обновить</a></div></div>';
   return h;
 }
 // Дашборд продлений группы — как «Наработки группы»: подошло / продлено / % по грузу, думают / КО / отказ
@@ -1870,13 +1869,12 @@ function bindRenew() {
     finally { b.innerHTML = lbl; document.querySelectorAll('[data-rn]').forEach(x => x.disabled = false); rerender(); }
   });
   const op = $('#rnOpen'); if (op) op.onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(S.renew.url); else window.open(S.renew.url); };
-  $('#rnLoad').onclick = async e => { e.preventDefault(); busy(1); try { await renewLoad({ fresh: 1 }); toast('Обновлено: ' + S.renew.rows.length + ' в работе'); } catch (er) { toast('Не получилось: ' + er.message); } finally { busy(-1); rerender(); } };
-  $('#rnLink').onclick = e => { e.preventDefault(); linkForm('renew'); };
+  if ($('#rnLoad')) $('#rnLoad').onclick = async e => { e.preventDefault(); busy(1); try { await renewLoad({ fresh: 1 }); toast('Обновлено: ' + S.renew.rows.length + ' в работе'); } catch (er) { toast('Не получилось: ' + er.message); } finally { busy(-1); rerender(); } };
   document.querySelectorAll('[data-rcd]').forEach(el => el.onclick = () => { S.rnDay = S.rnDay === el.dataset.rcd ? null : el.dataset.rcd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   const rcm = S.rnM || TODAY.slice(0, 7);
   if ($('#rcPrev')) $('#rcPrev').onclick = () => { S.rnM = shiftMonth(rcm, -1); S.rnDay = null; render(); };
   if ($('#rcNext')) $('#rcNext').onclick = () => { S.rnM = shiftMonth(rcm, 1); S.rnDay = null; render(); };
-  if (!S.renew && !S.renewTried) { S.renewTried = 1; renewLoad().then(rerender, () => {}); }
+  if (!S.renew && !S.renewTried) { S.renewTried = 1; renewLoad().then(rerender, e => { S.renew = { ok: false, error: e.message, _t: Date.now() }; rerender(); }); }
 }
 // Форма ссылки на сводную: продления (лист «продления…») и рассрочки/ППС3 (листы МПП «Фамилия, Имя»)
 function linkForm(kind) {
@@ -1927,7 +1925,7 @@ function drawRenew(list, P, R) {
   c.font = F(600, 13); let x = PD + 8;
   const nko = list.filter(r => r.ko).length;
   [['Клиентов ' + list.length, T], ['   ·   на КО ' + nko, nko ? G : HN], ['   ·   просрочено ' + late, late ? RD : HN]].forEach(([t2, col2]) => { c.fillStyle = col2; c.fillText(t2, x, 78); x += c.measureText(t2).width; });
-  c.fillStyle = HN; c.font = F(400, 11); c.fillText('из сводной: ' + R.sheet + ' · «думает», без решения и КО (продлен, не оплачен)', PD + 8, 98);
+  c.fillStyle = HN; c.font = F(400, 11); c.fillText('из файла планирования · ' + R.sheet + ' · «думает», без решения и КО (продлен, не оплачен)', PD + 8, 98);
   let y = 126;
   names.forEach(n => {
     const a = by[n];
@@ -2474,7 +2472,7 @@ function bindPlanCfg() {
       rd.onload = async () => {
         const b64 = String(rd.result).split(',')[1] || '';
         S.planBusy = 1; render(); busy(1);
-        try { const j = await api('planUpload', { name: f.name, b64 }); S.cfg = j; S.renew = null; S.inst = null; haptic('success'); toast('Файл загружен: продлений ' + j.imp.ren + ', рассрочек ' + j.imp.ins); load(TODAY.slice(0, 7), true); }
+        try { const j = await api('planUpload', { name: f.name, b64 }); S.cfg = j; S.renew = null; S.renewTried = 0; S.inst = null; haptic('success'); toast('Файл загружен: продлений ' + j.imp.ren + ', рассрочек ' + j.imp.ins); load(TODAY.slice(0, 7), true); }
         catch (e) { haptic('error'); toast('Не загрузилось: ' + e.message); }
         finally { S.planBusy = 0; busy(-1); safeRender(); }
       };
@@ -2487,7 +2485,7 @@ function bindPlanCfg() {
     const go2 = async ok => {
       if (!ok) return;
       busy(1);
-      try { S.cfg = await api('planDel', { month: m }); S.renew = null; S.inst = null; haptic('success'); toast('Загрузка за ' + monthLabel(m).toLowerCase() + ' удалена'); }
+      try { S.cfg = await api('planDel', { month: m }); S.renew = null; S.renewTried = 0; S.inst = null; haptic('success'); toast('Загрузка за ' + monthLabel(m).toLowerCase() + ' удалена'); }
       catch (e) { toast('Не удалилось: ' + e.message); }
       finally { busy(-1); safeRender(); }
     };
