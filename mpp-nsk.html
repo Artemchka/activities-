@@ -2455,10 +2455,45 @@ function planCfgHtml() {
   return '<div class="card"><b>Файл планирования</b>' +
     '<div class="hint" style="margin:6px 0 8px">Руководитель группы (РГП) — как в колонке «РГП» файла, например «Ширяев, Артем». Бот возьмёт из файла только его строки.</div>' +
     '<div class="add"><input id="rgpName" placeholder="Фамилия, Имя" autocomplete="off" value="' + esc(c.rgp || '') + '"><button class="btn" id="rgpSave">Сохранить</button></div>' +
-    '<div class="hint" style="margin-top:10px">Перешлите файл «Отчёт по планированию» (.xlsx) в чат с ботом. Подтянутся МПП, их планы на месяц (если ещё не заданы), продления и рассрочки. Отметки ставятся в «Итоги» → «Продления» / «Рассрочки» нажатием на клиента.</div>' +
-    (imp ? '<div class="hint" style="margin-top:8px">Последняя загрузка: ' + esc(imp.at) + ' · ' + esc(monthLabel(imp.month)) + ' · продлений ' + imp.ren + ', рассрочек ' + imp.ins + '</div>' : '') + '</div>';
+    '<input type="file" id="planFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>' +
+    '<button class="btn" id="planPick" style="margin-top:10px">' + (S.planBusy ? 'Загружаю файл… это до минуты' : 'Загрузить файл планирования (.xlsx)') + '</button>' +
+    '<div class="hint" style="margin-top:8px">Или перешлите файл в чат с ботом. Подтянутся МПП, их планы на месяц (если ещё не заданы), продления и рассрочки. Отметки — в «Итоги» → «Продления» / «Рассрочки» нажатием на клиента.</div>' +
+    ((c.months || []).length ? '<div class="flbl" style="margin-top:12px">Загружено</div>' + c.months.map(x => '<div class="team vacrow"><div><b>' + esc(monthLabel(x.month)) + '</b><span class="vd">продлений ' + x.ren + ' · рассрочек ' + x.ins + '</span></div>' +
+      '<div class="tr"><button class="del" data-pdel="' + x.month + '" aria-label="Удалить загрузку за месяц">✕</button></div></div>').join('') : '') +
+    (imp ? '<div class="hint" style="margin-top:8px">Последняя загрузка: ' + esc(imp.at) + (imp.file ? ' · ' + esc(imp.file) : '') + '</div>' : '') + '</div>';
 }
 function bindPlanCfg() {
+  const pk = $('#planPick'), pf = $('#planFile');
+  if (pk && pf) {
+    pk.disabled = !!S.planBusy;
+    pk.onclick = () => { if (!(S.cfg && S.cfg.rgp)) { toast('Сначала впишите и сохраните имя РГП'); return; } pf.value = ''; pf.click(); };
+    pf.onchange = () => {
+      const f = pf.files && pf.files[0]; if (!f) return;
+      if (!/\.xlsx$/i.test(f.name)) { toast('Нужен файл .xlsx'); return; }
+      const rd = new FileReader();
+      rd.onload = async () => {
+        const b64 = String(rd.result).split(',')[1] || '';
+        S.planBusy = 1; render(); busy(1);
+        try { const j = await api('planUpload', { name: f.name, b64 }); S.cfg = j; S.renew = null; S.inst = null; haptic('success'); toast('Файл загружен: продлений ' + j.imp.ren + ', рассрочек ' + j.imp.ins); load(TODAY.slice(0, 7), true); }
+        catch (e) { haptic('error'); toast('Не загрузилось: ' + e.message); }
+        finally { S.planBusy = 0; busy(-1); safeRender(); }
+      };
+      rd.onerror = () => toast('Не получилось прочитать файл');
+      rd.readAsDataURL(f);
+    };
+  }
+  document.querySelectorAll('[data-pdel]').forEach(b2 => b2.onclick = () => {
+    const m = b2.dataset.pdel;
+    const go2 = async ok => {
+      if (!ok) return;
+      busy(1);
+      try { S.cfg = await api('planDel', { month: m }); S.renew = null; S.inst = null; haptic('success'); toast('Загрузка за ' + monthLabel(m).toLowerCase() + ' удалена'); }
+      catch (e) { toast('Не удалилось: ' + e.message); }
+      finally { busy(-1); safeRender(); }
+    };
+    const msg = 'Удалить загруженные продления и рассрочки за ' + monthLabel(m).toLowerCase() + '? Отметки по ним тоже удалятся. Команда и планы МПП останутся.';
+    if (tg && tg.showConfirm) tg.showConfirm(msg, go2); else go2(confirm(msg));
+  });
   const b = $('#rgpSave'); if (!b) return;
   b.onclick = async () => {
     const v = $('#rgpName').value.trim(); if (!v) { toast('Впишите имя РГП'); return; }
