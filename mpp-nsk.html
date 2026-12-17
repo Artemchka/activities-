@@ -1713,7 +1713,7 @@ function instBoardHtml() {
       '<span style="font-weight:800;' + (f >= p ? 'color:var(--green)' : '') + '">' + pc(f, p) + '</span><span>' + mK(left(r.a)) + '</span></div>';
     if (on) h += '<div class="lmlist">' + r.a.slice().sort((a, b) => num(b.plan) - num(a.plan)).map(x => {
       const paid = num(x.fact) >= num(x.plan) && num(x.plan) > 0;
-      return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + (paid ? 'k-yes' : num(x.fact) ? 'k-plan' : 'k-late') + '">' + (paid ? 'оплачено' : num(x.fact) ? 'частично' : 'ждём') + '</span></div>' +
+      return '<div class="lead ldone" style="' + (x.bz ? 'cursor:pointer' : 'cursor:default') + ';opacity:1"' + (x.bz ? ' data-insbz="' + esc(x.bz) + '"' : '') + '><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + (paid ? 'k-yes' : num(x.fact) ? 'k-plan' : 'k-late') + '">' + (paid ? 'оплачено' : num(x.fact) ? 'частично' : 'ждём') + '</span></div>' +
         '<div class="ls"><span>план ' + mK(x.plan) + ' · оплачено ' + mK(x.fact) + (num(x.prog) ? ' · прогноз ' + mK(x.prog) : '') + '</span>' + (x.date ? '<span class="' + (!paid && x.date < TODAY ? 'late' : '') + '">оплата ' + shortDate(x.date) + '</span>' : '<span class="hint">без даты</span>') + '</div>' + (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   });
@@ -1747,6 +1747,7 @@ function pps3BoardHtml() {
   return h;
 }
 function bindInst() {
+  document.querySelectorAll('[data-insbz]').forEach(el => el.onclick = () => { const x = ((S.inst && S.inst.inst) || []).find(y => y.bz === el.dataset.insbz); if (x) planInsForm(x); });
   const tgl = (k, v) => { S[k] = S[k] === v ? null : v; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   document.querySelectorAll('[data-inm]').forEach(el => el.onclick = () => tgl('instMpp', el.dataset.inm));
   document.querySelectorAll('[data-p3m]').forEach(el => el.onclick = () => tgl('p3Mpp', el.dataset.p3m));
@@ -1805,7 +1806,7 @@ function renewMppHtml(bm) {
   const rk = x => x.ko ? 1 : ORD[x.dec] != null ? ORD[x.dec] : 5;
   const clients = k => all.filter(x => x.mpp === k && x.dec !== 'нет в продлении').sort((a, b) => (rk(a) - rk(b)) || ((a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : 0)).map(x => {
     const lbl = x.ko ? 'КО' : x.dec, cls = x.ko ? 'k-plan' : x.dec === 'продлен' ? 'k-yes' : x.dec === 'отказ' ? 'k-no' : 'k-late';
-    return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + cls + '">' + esc(lbl) + '</span></div>' +
+    return '<div class="lead ldone" style="' + (x.bz ? 'cursor:pointer' : 'cursor:default') + ';opacity:1"' + (x.bz ? ' data-rnbz="' + esc(x.bz) + '"' : '') + '><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + cls + '">' + esc(lbl) + '</span></div>' +
       '<div class="ls"><span>груз ' + mK(x.vol) + (num(x.volNew) ? ' → ' + mK(x.volNew) : '') + (num(x.pay) ? ' · опл ' + mK(x.pay) : '') + '</span><span class="' + (x.date && x.date < TODAY && (x.dec === 'думает' || x.ko) ? 'late' : 'hint') + '">' + (x.date ? shortDate(x.date) : '') + '</span></div>' +
       (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>'; }).join('');
   const row = (nm, o, tot) => { const c = g(o, 'came'), y = g(o, 'yes'), t = g(o, 'think'), on = !tot && S.rnMpp === nm;
@@ -1852,6 +1853,7 @@ async function renewLoad(body) {
   const j = await api('renewals', body || {}); j._t = Date.now(); S.renew = j; return j;
 }
 function bindRenew() {
+  document.querySelectorAll('[data-rnbz]').forEach(el => el.onclick = () => { const x = ((S.renew && S.renew.all) || []).find(y => y.bz === el.dataset.rnbz); if (x) planRenForm(x); });
   document.querySelectorAll('[data-rnmpp]').forEach(el => el.onclick = () => { if (!(S.renew && S.renew.all)) return; const k = el.dataset.rnmpp; S.rnMpp = S.rnMpp === k ? null : k; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   const rerender = () => { if (S.tab === 'report' && S.repSeg === 'renew') render(); };
   document.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
@@ -2445,6 +2447,67 @@ async function savePlans() {
 }
 
 // --- Команда ---
+// ===== Файл планирования: РГП, отметки по продлениям и рассрочкам =====
+function planCfgHtml() {
+  if (!S.cfg) { if (!S.cfgLoading) { S.cfgLoading = 1; api('cfg', {}).then(j => { S.cfg = j; }).catch(e => { S.cfg = { ok: false, error: e.message }; }).finally(() => { S.cfgLoading = 0; if (S.tab === 'team') safeRender(); }); }
+    return '<div class="card"><b>Файл планирования</b><div class="hint" style="margin-top:6px">Загружаю настройки…</div></div>'; }
+  const c = S.cfg, imp = c.imp;
+  return '<div class="card"><b>Файл планирования</b>' +
+    '<div class="hint" style="margin:6px 0 8px">Руководитель группы (РГП) — как в колонке «РГП» файла, например «Ширяев, Артем». Бот возьмёт из файла только его строки.</div>' +
+    '<div class="add"><input id="rgpName" placeholder="Фамилия, Имя" autocomplete="off" value="' + esc(c.rgp || '') + '"><button class="btn" id="rgpSave">Сохранить</button></div>' +
+    '<div class="hint" style="margin-top:10px">Перешлите файл «Отчёт по планированию» (.xlsx) в чат с ботом. Подтянутся МПП, их планы на месяц (если ещё не заданы), продления и рассрочки. Отметки ставятся в «Итоги» → «Продления» / «Рассрочки» нажатием на клиента.</div>' +
+    (imp ? '<div class="hint" style="margin-top:8px">Последняя загрузка: ' + esc(imp.at) + ' · ' + esc(monthLabel(imp.month)) + ' · продлений ' + imp.ren + ', рассрочек ' + imp.ins + '</div>' : '') + '</div>';
+}
+function bindPlanCfg() {
+  const b = $('#rgpSave'); if (!b) return;
+  b.onclick = async () => {
+    const v = $('#rgpName').value.trim(); if (!v) { toast('Впишите имя РГП'); return; }
+    b.disabled = true; busy(1);
+    try { S.cfg = await api('cfgSet', { rgp: v }); haptic('success'); toast('РГП сохранён: ' + S.cfg.rgp); }
+    catch (e) { toast('Не сохранилось: ' + e.message); }
+    finally { busy(-1); b.disabled = false; safeRender(); }
+  };
+}
+function planRenForm(x) {
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  const cur = x.ko ? 'ко' : x.dec, ST = [['думает', 'Думает'], ['продлен', 'Продлён'], ['ко', 'КО'], ['отказ', 'Отказ'], ['нет в продлении', 'Нет в прод.']];
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">Продление · ' + esc(x.cur || x.mpp) + '</div><b style="display:block;margin:6px 0 2px">' + esc(x.firm) + '</b>' +
+    '<div class="hint">' + esc(x.bz) + ' · в выпуск ' + mK(x.vol) + (num(x.pay) ? ' · оплата ' + mK(x.pay) : '') + (x.end ? ' · окончание ' + shortDate(x.end) : '') + (x.cat ? ' · ' + esc(x.cat) : '') + '</div>' +
+    '<label>Решение</label><div class="fst">' + ST.map(([k, l]) => '<button data-st="' + k + '" class="' + (cur === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    '<label>Дата (решения или оплаты)</label><input type="date" id="prDate" value="' + esc(x.date || '') + '">' +
+    '<label>Комментарий</label><input id="prNote" maxlength="300" autocomplete="off" value="' + esc(x.note || '') + '">' +
+    '<div class="addbtns" style="margin-top:14px"><button class="btn out" id="prCancel">Отмена</button><button class="btn" id="prSave">Сохранить</button></div></div>';
+  document.body.appendChild(ov);
+  let st = cur; const close = () => ov.remove();
+  ov.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { st = b.dataset.st; ov.querySelectorAll('[data-st]').forEach(y => y.classList.toggle('on', y === b)); });
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('#prCancel').onclick = close;
+  ov.querySelector('#prSave').onclick = async () => {
+    const b = ov.querySelector('#prSave'); b.disabled = true; b.textContent = 'Сохраняю…';
+    try { await api('pRenSet', { bz: x.bz, dec: st, date: ov.querySelector('#prDate').value, note: ov.querySelector('#prNote').value.trim() }); await renewLoad({ fresh: 1 }); haptic('success'); toast('Сохранено'); close(); render(); }
+    catch (e) { haptic('error'); toast('Не сохранилось: ' + e.message); b.disabled = false; b.textContent = 'Сохранить'; }
+  };
+}
+function planInsForm(x) {
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">Рассрочка · ' + esc(svName(x.mpp)) + '</div><b style="display:block;margin:6px 0 2px">' + esc(x.firm) + '</b>' +
+    '<div class="hint">' + esc(x.bz) + ' · план ' + mK(x.plan) + '</div>' +
+    '<label>Оплачено</label><div class="fg2"><input id="piFact" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (num(x.fact) ? fmtIn(x.fact) : '') + '"><button class="btn out" id="piAll" style="background:transparent;color:var(--text);border:1.5px solid var(--bd)">Вся сумма</button></div>' +
+    '<label>Дата оплаты (план или факт)</label><input type="date" id="piDate" value="' + esc(x.date || '') + '">' +
+    '<label>Комментарий</label><input id="piNote" maxlength="300" autocomplete="off" value="' + esc(x.note || '') + '">' +
+    '<div class="addbtns" style="margin-top:14px"><button class="btn out" id="piCancel">Отмена</button><button class="btn" id="piSave">Сохранить</button></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('#piAll').onclick = () => { ov.querySelector('#piFact').value = fmtIn(x.plan); };
+  ov.querySelector('#piCancel').onclick = close;
+  ov.querySelector('#piSave').onclick = async () => {
+    const f = parseNum(ov.querySelector('#piFact').value || '0'); if (isNaN(f)) { toast('Проверьте сумму'); return; }
+    const b = ov.querySelector('#piSave'); b.disabled = true; b.textContent = 'Сохраняю…';
+    try { await api('pInsSet', { bz: x.bz, fact: f || 0, date: ov.querySelector('#piDate').value, note: ov.querySelector('#piNote').value.trim() }); await instLoad({ fresh: 1 }); haptic('success'); toast('Сохранено'); close(); render(); }
+    catch (e) { haptic('error'); toast('Не сохранилось: ' + e.message); b.disabled = false; b.textContent = 'Сохранить'; }
+  };
+}
 function renderTeam() {
   const month = TODAY.slice(0, 7);
   const d = needData(month); if (!d) return;
@@ -2470,7 +2533,7 @@ function renderTeam() {
       '<button class="btn" id="' + K.p + 'Add" data-kind="' + kind + '">' + K.btn + '</button></div>';
     return c + '</div>';
   };
-  h += vcard('vac') + vcard('sick');
+  h += planCfgHtml() + vcard('vac') + vcard('sick');
   h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. Корзина удаляет сотрудника полностью, вместе со всеми данными и отпусками.</div>';
   $('#app').innerHTML = h;
   document.querySelectorAll('.tname[data-card]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openCard(Number(el.dataset.card), month); });
@@ -2506,6 +2569,7 @@ function renderTeam() {
     finally { busy(-1); safeRender(); }
   };
   $('#addBtn').onclick = addIt;
+  bindPlanCfg();
   document.querySelectorAll('#vAdd,#sAdd').forEach(vAdd => vAdd.onclick = async () => {
     const kind = vAdd.dataset.kind, p = kind === 'sick' ? 's' : 'v';
     const mppId = Number($('#' + p + 'Mpp').value), from = $('#' + p + 'From').value, to = $('#' + p + 'To').value;
