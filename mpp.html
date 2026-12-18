@@ -1053,19 +1053,19 @@ async function undoNewcLead(d, date, id) {
 }
 // Новый клиент → его объём и оплаты в факт дня этого МПП (отмена «−» вычитает обратно, не ниже нуля).
 // Если строка МПП сейчас редактируется — прибавляем к введённым цифрам и сохраняем вместе с ней.
-async function addToDayFact(d, date, id, dv, dp) {
-  dv = num(dv); dp = num(dp); if (!dv && !dp) return '';
+async function addToDayFact(d, date, id, dv, dp, dm) {
+  dv = num(dv); dp = num(dp); dm = num(dm); if (!dv && !dp && !dm) return '';
   const f = (d.facts || []).find(x => x.date === date && x.id === id) || {};
   const dr = drafts.fact[date] && drafts.fact[date][id];
   const cur = k => dr && k in dr && !isNaN(parseNum(dr[k])) ? parseNum(dr[k]) || 0 : num(f[k]);
-  const vol = Math.max(0, cur('vol') + dv), pay = Math.max(0, cur('pay') + dp);
-  const what = [dv ? 'объём ' + mK(Math.abs(dv)) : '', dp ? 'опл ' + mK(Math.abs(dp)) : ''].filter(Boolean).join(', ');
+  const vol = Math.max(0, cur('vol') + dv), pay = Math.max(0, cur('pay') + dp), meet = Math.max(0, cur('meet') + dm);
+  const what = [dm ? 'встреча ' + (dm > 0 ? '+' : '') + dm : '', dv ? 'объём ' + mK(Math.abs(dv)) : '', dp ? 'опл ' + mK(Math.abs(dp)) : ''].filter(Boolean).join(', ');
   if (dr) {
-    dr.vol = fmtIn(vol); dr.pay = fmtIn(pay);
+    dr.vol = fmtIn(vol); dr.pay = fmtIn(pay); if (dm) dr.meet = fmtIn(meet);
     if (S.factDate === date) { clearTimeout(autoT); await saveFacts(); } else safeRender();
     return what;
   }
-  const item = { id, meet: num(f.meet), vol, pay };
+  const item = { id, meet: dm ? meet : num(f.meet), vol, pay };
   ['spec', 'pps'].forEach(k => { if (k in f) item[k] = num(f[k]); });
   d.facts = (d.facts || []).filter(x => !(x.date === date && x.id === id)).concat([Object.assign({}, f, item, { date })]);
   cachePut(d.month, d); safeRender();
@@ -1860,6 +1860,7 @@ function inbSaleForm(d, x, id) {
   };
 }
 async function inbSet(d, x, f) {
+  const wasSt = x.st;
   if ('st' in f) { x.st = f.st; x.at = f.st === 'новый' ? '' : TODAY; if (f.st === 'ндз') x.tries = (x.tries || 0) + 1; x.next = !INB_OPEN.includes(f.st) ? '' : 'next' in f ? f.next : f.st === 'новый' ? x.date : TODAY; }
   else if ('next' in f) x.next = f.next;
   if ('mpp' in f) x.id = f.mpp;
@@ -1867,7 +1868,11 @@ async function inbSet(d, x, f) {
   if (x.nar && (f.st === 'без продажи' || f.st === 'отказ')) { const y = (d.leads || []).find(z => z.lid === x.nar); if (y && y.st === 'в работе') { y.st = 'отказ'; y.at = TODAY; } x.narSt = 'отказ'; }
   cachePut(d.month, d); haptic('success'); render();
   busy(1);
-  try { const j = await api('inbSet', { month: d.month, iid: x.iid, fields: f }); j._fresh = true; accept(j); if ('st' in f) toast(INB_LBL[f.st] + (x.next && INB_OPEN.includes(f.st) ? ' · ' + inbStep(x) + ' ' + shortDate(x.next) : '') + ' · ' + (x.company || x.phone)); else if ('next' in f) toast('Перенесено на ' + shortDate(f.next)); }
+  try { const j = await api('inbSet', { month: d.month, iid: x.iid, fields: f }); j._fresh = true; accept(j);
+    // встреча проведена → +1 к встречам МПП в факте дня
+    const mid = x.id, cm = TODAY.slice(0, 7);
+    if (mid && f.st === 'проведена' && wasSt !== 'проведена') { const a = await addToDayFact(D[cm] || d, TODAY, mid, 0, 0, 1); if (a) toast('Встреча проведена · в факт дня ' + mppFirst((d.mpp.find(m => m.id === mid) || {}).name || '') + ' +1'); return; }
+    if ('st' in f) toast(INB_LBL[f.st] + (x.next && INB_OPEN.includes(f.st) ? ' · ' + inbStep(x) + ' ' + shortDate(x.next) : '') + ' · ' + (x.company || x.phone)); else if ('next' in f) toast('Перенесено на ' + shortDate(f.next)); }
   catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
   finally { busy(-1); safeRender(); }
 }
@@ -1914,7 +1919,7 @@ function bindInb(d) {
     if (x.st !== st) inbSet(d, x, { st });
   });
   document.querySelectorAll('.lead.inb [data-inext]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbDateForm(d, x, 'move'); });
-  document.querySelectorAll('.lead.inb [data-inar]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbMppThen(d, x, id => leadForm(d, id, null, TODAY, { company: x.company, inb: x.iid })); });
+  document.querySelectorAll('.lead.inb [data-inar]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbMppThen(d, x, id => leadForm(d, id, null, TODAY, { company: x.company, inb: x.iid, inbWas: x.st })); });
   document.querySelectorAll('.lead.inb [data-isale]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbMppThen(d, x, id => inbSaleForm(d, x, id)); });
   document.querySelectorAll('.lead.inb [data-iopen]').forEach(el => el.onclick = () => { const y = (d.leads || []).find(z => z.lid === Number(el.dataset.iopen)); if (y) leadForm(d, y.id, y); else toast('Наработка в другом месяце'); });
   document.querySelectorAll('[data-imp]').forEach(s => s.onchange = () => { const x = find(s); if (x) inbSet(d, x, { mpp: s.value === '' ? null : Number(s.value) }); });
@@ -2252,7 +2257,9 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, st: 'в работе', at: '' }, fields)]);
     cachePut(d.month, d); haptic('success'); render();
     busy(1);
-    try { const j = await api('leadAdd', Object.assign({ month: d.month, date, id, fields }, opt && opt.inb ? { inb: opt.inb } : {})); j._fresh = true; accept(j); toast(opt && opt.inb ? 'Наработка добавлена и связана с лидом' : 'Наработка добавлена'); }
+    try { const j = await api('leadAdd', Object.assign({ month: d.month, date, id, fields }, opt && opt.inb ? { inb: opt.inb } : {})); j._fresh = true; accept(j); toast(opt && opt.inb ? 'Наработка добавлена и связана с лидом' : 'Наработка добавлена');
+      // наработка прямо из назначенной встречи — значит, встреча проведена: +1 к встречам МПП в факте дня
+      if (opt && opt.inbWas === 'встреча' && id) { const a = await addToDayFact(D[TODAY.slice(0, 7)] || d, TODAY, id, 0, 0, 1); if (a) toast('Наработка добавлена · встреча +1 в факт дня'); } }
     catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
     finally { busy(-1); safeRender(); }
   };
