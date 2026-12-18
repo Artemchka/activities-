@@ -1426,7 +1426,7 @@ function drawFunnel(d, st) {
 // Скрин наработок в бот: один МПП (выбран в чипах) или вся группа по МПП.
 // В работе — по сроку решения (просрочено, сегодня, 7 дней, позже, без даты), ниже — решено за месяц
 // FL — чип статуса (как в списке: late/today/week/nod/yes/no, пусто — все в работе и решённые), q — поиск по компании
-const LB_FT = { late: 'просрочено', today: 'сегодня', week: 'ближайшие 7 дней', nod: 'без даты', yes: 'согласие за месяц', no: 'отказ за месяц' };
+const LB_FT = { late: 'просрочено', today: 'сегодня', week: 'ближайшие 7 дней', nod: 'без даты', moved: 'перенесённые', yes: 'согласие за месяц', no: 'отказ за месяц' };
 function drawLeads(d, only, FL, q) {
   q = String(q || '').trim().toLowerCase();
   const hit = x => !q || String(x.company).toLowerCase().includes(q);
@@ -1439,7 +1439,7 @@ function drawLeads(d, only, FL, q) {
   const nm = id => mppFirst((d.mpp.find(x => x.id === id) || {}).name || '#' + id);
   const ids = only ? [only] : [...new Set(d.mpp.filter(x => x.active).map(x => x.id).concat(L.map(x => x.id)))]
     .filter(id => L.some(x => x.id === id));
-  const T = { late: 'Просрочено', today: 'Сегодня', week: 'Ближайшие 7 дней', later: 'Позже', nod: 'Без даты' };
+  const T = { late: 'Просрочено', today: 'Сегодня', week: 'Ближайшие 7 дней', later: 'Позже', nod: 'Без даты', moved: 'Перенесённые' };
   const sv = a => a.reduce((s, x) => s + num(x.vol), 0), sp = a => a.reduce((s, x) => s + num(x.pay), 0);
   const open = L.filter(x => x.st === 'в работе' && ids.includes(x.id)), late = G0.late.filter(x => ids.includes(x.id));
   const items = [];
@@ -1548,7 +1548,7 @@ function leadsBoardHtml(d, st) {
   h += '<div class="lbq"><input id="lbQ" type="search" placeholder="Поиск по компании" autocomplete="off" value="' + esc(S.lbQ || '') + '">' +
     (m === TODAY.slice(0, 7) ? '<button class="btn ghost" id="lbAdd">+ Наработка</button>' : '') + '</div>';
   const G = leadGroups(d), byM = a => S.lbM ? a.filter(x => x.id === S.lbM) : a;
-  const CH = [[null, 'В работе', open], ['late', 'Просрочено', G.late], ['today', 'Сегодня', G.today], ['week', '7 дней', G.week], ['nod', 'Без даты', G.nod], ['yes', 'Согласие', yes], ['no', 'Отказ', no]];
+  const CH = [[null, 'В работе', open], ['late', 'Просрочено', G.late], ['today', 'Сегодня', G.today], ['week', '7 дней', G.week], ['nod', 'Без даты', G.nod], ['moved', 'Перенос', G.moved], ['yes', 'Согласие', yes], ['no', 'Отказ', no]];
   h += '<div class="lchips">' + CH.map(c => '<button class="lchip' + ((S.lbF || null) === c[0] ? ' on' : '') + (c[0] === 'late' && byM(c[2]).length ? ' red' : '') + '" data-lbf="' + (c[0] || '') + '">' + c[1] + ' <b>' + byM(c[2]).length + '</b></button>').join('') + '</div>';
   const mids = [...new Set(d.mpp.filter(x => x.active).map(x => x.id).concat(L.map(x => x.id)))];
   h += '<div class="lchips">' + '<button class="lchip' + (!S.lbM ? ' on' : '') + '" data-lbmf="">Все</button>' +
@@ -1620,6 +1620,8 @@ function leadGroups(d) {
   const g = { late: [], today: [], week: [], later: [], nod: [] };
   open.forEach(x => g[!x.due ? 'nod' : x.due < TODAY ? 'late' : x.due === TODAY ? 'today' : x.due <= w7 ? 'week' : 'later'].push(x));
   Object.values(g).forEach(a => a.sort((a, b) => (a.due || '') < (b.due || '') ? -1 : (a.due || '') > (b.due || '') ? 1 : a.company.localeCompare(b.company, 'ru')));
+  // перенесённые: в работе и решение переносили хотя бы раз — сначала те, что переносили чаще
+  g.moved = open.filter(x => x.moved && x.moved.length).sort((a, b) => b.moved.length - a.moved.length || ((a.due || '') < (b.due || '') ? -1 : 1));
   return g;
 }
 // Список под чипами: фильтр по статусу, МПП и поиску; у наработки в работе — Отказ / Перенести / Согласие
@@ -1627,7 +1629,7 @@ function leadsListHtml(d) {
   const m = d.month, L = d.leads || [], q = (S.lbQ || '').trim().toLowerCase();
   const nm = id => esc(mppFirst((d.mpp.find(x => x.id === id) || {}).name || '#' + id));
   const dec = L.filter(x => x.st !== 'в работе' && x.at && x.at.slice(0, 7) === m);
-  const G = leadGroups(d), T = { late: 'Просрочено', today: 'Сегодня', week: 'Ближайшие 7 дней', later: 'Позже', nod: 'Без даты', yes: 'Согласие · за месяц', no: 'Отказ · за месяц' };
+  const G = leadGroups(d), T = { late: 'Просрочено', today: 'Сегодня', week: 'Ближайшие 7 дней', later: 'Позже', nod: 'Без даты', moved: 'Перенесённые', yes: 'Согласие · за месяц', no: 'Отказ · за месяц' };
   const keep = x => (!S.lbM || x.id === S.lbM) && (!q || String(x.company).toLowerCase().includes(q));
   const keys = S.lbF ? [S.lbF] : ['late', 'today', 'week', 'later', 'nod'];
   const src = k => k === 'yes' ? dec.filter(x => x.st === 'согласие') : k === 'no' ? dec.filter(x => x.st === 'отказ') : G[k];
