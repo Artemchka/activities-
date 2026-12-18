@@ -869,11 +869,6 @@ function dayWord(n) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 
 // Дни без результата: тихий тег — 1 день серый, 2–3 жёлтый, 4+ красный
 function nrDot(d, id, date) { const n = noResultDays(d, id, date); return n >= 1 ? '<span class="nrd ' + (n >= 4 ? 'n3' : n >= 2 ? 'n2' : 'n1') + '" title="' + n + ' ' + dayWord(n) + ' без результата">' + n + ' дн</span>' : ''; }
 function vacBadge(d, id, date) { const v = (d.vacations || []).find(x => x.mppId === id && x.from <= date && date <= x.to); return v && v.kind === 'sick' ? '<span class="badge sick">на больничном</span>' : '<span class="badge vac">в отпуске</span>'; }
-function noResultBanner(d, id, date) {
-  const n = noResultDays(d, id, date);
-  if (n < 2) return '';
-  return '<div class="nores' + (n >= 4 ? ' hard' : '') + '">' + n + ' ' + dayWord(n) + ' без результата</div>';
-}
 const DAY_MEET = 3;   // план встреч на день на одного МПП
 const fmtIn = n => Number.isInteger(num(n)) ? fmt(n) : String(Math.round(num(n) * 100) / 100).replace('.', ',');
 const mK = n => money(n).replace(' млн', ' М').replace(' тыс', ' К');
@@ -1124,9 +1119,6 @@ async function saveFacts() {
 
 // --- Целевой график месяца (нарастающим итогом к концу недели) ---
 const TARGET = { vol: [.40, .65, .85, 1], pay: [.20, .50, .75, 1] };
-// Недели календарные (Пн–Пт): цель недели делится только на её будни; 4-я и следующие недели — «последняя»,
-// неполная неделя из 1–2 дней в начале месяца присоединяется к следующей
-const WEEK_NAME = ['1 неделя', '2 неделя', '3 неделя', 'Последняя неделя'];
 function weeksOf(workdays) {
   const g = [];
   let key = null;
@@ -1163,31 +1155,6 @@ function targetNow(d, k) {
 }
 const colT = (x, t) => x == null ? 'var(--c-pace)' : x >= t ? 'var(--green)' : x >= t * .75 ? 'var(--yellow)' : 'var(--red)';
 
-function weeksCard(d, st) {
-  if (!st.total.hasPlan) return '';
-  const tp = st.total.plan;
-  const W = weeksOf(d.workdays);
-  let h = '<div class="card"><div class="mpp"><b>Целевой график</b></div><div class="wk">' +
-    '<div class="wh"><span></span><span>Объём</span><span>Оплаты</span></div>';
-  for (let s = 0; s < 4; s++) {
-    if (!W[s].length) continue;
-    const startD = W[s][0], endD = W[s][W[s].length - 1];
-    const from = ymd(startD)[2], to = ymd(endD)[2];
-    const state = TODAY > endD ? 'done' : TODAY >= startD ? 'now' : 'future';
-    const cut = state === 'now' ? TODAY : endD;
-    const c = zero(); d.facts.forEach(f => { if (f.date <= cut) add(c, f); });
-    const cell = k => {
-      const t = TARGET[k][s], x = ratio(c[k], tp[k]);
-      const tAbs = '<em class="abs">' + mK(Math.round(t * num(tp[k]))) + '</em>';
-      if (state === 'future') return '<span><b class="t">' + pf(t) + '</b>' + tAbs + '</span>';
-      const tt = state === 'now' ? targetAt(TODAY, d.workdays, k) : t;
-      return '<span><b style="color:' + colT(x, tt) + '">' + pf(x) + '</b><i> / ' + pf(t) + '</i><em class="abs">' + mK(c[k]) + ' / ' + mK(Math.round(t * num(tp[k]))) + '</em></span>';
-    };
-    h += '<div class="wr ' + state + '"><span>' + WEEK_NAME[s] + '<small>' + from + '–' + to + ' · ' + W[s].length + ' раб. дн.' + (state === 'now' ? ' · сейчас' : '') + '</small></span>' + cell('vol') + cell('pay') + '</div>';
-  }
-  if (d.month === TODAY.slice(0, 7)) h += '<div class="hint" style="margin-top:8px">Цель на сегодня: объём ' + pf(targetNow(d, 'vol')) + ' · оплаты ' + pf(targetNow(d, 'pay')) + '</div>';
-  return h + '</div></div>';
-}
 
 // --- Картинка дня: планы утром, факт вечером ---
 // дата через n рабочих дней (выходные и праздники месяца пропускаются)
@@ -1720,12 +1687,6 @@ function renderReport() {
   if (S.repSeg !== 'leads') S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
   h += '<div class="fseg rseg two"><button data-rseg="sum" class="' + (S.repSeg !== 'leads' ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button></div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
-  // Рассрочки и ППС3 — из листов МПП сводной группы (сервер: action 'inst')
-  if (S.repSeg === 'inst' || S.repSeg === 'pps3') {
-    $('#app').innerHTML = h + (S.repSeg === 'inst' ? instBoardHtml() : pps3BoardHtml());
-    bindNav(prevM, nextM); bindSeg(); bindInst(); instEnsure(); return;
-  }
-  if (S.repSeg === 'renew') { $('#app').innerHTML = h + renewBoardHtml(); bindNav(prevM, nextM); bindSeg(); bindRenew(); return; }
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
@@ -1781,30 +1742,6 @@ async function paysSave(month, lid, items, msg) {
   finally { busy(-1); safeRender(); }
 }
 const payCopy = ps => ps.map(p => ({ amt: p.amt, date: p.date, st: p.st, paidAt: p.paidAt || '', moved: (p.moved || []).slice() }));
-function payMark(month, lid, n, ch) {
-  const d = D[month]; if (!d) return;
-  const items = payCopy(paysOf(d, lid)), it = items[n - 1]; if (!it) return;
-  Object.assign(it, ch); paysSave(month, lid, items, 'Оплата отмечена · ' + mK(it.amt));
-}
-function payMoveForm(month, lid, n) {
-  const d = D[month]; if (!d) return;
-  const items = payCopy(paysOf(d, lid)), it = items[n - 1]; if (!it) return;
-  const x = (d.leads || []).find(y => y.lid === lid) || {};
-  const ov = document.createElement('div'); ov.className = 'addov fcov';
-  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">Перенос оплаты</div><div class="hint" style="margin-top:6px">' + esc(x.company || '') + ' · ' + mK(it.amt) + ' · было ' + (it.date ? shortDate(it.date) : 'без даты') + '</div>' +
-    '<label>Новая дата оплаты</label><input type="date" id="pmDate" value="' + esc(it.date || TODAY) + '">' +
-    '<div class="addbtns" style="margin-top:14px"><button class="btn out" id="pmX">Отмена</button><button class="btn" id="pmOk">Перенести</button></div></div>';
-  document.body.appendChild(ov);
-  const close = () => ov.remove();
-  ov.onclick = e => { if (e.target === ov) close(); };
-  ov.querySelector('#pmX').onclick = close;
-  ov.querySelector('#pmOk').onclick = () => {
-    const nd = ov.querySelector('#pmDate').value; if (!nd) { toast('Выберите дату'); return; }
-    close(); if (nd === it.date) return;
-    if (it.date) it.moved.push(it.date); it.date = nd;
-    paysSave(month, lid, items, 'Оплата перенесена на ' + shortDate(nd));
-  };
-}
 function payForm(month, lid) {
   const d = D[month]; if (!d) return;
   const x = (d.leads || []).find(y => y.lid === lid); if (!x) return;
@@ -1853,87 +1790,6 @@ function payForm(month, lid) {
   };
   draw();
 }
-// ===== Итоги → общий календарь оплат: продления (КО), наработки, позже — рассрочки и ППС3 =====
-// Продления: КО (контроль оплат) по дате оплаты из сводной, сумма из «Оплаты».
-// Наработки: в работе — по дате решения, согласие — по дате согласия; сумма — «оплаты» наработки.
-const PAY_SRC = { rn: 'Продления', ld: 'Наработки', in: 'Рассрочки', pp: 'ППС3' };
-function payItems(d, cm) {
-  const out = [], nm = id => ((d.mpp.find(x => x.id === id) || {}).name || '').split(' ')[0];
-  ((S.renew && S.renew.rows) || []).filter(r => r.ko && r.date && r.date.slice(0, 7) === cm)
-    .forEach(r => out.push({ src: 'rn', date: r.date, name: r.firm, who: mppFirst(r.mpp), amt: r.pay || r.volNew || r.vol || 0, st: 'КО' }));
-  (d.leads || []).forEach(x => {
-    const ps = x.st === 'согласие' ? paysOf(d, x.lid) : [];
-    if (ps.length) { ps.forEach(p => { if (p.date && p.date.slice(0, 7) === cm) out.push({ src: 'ld', date: p.date, name: x.company, who: nm(x.id), amt: p.amt, st: p.st, lid: x.lid, n: p.n, moved: (p.moved || []).length }); }); return; }
-    const dt = x.st === 'в работе' ? x.due : x.st === 'согласие' ? (x.at || '').slice(0, 10) : '';
-    if (dt && dt.slice(0, 7) === cm && num(x.pay)) out.push({ src: 'ld', date: dt, name: x.company, who: nm(x.id), amt: num(x.pay), st: x.st === 'согласие' ? 'согласие' : 'решение', lid: x.st === 'согласие' ? x.lid : 0 });
-  });
-  // Рассрочки: дата платежа — из комментария в листе МПП; сумма — остаток (план − оплачено), оплаченные — полной суммой
-  ((S.inst && S.inst.inst) || []).filter(x => x.date && x.date.slice(0, 7) === cm).forEach(x => {
-    const paid = num(x.plan) > 0 && num(x.fact) >= num(x.plan);
-    out.push({ src: 'in', date: x.date, name: x.firm, who: svName(x.mpp), amt: paid ? num(x.plan) : Math.max(num(x.plan) - num(x.fact), 0) || num(x.plan), st: paid ? 'оплачено' : 'ждём' });
-  });
-  return out;
-}
-function payCalHtml(d) {
-  const t = TODAY, cm = S.payM || d.month, all = payItems(d, cm), byDay = {};
-  const it = S.paySrc ? all.filter(x => x.src === S.paySrc) : all;
-  it.forEach(x => (byDay[x.date] = byDay[x.date] || []).push(x));
-  const a0 = ymd(cm + '-01'), nDays = new Date(Date.UTC(a0[0], a0[1], 0)).getUTCDate(), lead0 = (utc(cm + '-01').getUTCDay() + 6) % 7;
-  const sumOf = a => a.reduce((s, x) => s + x.amt, 0), late = it.filter(x => x.date < t && x.st !== 'согласие' && x.st !== 'оплачено');
-  let h = '<div class="card"><div class="mpp"><b>Календарь оплат</b><span class="lcnav"><button id="pcPrev">‹</button><span>' + monthLabel(cm) + '</span><button id="pcNext">›</button></span></div>' +
-    '<div class="rncnt"><span>всего <b>' + it.length + '</b> · <b>' + mK(sumOf(it)) + '</b></span>' +
-    Object.keys(PAY_SRC).map(k => { const a = it.filter(x => x.src === k); return a.length ? '<span>' + PAY_SRC[k].toLowerCase() + ' <b>' + mK(sumOf(a)) + '</b></span>' : ''; }).join('') +
-    (late.length ? '<span class="lt">просрочено <b>' + late.length + '</b></span>' : '') + '</div>' +
-    '<div class="fchips pchips"><button data-psrc="" class="' + (S.paySrc ? '' : 'on') + '">Все</button>' + ['rn', 'ld', 'in', 'pp'].map(k => '<button data-psrc="' + k + '" class="' + (S.paySrc === k ? 'on' : '') + '"><i class="p-' + k + '"></i>' + PAY_SRC[k] + '</button>').join('') + '</div>' +
-    (!S.renew ? '<div class="hint" style="margin-bottom:6px">Продления подгружаются из сводной…</div>' : '') +
-    '<div class="lcal"><span class="lw">Пн</span><span class="lw">Вт</span><span class="lw">Ср</span><span class="lw">Чт</span><span class="lw">Пт</span><span class="lw we">Сб</span><span class="lw we">Вс</span>';
-  for (let i = 0; i < lead0; i++) h += '<span class="lc empty"></span>';
-  for (let dd = 1; dd <= nDays; dd++) {
-    const dt = cm + '-' + pad(dd), a = byDay[dt] || [], dow = (lead0 + dd - 1) % 7, sum = sumOf(a);
-    const dots = Object.keys(PAY_SRC).map(k => { const n = a.filter(x => x.src === k).length; return n ? '<i class="p-' + k + '">' + n + '</i>' : ''; }).join('');
-    h += '<button class="lc' + (dt === t ? ' today' : '') + (dow > 4 ? ' we' : '') + (a.length ? ' has' : '') + (S.payDay === dt ? ' sel' : '') + '" data-pcd="' + dt + '"><b>' + dd + '</b>' +
-      (a.length ? '<span class="ld">' + dots + '</span><small>' + (sum ? kShort(sum) : '') + '</small>' : '') + '</button>';
-  }
-  h += '</div><div class="lcleg">' + Object.keys(PAY_SRC).map(k => '<span><i class="p-' + k + '"></i>' + PAY_SRC[k].toLowerCase() + (k === 'pp' ? ' (скоро)' : '') + '</span>').join('') + '</div>';
-  const sel = S.payDay && S.payDay.slice(0, 7) === cm ? byDay[S.payDay] || [] : null;
-  if (sel) {
-    h += '<div class="lcsel"><div class="flbl">' + dateLabel(S.payDay) + ' · ' + sel.length + ' ' + plural(sel.length, 'оплата', 'оплаты', 'оплат') + ' · ' + mK(sumOf(sel)) + '</div>';
-    if (!sel.length) h += '<div class="hint">В этот день оплат нет</div>';
-    sel.sort((a, b) => b.amt - a.amt).forEach(x => {
-      const lt = x.date < t && x.st !== 'согласие' && x.st !== 'оплачено', paid = x.st === 'оплачено';
-      h += '<div class="lead"' + (x.lid ? ' data-pform="' + x.lid + '"' : '') + '><div class="lt"><b><i class="psrc p-' + x.src + '">' + PAY_SRC[x.src] + '</i>' + esc(x.name) + '</b><span class="hint">' + esc(x.who) + '</span></div>' +
-        '<div class="ls"><span>' + mK(x.amt) + (x.moved ? ' <i class="mvtag">перенос' + (x.moved > 1 ? ' ×' + x.moved : '') + '</i>' : '') + '</span><span class="lst ' + (lt ? 'k-late' : paid ? 'k-yes' : 'k-plan') + '">' + (lt ? (x.st === 'решение' ? 'решение просрочено' : 'не оплачено') : paid ? 'оплачено ✓' : x.st === 'решение' ? 'ждём решения' : x.st) + '</span></div>' +
-        (x.n && !paid ? '<div class="lbtn"><button class="no" data-pmove="' + x.lid + ':' + x.n + '">Перенести</button><button class="yes" data-ppaid="' + x.lid + ':' + x.n + '">Оплачено</button></div>' : '') + '</div>';
-    });
-    h += '</div>';
-  }
-  return h + '</div>';
-}
-function bindPayCal(d) {
-  const pick = v => { const [lid, n] = v.split(':').map(Number); return { lid, n }; };
-  document.querySelectorAll('[data-ppaid]').forEach(b => b.onclick = e => { e.stopPropagation(); const { lid, n } = pick(b.dataset.ppaid); payMark(d.month, lid, n, { st: 'оплачено', paidAt: TODAY }); });
-  document.querySelectorAll('[data-pmove]').forEach(b => b.onclick = e => { e.stopPropagation(); const { lid, n } = pick(b.dataset.pmove); payMoveForm(d.month, lid, n); });
-  document.querySelectorAll('[data-pform]').forEach(el => el.onclick = () => payForm(d.month, Number(el.dataset.pform)));
-  document.querySelectorAll('[data-pcd]').forEach(el => el.onclick = () => { S.payDay = S.payDay === el.dataset.pcd ? null : el.dataset.pcd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
-  document.querySelectorAll('[data-psrc]').forEach(b => b.onclick = () => { S.paySrc = b.dataset.psrc || null; S.payDay = null; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
-  const pm = S.payM || d.month;
-  if ($('#pcPrev')) $('#pcPrev').onclick = () => { S.payM = shiftMonth(pm, -1); S.payDay = null; render(); };
-  if ($('#pcNext')) $('#pcNext').onclick = () => { S.payM = shiftMonth(pm, 1); S.payDay = null; render(); };
-  instEnsure();
-  if (!S.renew && !S.renewTried) { S.renewTried = 1; renewLoad().then(() => { if (S.tab === 'report' && ['leads', 'renew', 'inst', 'pps3'].indexOf(S.repSeg) < 0) render(); }, () => {}); }
-}
-// ===== Итоги → Рассрочки и ППС3: листы МПП сводной группы =====
-async function instLoad(body) {
-  if (!body && S.inst && S.inst.ok && Date.now() - S.inst._t < RN_TTL) return S.inst;
-  const j = await api('inst', body || {}); j._t = Date.now(); S.inst = j; return j;
-}
-// подгрузить фоном и перерисовать, если пользователь всё ещё в Итогах
-function instEnsure() {
-  if (S.instLoading || (S.inst && Date.now() - S.inst._t < RN_TTL)) return;
-  S.instLoading = 1;
-  instLoad().catch(e => { S.inst = { ok: false, error: e.message, _t: Date.now() }; })
-    .finally(() => { S.instLoading = 0; if (S.tab === 'report') render(); });
-}
 // Имя МПП для показа: «Досманова, Анель» / «Досманова Анель» → имя из команды («Анель»); везде пишем по имени
 function mppFirst(s) {
   s = String(s || '').trim(); if (!s) return s;
@@ -1944,210 +1800,12 @@ function mppFirst(s) {
   if (hit) return last(hit);
   return s.includes(',') ? s.split(',')[1].trim() || s : s.split(/\s+/).length > 1 ? last(s) : s;
 }
-const svName = s => mppFirst(s);
-function instSrcHtml() {
-  const R = S.inst;
-  return '<div class="rnsrc">' + (R && R.file ? 'Сводная: <a href="#" id="isOpen">' + esc(R.file) + ' ↗</a> · ' : '') + '<a href="#" id="isLoad">Обновить</a></div>';
-}
-function instBoardHtml() {
-  const R = S.inst;
-  if (!R) return '<div class="card"><div class="hint">Загружаю рассрочки из сводной…</div></div>';
-  if (!R.ok) return '<div class="card"><div class="hint">Не получилось загрузить: ' + esc(R.error || '') + '</div>' + instSrcHtml() + '</div>';
-  const L = R.inst || [], sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0), left = a => a.reduce((s, x) => s + Math.max(num(x.plan) - num(x.fact), 0), 0);
-  if (!L.length) return '<div class="card"><div class="mpp"><b>Рассрочки</b></div><div class="hint">В листах МПП нет рассрочек с суммой на этот месяц.</div>' + instSrcHtml() + '</div>';
-  const pl = sum(L, 'plan'), fc = sum(L, 'fact'), pc = (f, p) => p ? Math.round(f / p * 100) + '%' : '—';
-  let h = '<div class="card dash"><div class="dash-h"><b>Рассрочки группы</b></div><div class="dsum lb3">' +
-    '<div><span>Клиентов</span><b>' + L.length + '</b><i>платёж в месяце</i></div>' +
-    '<div><span>План оплат</span><b>' + mK(pl) + '</b><i>по листам МПП</i></div>' +
-    '<div class="' + (fc && fc >= pl ? 'ok' : '') + '"><span>Оплачено</span><b>' + mK(fc) + '</b><i>' + pc(fc, pl) + '</i></div></div>' +
-    '<div class="rnl"><span>Осталось собрать</span><b style="color:var(--ytxt)">' + mK(left(L)) + '</b></div></div>';
-  const ms = [...new Set(L.map(x => x.mpp))].map(m => ({ m, a: L.filter(x => x.mpp === m) })).sort((a, b) => sum(b.a, 'plan') - sum(a.a, 'plan'));
-  h += '<div class="card"><div class="mpp"><b>Рассрочки по МПП</b><span class="hint">нажмите — клиенты</span></div><div class="rnm fh"><span></span><span>План</span><span>Оплачено</span><span>%</span><span>Осталось</span></div>';
-  ms.forEach(r => {
-    const on = S.instMpp === r.m, p = sum(r.a, 'plan'), f = sum(r.a, 'fact');
-    h += '<div class="rnm lmb' + (on ? ' on' : '') + '" data-inm="' + esc(r.m) + '"><span>' + esc(svName(r.m)) + ' <i class="chev" style="display:inline">' + (on ? '▴' : '▾') + '</i></span><span>' + mK(p) + '<i>' + r.a.length + ' ' + plural(r.a.length, 'клиент', 'клиента', 'клиентов') + '</i></span><span>' + mK(f) + '</span>' +
-      '<span style="font-weight:800;' + (f >= p ? 'color:var(--green)' : '') + '">' + pc(f, p) + '</span><span>' + mK(left(r.a)) + '</span></div>';
-    if (on) h += '<div class="lmlist">' + r.a.slice().sort((a, b) => num(b.plan) - num(a.plan)).map(x => {
-      const paid = num(x.fact) >= num(x.plan) && num(x.plan) > 0;
-      return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + (paid ? 'k-yes' : num(x.fact) ? 'k-plan' : 'k-late') + '">' + (paid ? 'оплачено' : num(x.fact) ? 'частично' : 'ждём') + '</span></div>' +
-        '<div class="ls"><span>план ' + mK(x.plan) + ' · оплачено ' + mK(x.fact) + (num(x.prog) ? ' · прогноз ' + mK(x.prog) : '') + '</span>' + (x.date ? '<span class="' + (!paid && x.date < TODAY ? 'late' : '') + '">оплата ' + shortDate(x.date) + '</span>' : '<span class="hint">без даты</span>') + '</div>' + (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>';
-    }).join('') + '</div>';
-  });
-  h += '<div class="rnm tot"><span>Итого</span><span>' + mK(pl) + '</span><span>' + mK(fc) + '</span><span>' + pc(fc, pl) + '</span><span>' + mK(left(L)) + '</span></div>' + instSrcHtml() + '</div>';
-  return h;
-}
-function pps3BoardHtml() {
-  const R = S.inst;
-  if (!R) return '<div class="card"><div class="hint">Загружаю ППС3 из сводной…</div></div>';
-  if (!R.ok) return '<div class="card"><div class="hint">Не получилось загрузить: ' + esc(R.error || '') + '</div>' + instSrcHtml() + '</div>';
-  const L = R.pps3 || [], sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0), pc = (f, p) => p ? Math.round(f / p * 100) + '%' : '—';
-  if (!L.length) return '<div class="card"><div class="mpp"><b>ППС3</b></div><div class="hint">В листах МПП блок ППС3 пока пустой.</div>' + instSrcHtml() + '</div>';
-  const v = sum(L, 'vol'), vf = sum(L, 'volF'), pf = sum(L, 'payF'), done = L.filter(x => num(x.volF) > 0).length;
-  const ends = [...new Set(L.map(x => x.end).filter(Boolean))].sort();
-  let h = '<div class="card dash"><div class="dash-h"><b>ППС3 группы</b></div>' + (ends.length ? '<div class="hint" style="text-align:center;margin:-6px 0 8px">окончание договоров ' + shortDate(ends[0]) + (ends.length > 1 ? '–' + shortDate(ends[ends.length - 1]) : '') + '</div>' : '') + '<div class="dsum lb3">' +
-    '<div><span>Подошло</span><b>' + L.length + '</b><i>груз ' + mK(v) + '</i></div>' +
-    '<div class="' + (done ? 'ok' : '') + '"><span>Продлено</span><b>' + done + '</b><i>' + mK(vf) + '</i></div>' +
-    '<div><span>% по грузу</span><b>' + pc(vf, v) + '</b><i>оплаты ' + mK(pf) + '</i></div></div></div>';
-  const ms = [...new Set(L.map(x => x.mpp))].map(m => ({ m, a: L.filter(x => x.mpp === m) })).sort((a, b) => sum(b.a, 'vol') - sum(a.a, 'vol'));
-  h += '<div class="card"><div class="mpp"><b>ППС3 по МПП</b><span class="hint">нажмите — клиенты</span></div><div class="rnm fh"><span></span><span>Подошло</span><span>Груз факт</span><span>%</span><span>Оплаты</span></div>';
-  ms.forEach(r => {
-    const on = S.p3Mpp === r.m, a = sum(r.a, 'vol'), f = sum(r.a, 'volF');
-    h += '<div class="rnm lmb' + (on ? ' on' : '') + '" data-p3m="' + esc(r.m) + '"><span>' + esc(svName(r.m)) + ' <i class="chev" style="display:inline">' + (on ? '▴' : '▾') + '</i></span><span>' + mK(a) + '<i>' + r.a.length + ' ' + plural(r.a.length, 'клиент', 'клиента', 'клиентов') + '</i></span><span>' + mK(f) + '</span>' +
-      '<span style="font-weight:800;' + (a && f / a >= 0.65 ? 'color:var(--green)' : '') + '">' + pc(f, a) + '</span><span>' + mK(sum(r.a, 'payF')) + '</span></div>';
-    if (on) h += '<div class="lmlist">' + r.a.slice().sort((x, y) => num(y.vol) - num(x.vol)).map(x =>
-      '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b>' + (num(x.volF) ? '<span class="lst k-yes">продлён</span>' : '') + '</div>' +
-      '<div class="ls"><span>груз ' + mK(x.vol) + (x.city ? ' · ' + esc(x.city) : '') + (num(x.volF) ? ' → ' + mK(x.volF) : '') + (num(x.payF) ? ' · опл ' + mK(x.payF) : '') + '</span><span class="hint">' + (x.end ? 'до ' + shortDate(x.end) : esc(x.endRaw || '')) + '</span></div>' +
-      (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>').join('') + '</div>';
-  });
-  h += '<div class="rnm tot"><span>Итого</span><span>' + mK(v) + '</span><span>' + mK(vf) + '</span><span>' + pc(vf, v) + '</span><span>' + mK(pf) + '</span></div>' + instSrcHtml() + '</div>';
-  return h;
-}
-function bindInst() {
-  const tgl = (k, v) => { S[k] = S[k] === v ? null : v; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
-  document.querySelectorAll('[data-inm]').forEach(el => el.onclick = () => tgl('instMpp', el.dataset.inm));
-  document.querySelectorAll('[data-p3m]').forEach(el => el.onclick = () => tgl('p3Mpp', el.dataset.p3m));
-  const op = $('#isOpen'); if (op) op.onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(S.inst.url); else window.open(S.inst.url); };
-  const ld = $('#isLoad'); if (ld) ld.onclick = async e => { e.preventDefault(); ld.textContent = 'Обновляю…'; try { await instLoad({ fresh: 1 }); toast('Обновлено из сводной'); } catch (er) { toast('Не получилось: ' + er.message); } render(); };
-}
 // ===== Итоги → Продления: задачи из сводной (лист «продления…») картинкой в бот =====
 // Сервер отдаёт строки группы, где решение «думает» или пусто; период и картинка — здесь.
 const RN_TTL = 5 * 60 * 1000;
-function renewPeriods() {
-  const sun = shiftDate(TODAY, 6 - (utc(TODAY).getUTCDay() + 6) % 7), eom = shiftDate(shiftMonth(TODAY.slice(0, 7), 1) + '-01', -1);
-  return { day: { name: 'Сегодня', title: 'на сегодня', to: TODAY, sub: shortDate(TODAY) }, week: { name: 'Неделя', title: 'на неделю', to: sun, sub: 'до ' + shortDate(sun) }, month: { name: 'Месяц', title: 'на месяц', to: eom, sub: 'до ' + shortDate(eom), nodate: 1 } };
-}
-// просроченные (дата прошла, решения нет) попадают в любой период; без даты — только в «Месяц»
-function renewPick(rows, k) { const p = renewPeriods()[k]; return rows.filter(r => r.date ? r.date <= p.to : !!p.nodate); }
-function renewBoardHtml() {
-  const R = S.renew, P = renewPeriods();
-  let h = (R && R.stat ? renewDashHtml(R.stat) + renewListHtml() : '') + (R && R.byMpp ? renewMppHtml(R.byMpp) : '') + '<div class="card"><div class="mpp"><b>Продления</b><span class="hint">из сводной</span></div>' +
-    '<div class="hint">Картинка в бот: решение «думает» или не стоит, плюс КО — продлены, но ещё не оплатили. Просроченные — сверху, без даты — в выгрузке на месяц.</div>' +
-    '<div class="rnb">' + Object.keys(P).map(k => '<button data-rn="' + k + '">' + P[k].name + '<small>' + P[k].sub + '</small></button>').join('') + '</div>';
-  if (R && R.rows) {
-    const late = R.rows.filter(r => r.date && r.date < TODAY).length, nd = R.rows.filter(r => !r.date).length;
-    h += '<div class="rncnt"><span>сегодня <b>' + renewPick(R.rows, 'day').length + '</b></span><span>неделя <b>' + renewPick(R.rows, 'week').length + '</b></span><span>месяц <b>' + renewPick(R.rows, 'month').length + '</b></span>' +
-      (late ? '<span class="lt">просрочено <b>' + late + '</b></span>' : '') + (nd ? '<span>без даты <b>' + nd + '</b></span>' : '') + '</div>';
-  }
-  h += '<div class="rnsrc">' + (R && R.file ? 'Сводная: <a href="#" id="rnOpen">' + esc(R.file) + ' · ' + esc(R.sheet) + ' ↗</a><br>' : '') + '<a href="#" id="rnLink">' + (R && R.file ? 'Сменить ссылку на сводную' : 'Указать ссылку на сводную') + '</a> · <a href="#" id="rnLoad">обновить</a></div></div>';
-  return h;
-}
-// Дашборд продлений группы — как «Наработки группы»: подошло / продлено / % по грузу, думают / КО / отказ
-function renewDashHtml(st) {
-  const g = k => st[k] || { n: 0, vol: 0, volNew: 0 };
-  const came = g('came'), yes = g('yes'), think = g('think'), ko = g('ko'), no = g('no');
-  const pct = came.vol ? Math.round(yes.volNew / came.vol * 100) + '%' : '—';
-  return '<div class="card dash"><div class="dash-h"><b>Продления группы</b></div><div class="dsum lb3">' +
-    '<div class="lbt' + (S.rnF === 'came' ? ' on' : '') + '" data-rnf="came"><span>Подошло</span><b>' + came.n + '</b><i>груз ' + mK(came.vol) + '</i></div>' +
-    '<div class="ok lbt' + (S.rnF === 'yes' ? ' on' : '') + '" data-rnf="yes"><span>Продлено</span><b>' + yes.n + '</b><i>' + mK(yes.volNew) + '</i></div>' +
-    '<div><span>% продления</span><b>' + pct + '</b><i>по грузу</i></div></div>' +
-    '<div class="dsum lb3"><div class="lbt' + (S.rnF === 'think' ? ' on' : '') + '" data-rnf="think"><span>Думают</span><b style="color:var(--ytxt)">' + think.n + '</b><i>' + mK(think.vol) + '</i></div>' +
-    '<div class="lbt' + (S.rnF === 'ko' ? ' on' : '') + '" data-rnf="ko"><span>На КО</span><b style="color:var(--green)">' + ko.n + '</b><i>' + mK(ko.volNew) + '</i></div>' +
-    '<div class="lbt' + (S.rnF === 'no' ? ' on' : '') + '" data-rnf="no"><span>Отказ</span><b style="color:var(--red)">' + no.n + '</b><i>' + mK(no.vol) + '</i></div></div>' +
-    '<div class="hint" style="text-align:center;margin:-2px 0 6px">Нажмите на плитку — клиенты группы</div>' +
-    // ниже — деньги из колонки «Оплаты»: подтверждённые по КО и потенциал по тем, кто думает
-    '<div class="rnl"><span>Подтверждено оплат <small>КО · ' + ko.n + ' ' + plural(ko.n, 'клиент', 'клиента', 'клиентов') + '</small></span><b style="color:var(--green)">' + mK(ko.pay || 0) + '</b></div>' +
-    '<div class="rnl"><span>Потенциал <small>думают · ' + think.n + ' ' + plural(think.n, 'клиент', 'клиента', 'клиентов') + '</small></span><b style="color:var(--ytxt)">' + mK(think.pay || 0) + '</b></div></div>';
-}
-// Список клиентов группы по плитке дашборда: подошло / продлено / думают / КО / отказ (статусы — из сводной)
-function renewListHtml() {
-  const k = S.rnF, all = (S.renew && S.renew.all) || []; if (!k) return '';
-  const T = { came: 'Подошли к продлению', yes: 'Продлены', think: 'Думают', ko: 'На КО — продлены, не оплачены', no: 'Отказ' };
-  const L = all.filter(x => k === 'came' ? x.dec !== 'нет в продлении' : k === 'yes' ? x.dec === 'продлен' : k === 'ko' ? x.ko : k === 'think' ? x.dec === 'думает' : x.dec === 'отказ')
-    .sort((a, b) => (k === 'think' || k === 'ko') ? ((a.date || '9') < (b.date || '9') ? -1 : 1) : num(b.vol) - num(a.vol));
-  const sum = L.reduce((a, x) => a + num(x.vol), 0);
-  return '<div class="card"><div class="mpp"><b>' + T[k] + '</b><span class="hint">' + L.length + ' · ' + mK(sum) + '</span></div>' +
-    (L.length ? L.map(x => {
-      const lbl = x.ko ? 'КО' : x.dec, cls = x.ko ? 'k-plan' : x.dec === 'продлен' ? 'k-yes' : x.dec === 'отказ' ? 'k-no' : 'k-late';
-      return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="hint">' + esc(mppFirst(x.mpp)) + '</span></div>' +
-        '<div class="ls"><span>груз ' + mK(x.vol) + (num(x.volNew) && x.volNew !== x.vol ? ' → ' + mK(x.volNew) : '') + (num(x.pay) ? ' · опл ' + mK(x.pay) : '') + '</span><span><span class="lst ' + cls + '">' + esc(lbl) + '</span>' +
-        (x.date ? ' <span class="' + (x.date < TODAY && (x.dec === 'думает' || x.ko) ? 'late' : 'hint') + '">' + shortDate(x.date) + '</span>' : '') + '</span></div>' +
-        (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>';
-    }).join('') : '<div class="hint">Таких клиентов нет</div>') + '</div>';
-}
-// Продления по МПП: подошло (груз) → продлено (объём), % по грузу, оплаты по продлённым; думают — потенциал
-function renewMppHtml(bm) {
-  const g = (o, k) => (o && o[k]) || { n: 0, vol: 0, volNew: 0, pay: 0 };
-  const ks = Object.keys(bm).filter(k => g(bm[k], 'came').n).sort((a, b) => g(bm[b], 'came').vol - g(bm[a], 'came').vol);
-  if (!ks.length) return '';
-  const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
-  const cl = (a, b) => !b ? '' : a / b >= 0.65 ? 'color:var(--green)' : a / b >= 0.4 ? 'color:var(--ytxt)' : 'color:var(--red)';
-  const all = (S.renew && S.renew.all) || [];
-  // раскрытие: все клиенты МПП из сводной — думают сверху, потом КО, продлены, отказы
-  const ORD = { 'думает': 0, 'продлен': 2, 'отказ': 3, 'нет в продлении': 4 };
-  const rk = x => x.ko ? 1 : ORD[x.dec] != null ? ORD[x.dec] : 5;
-  const clients = k => all.filter(x => x.mpp === k && x.dec !== 'нет в продлении').sort((a, b) => (rk(a) - rk(b)) || ((a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : 0)).map(x => {
-    const lbl = x.ko ? 'КО' : x.dec, cls = x.ko ? 'k-plan' : x.dec === 'продлен' ? 'k-yes' : x.dec === 'отказ' ? 'k-no' : 'k-late';
-    return '<div class="lead ldone" style="cursor:default;opacity:1"><div class="lt"><b>' + esc(x.firm) + '</b><span class="lst ' + cls + '">' + esc(lbl) + '</span></div>' +
-      '<div class="ls"><span>груз ' + mK(x.vol) + (num(x.volNew) ? ' → ' + mK(x.volNew) : '') + (num(x.pay) ? ' · опл ' + mK(x.pay) : '') + '</span><span class="' + (x.date && x.date < TODAY && (x.dec === 'думает' || x.ko) ? 'late' : 'hint') + '">' + (x.date ? shortDate(x.date) : '') + '</span></div>' +
-      (x.note ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div>'; }).join('');
-  const row = (nm, o, tot) => { const c = g(o, 'came'), y = g(o, 'yes'), t = g(o, 'think'), on = !tot && S.rnMpp === nm;
-    return '<div class="rnm' + (tot ? ' tot' : ' lmb' + (on ? ' on' : '')) + '"' + (tot ? '' : ' data-rnmpp="' + esc(nm) + '"') + '><span>' + esc(tot ? nm : mppFirst(nm)) + (tot || !all.length ? '' : ' <i class="chev" style="display:inline">' + (on ? '▴' : '▾') + '</i>') + '</span><span>' + mK(c.vol) + '<i>' + c.n + ' ' + plural(c.n, 'клиент', 'клиента', 'клиентов') + '</i></span><span>' + mK(y.volNew) + '<i>' + y.n + ' прод.</i></span>' +
-      '<span style="font-weight:800;' + cl(y.volNew, c.vol) + '">' + pc(y.volNew, c.vol) + '</span><span>' + mK(y.pay || 0) + (t.n ? '<i>думают ' + t.n + '</i>' : '') + '</span></div>' +
-      (on ? '<div class="lmlist">' + (clients(nm) || '<div class="hint">Клиентов нет</div>') + '</div>' : ''); };
-  const sum = {}; ks.forEach(k => ['came', 'yes', 'think'].forEach(s => { const a = g(bm[k], s), b = sum[s] = sum[s] || { n: 0, vol: 0, volNew: 0, pay: 0 }; b.n += a.n; b.vol += a.vol; b.volNew += a.volNew; b.pay += a.pay || 0; }));
-  return '<div class="card"><div class="mpp"><b>Продления по МПП</b>' + (all.length ? '<span class="hint">нажмите — клиенты</span>' : '') + '</div><div class="rnm fh"><span></span><span>Подошло</span><span>Продлено</span><span>%</span><span>Оплаты</span></div>' +
-    ks.map(k => row(k, bm[k])).join('') + row('Итого', sum, 1) + '</div>';
-}
-// Календарь оплат по продлениям: КО (контроль оплат) — продлен, но не оплачен — по дате оплаты из сводной; прошедшие даты красным
-function renewPayCalHtml(ko) {
-  const t = TODAY, cm = S.rnM || t.slice(0, 7), amt = r => r.pay || r.volNew || r.vol || 0;
-  const byDay = {}; ko.forEach(r => { if (r.date && r.date.slice(0, 7) === cm) (byDay[r.date] = byDay[r.date] || []).push(r); });
-  const a0 = ymd(cm + '-01'), nDays = new Date(Date.UTC(a0[0], a0[1], 0)).getUTCDate(), lead0 = (utc(cm + '-01').getUTCDay() + 6) % 7;
-  const inM = ko.filter(r => r.date && r.date.slice(0, 7) === cm), late = inM.filter(r => r.date < t);
-  let h = '<div class="card"><div class="mpp"><b>Оплаты по продлениям</b><span class="lcnav"><button id="rcPrev">‹</button><span>' + monthLabel(cm) + '</span><button id="rcNext">›</button></span></div>' +
-    '<div class="rncnt"><span>ждём <b>' + inM.length + '</b> · <b>' + mK(inM.reduce((a, r) => a + amt(r), 0)) + '</b></span>' + (late.length ? '<span class="lt">просрочено <b>' + late.length + '</b> · <b>' + mK(late.reduce((a, r) => a + amt(r), 0)) + '</b></span>' : '') + '</div>' +
-    '<div class="lcal"><span class="lw">Пн</span><span class="lw">Вт</span><span class="lw">Ср</span><span class="lw">Чт</span><span class="lw">Пт</span><span class="lw we">Сб</span><span class="lw we">Вс</span>';
-  for (let i = 0; i < lead0; i++) h += '<span class="lc empty"></span>';
-  for (let dd = 1; dd <= nDays; dd++) {
-    const dt = cm + '-' + pad(dd), it = byDay[dt] || [], dow = (lead0 + dd - 1) % 7, sum = it.reduce((a, r) => a + amt(r), 0);
-    h += '<button class="lc' + (dt === t ? ' today' : '') + (dow > 4 ? ' we' : '') + (it.length ? ' has' : '') + (S.rnDay === dt ? ' sel' : '') + '" data-rcd="' + dt + '"><b>' + dd + '</b>' +
-      (it.length ? '<span class="ld"><i class="k-' + (dt < t ? 'late' : 'yes') + '">' + it.length + '</i></span><small>' + (sum ? kShort(sum) : '') + '</small>' : '') + '</button>';
-  }
-  h += '</div><div class="lcleg"><span><i class="k-yes"></i>ожидается оплата</span><span><i class="k-late"></i>дата прошла, не оплачено</span></div>';
-  const sel = S.rnDay && S.rnDay.slice(0, 7) === cm ? byDay[S.rnDay] || [] : null;
-  if (sel) {
-    h += '<div class="lcsel"><div class="flbl">' + dateLabel(S.rnDay) + ' · ' + sel.length + ' ' + plural(sel.length, 'оплата', 'оплаты', 'оплат') + '</div>';
-    if (!sel.length) h += '<div class="hint">В этот день оплат по КО нет</div>';
-    sel.forEach(r => {
-      const note = String(r.note || '').replace(/(^|\s)ко(\s|$|[,.])/i, '$1').trim();
-      h += '<div class="lead"><div class="lt"><b>' + esc(r.firm) + '</b><span class="hint">' + esc(mppFirst(r.mpp)) + '</span></div>' +
-        '<div class="ls"><span>' + (amt(r) ? mK(amt(r)) : 'сумма —') + (note ? ' · ' + esc(note) : '') + '</span><span class="lst k-' + (r.date < t ? 'late' : 'yes') + '">' + (r.date < t ? 'не оплачено' : 'ждём оплату') + '</span></div></div>';
-    });
-    h += '</div>';
-  }
-  const nd = ko.filter(r => !r.date);
-  if (nd.length) h += '<div class="hint" style="margin-top:10px">КО без даты оплаты: ' + nd.length + ' — ' + nd.map(r => esc(r.firm.split(',')[0])).join(', ') + '</div>';
-  return h + '</div>';
-}
 async function renewLoad(body) {
   if (!body && S.renew && Date.now() - S.renew._t < RN_TTL) return S.renew;
   const j = await api('renewals', body || {}); j._t = Date.now(); S.renew = j; return j;
-}
-function bindRenew() {
-  document.querySelectorAll('[data-rnf]').forEach(el => el.onclick = () => { S.rnF = S.rnF === el.dataset.rnf ? null : el.dataset.rnf; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
-  document.querySelectorAll('[data-rnmpp]').forEach(el => el.onclick = () => { if (!(S.renew && S.renew.all)) return; const k = el.dataset.rnmpp; S.rnMpp = S.rnMpp === k ? null : k; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
-  const rerender = () => { if (S.tab === 'report' && S.repSeg === 'renew') render(); };
-  document.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
-    const k = b.dataset.rn, P = renewPeriods()[k], lbl = b.innerHTML;
-    document.querySelectorAll('[data-rn]').forEach(x => x.disabled = true); b.innerHTML = 'Готовлю…<small>' + P.sub + '</small>';
-    try {
-      const R = await renewLoad();
-      const list = renewPick(R.rows || [], k);
-      if (!list.length) { toast('На этот период продлений нет'); return; }
-      const png = drawRenew(list, P, R).toDataURL('image/png');
-      await api('shareImage', { png, caption: 'Продления ' + P.title + ' · ' + shortDate(TODAY) + (k === 'day' ? '' : '–' + shortDate(P.to)) });
-      haptic('success'); toast('Картинка в чате с ботом');
-    } catch (e) { haptic('error'); toast('Не получилось: ' + e.message); }
-    finally { b.innerHTML = lbl; document.querySelectorAll('[data-rn]').forEach(x => x.disabled = false); rerender(); }
-  });
-  const op = $('#rnOpen'); if (op) op.onclick = e => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(S.renew.url); else window.open(S.renew.url); };
-  $('#rnLoad').onclick = async e => { e.preventDefault(); busy(1); try { await renewLoad({ fresh: 1 }); toast('Обновлено: ' + S.renew.rows.length + ' в работе'); } catch (er) { toast('Не получилось: ' + er.message); } finally { busy(-1); rerender(); } };
-  $('#rnLink').onclick = e => { e.preventDefault(); renewLinkForm(); };
-  document.querySelectorAll('[data-rcd]').forEach(el => el.onclick = () => { S.rnDay = S.rnDay === el.dataset.rcd ? null : el.dataset.rcd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
-  const rcm = S.rnM || TODAY.slice(0, 7);
-  if ($('#rcPrev')) $('#rcPrev').onclick = () => { S.rnM = shiftMonth(rcm, -1); S.rnDay = null; render(); };
-  if ($('#rcNext')) $('#rcNext').onclick = () => { S.rnM = shiftMonth(rcm, 1); S.rnDay = null; render(); };
-  if (!S.renew && !S.renewTried) { S.renewTried = 1; renewLoad().then(rerender, () => {}); }
 }
 function renewLinkForm() {
   const ov = document.createElement('div'); ov.className = 'addov fcov';
@@ -2165,55 +1823,6 @@ function renewLinkForm() {
     try { const R = await renewLoad({ url, fresh: 1 }); haptic('success'); toast('Подключено: ' + R.sheet + ' · ' + R.rows.length + ' в работе'); close(); render(); }
     catch (e) { haptic('error'); toast(e.message); b.disabled = false; b.textContent = 'Подключить'; }
   };
-}
-function drawRenew(list, P, R) {
-  const W = 540, PD = 24;
-  const F = (w, s) => w + ' ' + s + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-  const G = '#22c55e', RD = '#d9776c', Y = '#e8c547', T = '#eef5ef', HN = '#7f8f84';
-  const who = r => r.mpp ? mppFirst(r.mpp) : 'Без куратора';
-  const by = {}; list.forEach(r => (by[who(r)] = by[who(r)] || []).push(r));
-  const names = Object.keys(by).sort((a, b) => by[b].length - by[a].length || a.localeCompare(b, 'ru'));
-  const mc = document.createElement('canvas').getContext('2d');
-  const wrap = (txt, w, font, max) => { mc.font = font; const out = []; let line = ''; String(txt).split(/\s+/).forEach(wd => { const t2 = line ? line + ' ' + wd : wd; if (mc.measureText(t2).width > w && line) { out.push(line); line = wd; } else line = t2; }); if (line) out.push(line); if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out; };
-  const det = r => [r.vol || r.volNew ? 'объём ' + (r.vol ? mK(r.vol) : '—') + (r.volNew && r.volNew !== r.vol ? ' → ' + mK(r.volNew) : '') : '', r.pay ? 'оплаты ' + mK(r.pay) : '', r.city && !/^астана$/i.test(r.city) ? r.city : '', r.st].filter(Boolean).join(' · ');
-  const FN = F(600, 14), FD = F(500, 12), FC = F('italic 400', 13);
-  const noteOf = r => r.ko ? 'контроль оплаты' + (/^\s*ко\s*$/i.test(r.note) ? '' : ' · ' + r.note.replace(/(^|\s)ко(\s|$|[,.])/i, '$1').trim()) : r.note;
-  const itemH = r => wrap(r.firm, 350, FN, 2).length * 19 + (noteOf(r) ? wrap(noteOf(r), 440, FC, 2).length * 17 : 0) + 14;
-  names.forEach(n => by[n].sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : b.volNew - a.volNew));
-  const H = 118 + names.reduce((s, n) => s + 48 + by[n].reduce((t, r) => t + itemH(r), 0), 0) + 30;
-  const S2 = H > 4200 ? 1 : 2;
-  const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
-  const c = cv.getContext('2d'); c.scale(S2, S2);
-  if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
-  c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
-  c.fillStyle = T; c.font = F(800, 22); c.fillText('Продления ' + P.title, PD + 8, 50);
-  c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText(P.to === TODAY ? shortDate(TODAY) : shortDate(TODAY) + ' – ' + shortDate(P.to), W - PD - 8, 50); c.textAlign = 'left';
-  const late = list.filter(r => r.date && r.date < TODAY).length, sum = list.reduce((s, r) => s + (r.volNew || r.vol), 0);
-  c.font = F(600, 13); let x = PD + 8;
-  const nko = list.filter(r => r.ko).length;
-  [['Клиентов ' + list.length, T], ['   ·   на КО ' + nko, nko ? G : HN], ['   ·   просрочено ' + late, late ? RD : HN]].forEach(([t2, col2]) => { c.fillStyle = col2; c.fillText(t2, x, 78); x += c.measureText(t2).width; });
-  c.fillStyle = HN; c.font = F(400, 11); c.fillText('из сводной: ' + R.sheet + ' · «думает», без решения и КО (продлен, не оплачен)', PD + 8, 98);
-  let y = 126;
-  names.forEach(n => {
-    const a = by[n];
-    c.fillStyle = '#223028'; c.fillRect(PD + 8, y - 8, W - 2 * PD - 16, 1);
-    c.fillStyle = G; c.font = F(800, 19); c.fillText(n, PD + 8, y + 18);
-    c.fillStyle = HN; c.font = F(600, 13); c.textAlign = 'right'; c.fillText(a.length + ' ' + plural(a.length, 'клиент', 'клиента', 'клиентов'), W - PD - 8, y + 18); c.textAlign = 'left';
-    y += 48;
-    a.forEach(r => {
-      const lt = r.date && r.date < TODAY, td = r.date === TODAY, colr = lt ? RD : td ? Y : HN, dot = lt ? RD : r.ko ? G : td ? Y : HN;
-      const fl = wrap(r.firm, 350, FN, 2);
-      c.fillStyle = dot; c.font = F(800, 13); c.fillText('●', PD + 10, y);
-      c.fillStyle = T; c.font = FN; fl.forEach((ln, i) => c.fillText(ln, PD + 30, y + i * 19));
-      c.textAlign = 'right'; c.font = F(700, 12); c.fillStyle = colr;
-      c.fillText(!r.date ? 'без даты' : lt ? 'было ' + shortDate(r.date) : td ? 'сегодня' : (r.ko ? 'оплата ' : '') + shortDate(r.date), W - PD - 8, y); c.textAlign = 'left';
-      y += fl.length * 19;
-      if (noteOf(r)) { c.fillStyle = r.ko ? G : '#a9b8ad'; wrap(noteOf(r), 440, FC, 2).forEach(ln => { c.font = FC; c.fillText(ln, PD + 30, y); y += 17; }); }
-      y += 14;
-    });
-  });
-  return cv;
 }
 const prevM = () => { S.repMonth = shiftMonth(S.repMonth, -1); render(); };
 const nextM = () => { S.repMonth = shiftMonth(S.repMonth, 1); render(); };
@@ -2490,35 +2099,6 @@ function svSrcHint(st) {
   if (T.none) return '<div class="hint svsrc">Объём и оплаты — из бота (сводная «' + esc(T.file) + '» за другой месяц)</div>';
   return '<div class="hint svsrc">Объём и оплаты — из сводной «' + esc(T.file) + '», ' + esc(T.at || '') + '</div>';
 }
-// Потенциал месяца (взвешенный): думают — 30%; КО по продлениям и будущие платежи по наработкам — 90%;
-// рассрочки и ППС3 (будущие даты) — 90%, подключатся вместе с их листами.
-const POT_W = { think: 0.3, sure: 0.9 };
-function potCalc(d) {
-  const st = S.renew && S.renew.stat, g = k => (st && st[k]) || { n: 0, vol: 0, volNew: 0, pay: 0 };
-  const open = (d.leads || []).filter(x => x.st === 'в работе');
-  const fut = (d.pays || []).filter(p => p.st !== 'оплачено' && p.date && p.date >= TODAY && p.date.slice(0, 7) === d.month && (d.leads || []).some(x => x.lid === p.lid && x.st === 'согласие'));
-  const sv = (a, k) => a.reduce((s, x) => s + num(x[k]), 0);
-  const vol = { rn: g('think').vol * POT_W.think + g('ko').volNew * POT_W.sure, ld: sv(open, 'vol') * POT_W.think };
-  const instLeft = ((S.inst && S.inst.inst) || []).reduce((s, x) => s + Math.max(num(x.plan) - num(x.fact), 0), 0);
-  const pay = { rn: (g('think').pay || 0) * POT_W.think + (g('ko').pay || 0) * POT_W.sure, ld: sv(open, 'pay') * POT_W.think + sv(fut, 'amt') * POT_W.sure, in: d.month === TODAY.slice(0, 7) ? instLeft * POT_W.sure : 0, pp: 0 };
-  return { vol, pay, rnOk: !!st, vT: vol.rn + vol.ld, pT: pay.rn + pay.ld + pay.in + pay.pp };
-}
-function potBlock(r, d) {
-  const p = potCalc(d), pc = (f, pl) => pl ? Math.round(f / pl * 100) + '%' : '—';
-  const line = (lbl, tot, parts, fact, plan) => '<div class="potl"><div class="pt"><span>' + lbl + '</span><b>' + mK(tot) + '</b></div>' +
-    '<div class="pp">' + parts + '</div>' + (plan ? '<div class="pp">факт + потенциал = <b>' + pc(fact + tot, plan) + '</b> плана</div>' : '') + '</div>';
-  const part = (k, v) => '<span><i class="p-' + k + '"></i>' + PAY_SRC[k].toLowerCase() + ' ' + (k === 'rn' && !p.rnOk ? '…' : k === 'in' && !(S.inst && S.inst.ok) ? '…' : k === 'pp' ? '—' : mK(v)) + '</span>';
-  const on = !!FOLD.potOpen;
-  return '<div class="potb' + (on ? ' on' : '') + '"><button class="poth" onclick="togPot(this)"><span class="flbl">Потенциал месяца</span><span class="psum">объём <b>' + mK(p.vT) + '</b> · оплаты <b>' + mK(p.pT) + '</b> <i>▾</i></span></button><div class="pbody">' +
-    line('Объём', p.vT, part('rn', p.vol.rn) + part('ld', p.vol.ld), r.fact.vol, r.plan.vol) +
-    line('Оплаты', p.pT, part('rn', p.pay.rn) + part('ld', p.pay.ld) + part('in', p.pay.in) + part('pp', 0), r.fact.pay, r.plan.pay) +
-    '<div class="hint" style="margin-top:6px">Думают — 30%; КО, будущие платежи и остаток по рассрочкам — 90%.</div></div></div>';
-}
-function togPot(b) {
-  FOLD.potOpen = !FOLD.potOpen; try { localStorage.setItem('mppFold', JSON.stringify(FOLD)); } catch (x) {}
-  try { tg.HapticFeedback.selectionChanged(); } catch (x) {}
-  b.parentElement.classList.toggle('on', !!FOLD.potOpen);
-}
 function metric(label, f, p, st, isMoney, target, dl) {
   const x = ratio(f, p), s = isMoney ? money : fmt;
   const w = Math.min(100, (x || 0) * 100);
@@ -2526,15 +2106,6 @@ function metric(label, f, p, st, isMoney, target, dl) {
   const mark = target != null ? target : st.pace;
   return '<div class="metric"><div class="top"><div>' + label + ' <span>' + s(f) + ' из ' + s(p) + (target != null && st.isCurrent ? ' · цель ' + pf(target) : '') + '</span></div><b style="color:' + c + '">' + (dl || '') + pf(x) + '</b></div>' +
     '<div class="bar"><i style="width:' + w + '%;background:' + c + '"></i>' + (st.isCurrent ? '<em style="left:' + Math.min(100, mark * 100) + '%"></em>' : '') + '</div></div>';
-}
-function callsCard(d) {
-  const list = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1);
-  const total = list.reduce((a, c) => a + c.calls, 0);
-  let h = '<div class="card"><div class="mpp"><b>Горячий час</b><span class="badge ' + (total ? 'ok' : '') + '">' + fmt(total) + ' ' + plural(total, 'звонок', 'звонка', 'звонков') + '</span></div>';
-  if (!list.length) return h + '<div class="hint">Звонки за ГЧ ещё не внесены. Поле есть вверху вкладки «День».</div></div>';
-  const last = list[list.length - 1];
-  h += '<div class="row3"><div><span>Всего</span><b>' + fmt(total) + '</b></div><div><span>В среднем</span><b>' + fmt(total / list.length) + '</b><span>в день</span></div><div><span>' + shortDate(last.date) + '</span><b>' + fmt(last.calls) + '</b><span>последний</span></div></div>';
-  return h + '</div>';
 }
 // Рейтинг МПП: ИК (вес объёма и оплат), конверсия встреч в продажу, дни без результата
 function ratingCard(d, st) {
@@ -2554,12 +2125,6 @@ function ratingCard(d, st) {
 // Назначено (план дня) и проведено в те же дни — для дашборда, профиля и воронки.
 // До 08.12.2026 в плане дня были плановые встречи, а не назначенные, — их не считаем.
 const NAZ_FROM = '2026-12-08';
-function meetNaz(d, ids) {
-  const dp = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === d.month && x.date >= NAZ_FROM && num(x.meet) > 0 && (!ids || ids.includes(x.id)));
-  const naz = dp.reduce((a, x) => a + num(x.meet), 0);
-  const held = dp.reduce((a, x) => { const f = d.facts.find(y => y.date === x.date && y.id === x.id); return a + (f ? num(f.meet) : 0); }, 0);
-  return { naz, held: Math.min(held, naz) };
-}
 // Строка «Встречи»: сколько проведено и какая доля назначенных проведена
 function meetLine(d, fact) {
   return '<div class="metric"><div class="top"><div>Встречи <span>проведено за месяц</span></div><b>' + fmt(fact) + '</b></div></div>';
@@ -2600,42 +2165,6 @@ function funnelCard(d, st) {
   rows.forEach(r => h += line(r.name, calc([r.id]), '', r.id));
   h += line('Группа', calc(rows.map(r => r.id)), 'tot');
   return h + '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага: наработки из встреч, согласие из наработок, новые клиенты из встреч. Под именем — сколько проведённых встреч нужно на одну продажу.</div><button class="btn ghost" id="shFunnel" style="margin-top:10px">Отправить в бот</button></div>';
-}
-// Активности месяца одним блоком: новые клиенты, полевое обучение, звонки в горячий час
-function activityCard(d, st) {
-  const nc = st.rows.reduce((a, r) => a + r.newc, 0), po = st.rows.reduce((a, r) => a + r.po, 0);
-  const cl = (d.calls || []).filter(c => c.calls > 0).sort((a, b) => a.date < b.date ? -1 : 1), calls = cl.reduce((a, c) => a + c.calls, 0);
-  const who = k => st.rows.filter(r => r[k]).sort((a, b) => b[k] - a[k]).map(r => esc(r.name.split(' ')[0]) + ' ' + r[k]).join(' · ');
-  const meetAll = st.rows.reduce((a, r) => a + r.fact.meet, 0);
-  const noPo = st.rows.filter(r => r.hasPlan && !r.po).map(r => esc(r.name.split(' ')[0]));
-  const line = (t, v, cls, sub) => '<div class="act"><div><b>' + t + '</b><small>' + sub + '</small></div><span class="' + cls + '">' + v + '</span></div>';
-  return '<div class="card"><div class="mpp"><b>Активности</b><span class="hint">за месяц</span></div>' +
-    line('Новые клиенты', nc, nc ? 'y' : '', nc ? who('newc') + ' · конверсия ' + convText(meetAll, nc) : 'кнопка «+» у «Новый» во вкладке дня') +
-    line('Полевое обучение', po, po ? 'g' : '', (po ? who('po') : 'ещё не проводилось') + (noPo.length && po ? ' · без ПО: ' + noPo.join(', ') : '')) +
-    line('Звонки в ГЧ', fmt(calls), calls ? 'g' : '', calls ? 'в среднем ' + fmt(calls / cl.length) + ' в день · ' + shortDate(cl[cl.length - 1].date) + ': ' + fmt(cl[cl.length - 1].calls) : 'поле вверху вкладки дня') + '</div>';
-}
-function newcCard(st) {
-  const total = st.rows.reduce((a, r) => a + r.newc, 0);
-  const rows = st.rows.filter(r => r.newc).sort((a, b) => b.newc - a.newc);
-  let h = '<div class="card"><div class="mpp"><b>Новые клиенты</b><span class="badge ' + (total ? 'ylw' : '') + '">' + total + ' ' + plural(total, 'продажа', 'продажи', 'продаж') + '</span></div>';
-  if (!rows.length) return h + '<div class="hint">Продаж новым клиентам в этом месяце пока нет. Отмечайте их кнопкой «+» справа от карточки МПП во вкладке «День».</div></div>';
-  const meetAll = st.rows.reduce((a, r) => a + r.fact.meet, 0);
-  h += '<div class="hint" style="margin-bottom:8px">Конверсия группы: <b style="color:var(--text)">' + convText(meetAll, total) + '</b></div>';
-  return h + '<div class="pol">' + rows.map(r => '<div><span>' + esc(r.name) + ' <small class="hint">· ' + convText(r.fact.meet, r.newc) + '</small></span><b class="y">' + r.newc + '</b></div>').join('') + '</div></div>';
-}
-function poCard(st) {
-  const total = st.rows.reduce((a, r) => a + r.po, 0);
-  const rows = st.rows.filter(r => r.po).sort((a, b) => b.po - a.po);
-  let h = '<div class="card"><div class="mpp"><b>Полевое обучение</b><span class="badge ' + (total ? 'ok' : '') + '">всего ' + total + '</span></div>';
-  if (!rows.length) return h + '<div class="hint">В этом месяце ПО ещё не проводилось. Отмечайте его кнопкой «ПО» во вкладке «Факт».</div></div>';
-  h += '<div class="pol">' + rows.map(r => {
-    const notes = (st.po || []).filter(x => x.id === r.id && x.note).sort((a, b) => a.date < b.date ? -1 : 1);
-    return '<div class="poi"><div class="poh"><span>' + esc(r.name) + '</span><b>' + r.po + '</b></div>' +
-      notes.map(x => '<div class="pon"><i>' + shortDate(x.date) + '</i> ' + esc(x.note) + '</div>').join('') + '</div>';
-  }).join('') + '</div>';
-  const none = st.rows.filter(r => !r.po).map(r => r.name);
-  if (none.length) h += '<div class="hint" style="margin-top:8px">Без ПО: ' + none.map(esc).join(', ') + '</div>';
-  return h + '</div>';
 }
 function specLine(r) {
   if (!r.task && !r.taskPlan) return '';
