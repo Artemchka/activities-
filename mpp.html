@@ -436,6 +436,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .ifun>div[data-itile]{cursor:pointer;transition:border-color .15s}.ifun>div.on{border-color:var(--accent);background:var(--card2)}
 .irow[data-irow]{cursor:pointer}.irow.on{background:var(--tabon);border-radius:10px}.ifh{margin-bottom:4px}.ifh .idel{font-size:12px}
 .inar{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer}.inar b{font-weight:600}
+.inx{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer;display:inline-block}.inx.late{color:var(--red)}.inx i{font-style:normal;color:var(--hint);font-size:12px}.no-btn{background:transparent;color:var(--red);border:1.5px solid var(--red)}
 </style>
 </head>
 <body>
@@ -1701,12 +1702,12 @@ function bindLeadsBoard(d) {
   bindLeadRows(d, document);
 }
 // ===== Итоги → Лиды: входящие лиды из чата WhatsApp (их пересылают боту, он спрашивает, кому отдать) =====
-const INB_LBL = { 'новый': 'новый', 'ндз': 'НДЗ', 'отказ': 'отказ при звонке', 'встреча': 'встреча назначена', 'проведена': 'встреча проведена', 'продажа': 'продажа', 'без продажи': 'без продажи' };
-const INB_ST_ALL = ['новый', 'ндз', 'отказ', 'встреча', 'проведена', 'продажа', 'без продажи'];
-const INB_K = { 'новый': '', 'ндз': 'warn', 'отказ': 'bad', 'встреча': 'meet', 'проведена': 'meet', 'продажа': 'sale', 'без продажи': 'bad' };
+const INB_LBL = { 'новый': 'новый', 'ндз': 'НДЗ', 'нет связи': 'не дозвонились', 'отказ': 'отказ при звонке', 'встреча': 'встреча назначена', 'проведена': 'встреча проведена', 'продажа': 'продажа', 'без продажи': 'без продажи' };
+const INB_ST_ALL = ['новый', 'ндз', 'нет связи', 'отказ', 'встреча', 'проведена', 'продажа', 'без продажи'];
+const INB_K = { 'новый': '', 'ндз': 'warn', 'нет связи': 'bad', 'отказ': 'bad', 'встреча': 'meet', 'проведена': 'meet', 'продажа': 'sale', 'без продажи': 'bad' };
 function inbStats(list) {
   const c = a => list.filter(x => a.includes(x.st)).length;
-  return { n: list.length, fresh: c(['новый']), ndz: c(['ндз']), no: c(['отказ']), set: c(['встреча', 'проведена', 'продажа', 'без продажи']),
+  return { n: list.length, fresh: c(['новый']), ndz: c(['ндз', 'нет связи']), no: c(['отказ']), set: c(['встреча', 'проведена', 'продажа', 'без продажи']),
     held: c(['проведена', 'продажа', 'без продажи']), sale: c(['продажа']), free: list.filter(x => x.id === null || x.id === undefined).length };
 }
 const inbWho = (d, id) => id === null || id === undefined ? 'Не распределён' : id === 0 ? 'РГП' : mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
@@ -1714,6 +1715,52 @@ const inbKey = x => x.id === null || x.id === undefined ? 'none' : String(x.id);
 const telOf = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 ? '+7' + d.slice(1) : d ? '+' + d : ''; };
 const fmtPhone = p => { const m = telOf(p).match(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/); return m ? '+7 ' + m[1] + ' ' + m[2] + '-' + m[3] + '-' + m[4] : p; };
 const pcT = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+// Лид в работе: у каждого есть следующий шаг с датой. Закрытые и те, что ведутся наработкой, в работу не попадают
+const INB_OPEN = ['новый', 'ндз', 'встреча', 'проведена'];
+const INB_GT = { late: 'Просрочено', today: 'Сегодня', tmr: 'Завтра', later: 'Позже', nod: 'Без даты' };
+const INB_CHIPS = [['work', 'В работе'], ['late', 'Просрочено'], ['today', 'Сегодня'], ['fresh', 'Новые'], ['ndz', 'НДЗ'], ['meet', 'Встречи'], ['held', 'Проведены'], ['done', 'Закрыты']];
+const inbHandled = x => x.nar && x.narSt === 'в работе';   // после «→ Наработка» лид ведёт наработка с её датой решения
+function inbGroup(x) {
+  if (!INB_OPEN.includes(x.st) || inbHandled(x)) return null;
+  if (!x.next) return 'nod';
+  return x.next < TODAY ? 'late' : x.next === TODAY ? 'today' : x.next === shiftDate(TODAY, 1) ? 'tmr' : 'later';
+}
+const inbStep = x => x.st === 'новый' ? 'позвонить' : x.st === 'ндз' ? 'перезвонить' : x.st === 'встреча' ? (x.next && x.next < TODAY ? 'отметить итог встречи' : 'встреча') : 'наработка или продажа';
+function inbListOf(d, F, M) {
+  const all = d.inb || [], mon = all.filter(x => x.date.slice(0, 7) === d.month);
+  const byM = a => !M || M === 'all' ? a : a.filter(x => inbKey(x) === M);
+  const work = all.filter(x => inbGroup(x));
+  const T = { mall: [mon, INB_ST_ALL], mno: [mon, ['отказ']], mndz: [mon, ['ндз', 'нет связи']], mset: [mon, ['встреча', 'проведена', 'продажа', 'без продажи']], mheld: [mon, ['проведена', 'продажа', 'без продажи']], msale: [mon, ['продажа']],
+    fresh: [all, ['новый']], ndz: [all, ['ндз']], meet: [all, ['встреча']], held: [all, ['проведена']], done: [mon, ['продажа', 'без продажи', 'отказ', 'нет связи']] };
+  const TL = { work: 'В работе', late: 'Просрочено', today: 'Сегодня', mall: 'Все лиды месяца', mno: 'Отказ при звонке', mndz: 'НДЗ и не дозвонились', mset: 'Встреча назначена', mheld: 'Встреча проведена', msale: 'Продажи',
+    fresh: 'Новые', ndz: 'НДЗ', meet: 'Встречи', held: 'Проведены', done: 'Закрыты за месяц' };
+  let list = F === 'work' ? work : F === 'late' || F === 'today' ? work.filter(x => inbGroup(x) === F) : T[F] ? T[F][0].filter(x => T[F][1].includes(x.st)) : work;
+  list = byM(list).slice().sort((a, b) => F === 'done' || F[0] === 'm' ? (a.date < b.date ? 1 : a.date > b.date ? -1 : b.iid - a.iid)
+    : ((a.next || '9') < (b.next || '9') ? -1 : (a.next || '9') > (b.next || '9') ? 1 : a.iid - b.iid));
+  const who = M && M !== 'all' ? inbWho(d, M === 'none' ? null : Number(M)) : '';
+  return { list, title: [(TL[F] || 'В работе') + (F[0] === 'm' || F === 'done' ? ' · ' + monthLabel(d.month).toLowerCase() : ''), who].filter(Boolean).join(' · ') };
+}
+// Выбор даты: НДЗ (когда перезвонить; на 3-й попытке — «закрыть: не дозвонились»), встреча (когда), перенос шага
+function inbDateForm(d, x, mode) {
+  const nextWd = (dt, n) => { let t = dt; for (let i = 0; i < n; i++) { t = shiftDate(t, 1); while ([0, 6].includes(utc(t).getUTCDay())) t = shiftDate(t, 1); } return t; };
+  const tries = (x.tries || 0) + (mode === 'ndz' ? 1 : 0);
+  const opts = mode === 'meet' ? [['Сегодня', TODAY], ['Завтра', nextWd(TODAY, 1)], ['Послезавтра', nextWd(TODAY, 2)]] : [['Завтра', nextWd(TODAY, 1)], ['Через 2 дня', nextWd(TODAY, 2)], ['Через неделю', shiftDate(TODAY, 7)]];
+  const ttl = mode === 'ndz' ? 'НДЗ · попытка ' + tries + ' · когда перезвонить?' : mode === 'meet' ? 'Встреча · когда?' : 'Перенести: ' + inbStep(x);
+  const ov = document.createElement('div'); ov.className = 'addov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">' + ttl + '</div><div class="hint" style="margin-bottom:10px">' + esc(x.company || x.phone) + (x.next ? ' · сейчас: ' + shortDate(x.next) : '') + '</div>' +
+    (mode === 'ndz' && tries >= 3 ? '<button class="btn no-btn" data-close="1" style="width:100%;margin-bottom:10px">Закрыть: не дозвонились (' + tries + ' попытки)</button>' : '') +
+    '<div class="lmvo">' + opts.map(o => '<button class="btn ghost" data-d="' + o[1] + '">' + o[0] + '<small>' + shortDate(o[1]) + '</small></button>').join('') + '</div>' +
+    '<label>Своя дата</label><input type="date" data-f="d" min="' + TODAY + '" value="">' +
+    '<div class="addbtns" style="margin-top:14px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Готово</button></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  const go = v => { close(); if (mode === 'ndz') inbSet(d, x, { st: 'ндз', next: v }); else if (mode === 'meet') inbSet(d, x, { st: 'встреча', next: v }); else inbSet(d, x, { next: v }); };
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelectorAll('[data-d]').forEach(b => b.onclick = () => go(b.dataset.d));
+  ov.querySelector('[data-x="1"]').onclick = () => { const v = ov.querySelector('[data-f="d"]').value; if (!v) { toast('Выберите дату'); return; } go(v); };
+  const cl = ov.querySelector('[data-close]'); if (cl) cl.onclick = () => { close(); inbSet(d, x, { st: 'нет связи' }); };
+}
 function inbBoardHtml(d) {
   const all = d.inb || [], mon = all.filter(x => x.date.slice(0, 7) === d.month), s = inbStats(mon);
   let h = '<div class="card dash"><div class="dash-h"><b>Лиды · ' + monthLabel(d.month) + '</b></div><div class="ifun">' +
@@ -1722,7 +1769,7 @@ function inbBoardHtml(d) {
       .map(([k, l, v, p], i) => '<div data-itile="' + k + '" class="' + (i === 5 && v ? 'ok' : '') + (S.inbF === k ? ' on' : '') + '"><span>' + l + '</span><b>' + v + '</b><i>' + p + '</i></div>').join('') + '</div>' +
     (s.fresh || s.free ? '<div class="hint" style="margin-top:8px">' + [s.fresh ? 'не обработано: ' + s.fresh : '', s.free ? 'не распределено: ' + s.free : ''].filter(Boolean).join(' · ') + '</div>' : '') +
     '<div class="hint" style="margin-top:6px">Лид из WhatsApp: зажмите сообщение → «Поделиться» → Telegram → бот</div></div>';
-  h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost" id="inbShare">Отправить в бот</button></div>';
+  h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost" id="inbShare">Воронка в бот</button></div>';
   const ids = [...new Set(mon.map(inbKey))];
   if (ids.length) {
     h += '<div class="card"><div class="mpp"><b>По МПП</b><span class="hint">пришли в этом месяце</span></div><div class="irow ih"><span></span><span>Лиды</span><span>Назн.</span><span>Пров.</span><span>Прод.</span></div>';
@@ -1732,19 +1779,10 @@ function inbBoardHtml(d) {
     h += '</div>';
   }
   const F = S.inbF || 'work', M = S.inbM || 'all';
-  const G = { work: ['новый', 'ндз', 'встреча', 'проведена'], fresh: ['новый'], ndz: ['ндз'], meet: ['встреча'], held: ['проведена'], done: ['продажа', 'без продажи', 'отказ'],
-    // плитки дашборда — лиды этого месяца на этапе (встреча «назначено» включает всех, кто дошёл дальше)
-    mall: INB_ST_ALL, mno: ['отказ'], mndz: ['ндз'], mset: ['встреча', 'проведена', 'продажа', 'без продажи'], mheld: ['проведена', 'продажа', 'без продажи'], msale: ['продажа'] };
-  const TL = { mall: 'Все лиды месяца', mno: 'Отказ при звонке', mndz: 'НДЗ', mset: 'Встреча назначена', mheld: 'Встреча проведена', msale: 'Продажи' };
-  const pool = k => (k === 'done' || k[0] === 'm' ? mon : all).filter(x => G[k].includes(x.st));
-  const byM = a => M === 'all' ? a : a.filter(x => inbKey(x) === M);
-  h += '<div class="lchips">' + [['work', 'В работе'], ['fresh', 'Новые'], ['ndz', 'НДЗ'], ['meet', 'Встречи'], ['held', 'Проведены'], ['done', 'Закрыты']]
-    .map(c => '<button class="lchip' + (F === c[0] ? ' on' : '') + '" data-inf="' + c[0] + '">' + c[1] + ' <b>' + byM(pool(c[0])).length + '</b></button>').join('') + '</div>';
+  const R = inbListOf(d, F, M);
+  h += '<div class="lchips">' + INB_CHIPS.map(c => '<button class="lchip' + (F === c[0] ? ' on' : '') + (c[0] === 'late' && inbListOf(d, 'late', M).list.length ? ' red' : '') + '" data-inf="' + c[0] + '">' + c[1] + ' <b>' + inbListOf(d, c[0], M).list.length + '</b></button>').join('') + '</div>';
   const mk = [['all', 'Все'], ['none', 'Не распределены'], ['0', 'РГП']].concat(d.mpp.filter(m => m.active).map(m => [String(m.id), mppFirst(m.name)]));
   h += '<div class="lchips">' + mk.map(c => '<button class="lchip' + (M === c[0] ? ' on' : '') + '" data-inmf="' + c[0] + '">' + esc(c[1]) + '</button>').join('') + '</div>';
-  const list = byM(pool(F)).sort((a, b) => F === 'done' || F[0] === 'm' ? (a.date < b.date ? 1 : a.date > b.date ? -1 : b.iid - a.iid) : (a.date < b.date ? -1 : a.date > b.date ? 1 : a.iid - b.iid));
-  const fHead = TL[F] || (M !== 'all' ? 'В работе' : '');
-  const mHead = M !== 'all' ? inbWho(d, M === 'none' ? null : Number(M)) : '';
   const opts = x => [['', 'не распределён'], ['0', 'РГП (себе)']].concat(d.mpp.filter(m => m.active || m.id === x.id).map(m => [String(m.id), mppFirst(m.name)]))
     .map(o => '<option value="' + o[0] + '"' + (o[0] === (x.id === null || x.id === undefined ? '' : String(x.id)) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
   const btns = x => {
@@ -1756,13 +1794,22 @@ function inbBoardHtml(d) {
     if (x.nar && x.narSt && x.narSt !== 'в работе') return '';
     return '<div class="lbtn l1">' + b('новый', 'Вернуть в работу', 'mv') + '</div>';
   };
-  h += '<div class="card" id="inbList">' + (TL[F] || M !== 'all' ? '<div class="mpp ifh"><b>' + esc([TL[F] ? fHead + ' · ' + monthLabel(d.month).toLowerCase() : fHead, mHead].filter(Boolean).join(' · ')) + '</b><span class="hint">' + list.length + ' <button class="idel" id="inbReset">✕ сбросить</button></span></div>' : '') +
-    (list.length ? list.map(x => '<div class="lead inb" data-iid="' + x.iid + '"><div class="lt"><b>' + esc(x.company || 'Без названия') + '</b><span class="ist ' + (INB_K[x.st] ? 'k-' + INB_K[x.st] : '') + '">' + INB_LBL[x.st] + '</span></div>' +
-    '<div class="ls"><span>' + esc(x.contact || '') + (x.phone ? (x.contact ? ' · ' : '') + '<a class="itel" href="tel:' + esc(telOf(x.phone)) + '">' + fmtPhone(x.phone) + '</a>' : '') + '</span><span class="hint">' + shortDate(x.date) + (x.at && x.st !== 'новый' ? ' → ' + shortDate(x.at) : '') + '</span></div>' +
+  const card = x => { const g = inbGroup(x);
+    return '<div class="lead inb" data-iid="' + x.iid + '"><div class="lt"><b>' + esc(x.company || 'Без названия') + '</b><span class="ist ' + (INB_K[x.st] ? 'k-' + INB_K[x.st] : '') + '">' + INB_LBL[x.st] + (x.st === 'ндз' && x.tries > 1 ? ' ×' + x.tries : '') + '</span></div>' +
+    '<div class="ls"><span>' + esc(x.contact || '') + (x.phone ? (x.contact ? ' · ' : '') + '<a class="itel" href="tel:' + esc(telOf(x.phone)) + '">' + fmtPhone(x.phone) + '</a>' : '') + '</span><span class="hint">пришёл ' + shortDate(x.date) + '</span></div>' +
     (x.desc ? '<div class="idesc">' + esc(x.desc) + '</div>' : '') +
+    (g ? '<div class="inx' + (g === 'late' ? ' late' : '') + '" data-inext="1">' + inbStep(x) + ' · ' + (x.next ? (x.next === TODAY ? 'сегодня' : shortDate(x.next)) : 'без даты') + ' <i>✎</i></div>' : '') +
     (x.nar ? '<div class="inar" data-iopen="' + x.nar + '">Наработка: <b>' + esc(x.narSt || 'в работе') + '</b>' + (() => { const y = (d.leads || []).find(z => z.lid === x.nar); return y ? ' · ' + (num(y.vol) ? 'объём ' + mK(y.vol) : 'объём —') + (y.st === 'в работе' && y.due ? ' · решение ' + shortDate(y.due) : '') : ''; })() + ' ›</div>' : '') +
     '<div class="ls"><span class="hint">' + esc(x.channel || '') + '</span><span><select class="isel" data-imp="' + x.iid + '">' + opts(x) + '</select> <button class="idel" data-idel="' + x.iid + '" aria-label="Удалить">✕</button></span></div>' +
-    btns(x) + '</div>').join('') : '<div class="hint">' + (all.length ? 'Таких лидов нет' : 'Лидов пока нет. Перешлите лид из WhatsApp боту или нажмите «+ Лид из текста».') + '</div>') + '</div>';
+    btns(x) + '</div>'; };
+  let body = '';
+  if (F === 'work') {
+    ['late', 'today', 'tmr', 'later', 'nod'].forEach(k => { const a = R.list.filter(x => inbGroup(x) === k); if (a.length) body += '<div class="lgrp' + (k === 'late' ? ' red' : '') + '">' + INB_GT[k] + ' · ' + a.length + '</div>' + a.map(card).join(''); });
+  } else body = R.list.map(card).join('');
+  const showHead = F !== 'work' || M !== 'all';
+  h += '<div class="card" id="inbList">' + (showHead ? '<div class="mpp ifh"><b>' + esc(R.title) + '</b><span class="hint">' + R.list.length + ' <button class="idel" id="inbReset">✕ сбросить</button></span></div>' : '') +
+    (body || '<div class="hint">' + ((d.inb || []).length ? 'Таких лидов нет' : 'Лидов пока нет. Перешлите лид из WhatsApp боту или нажмите «+ Лид из текста».') + '</div>') + '</div>';
+  h += '<button class="btn ghost lbshare" id="inbListShare">Отправить список в бот · ' + esc(R.title.toLowerCase()) + '</button>';
   return h;
 }
 // Для наработки и продажи нужен МПП: если лид не распределён или на РГП — сначала выбрать
@@ -1813,13 +1860,14 @@ function inbSaleForm(d, x, id) {
   };
 }
 async function inbSet(d, x, f) {
-  if ('st' in f) { x.st = f.st; x.at = f.st === 'новый' ? '' : TODAY; }
+  if ('st' in f) { x.st = f.st; x.at = f.st === 'новый' ? '' : TODAY; if (f.st === 'ндз') x.tries = (x.tries || 0) + 1; x.next = !INB_OPEN.includes(f.st) ? '' : 'next' in f ? f.next : f.st === 'новый' ? x.date : TODAY; }
+  else if ('next' in f) x.next = f.next;
   if ('mpp' in f) x.id = f.mpp;
   // «без продажи» закрывает и связанную наработку (сервер делает то же)
   if (x.nar && (f.st === 'без продажи' || f.st === 'отказ')) { const y = (d.leads || []).find(z => z.lid === x.nar); if (y && y.st === 'в работе') { y.st = 'отказ'; y.at = TODAY; } x.narSt = 'отказ'; }
   cachePut(d.month, d); haptic('success'); render();
   busy(1);
-  try { const j = await api('inbSet', { month: d.month, iid: x.iid, fields: f }); j._fresh = true; accept(j); if ('st' in f) toast(INB_LBL[f.st] + ' · ' + (x.company || x.phone)); }
+  try { const j = await api('inbSet', { month: d.month, iid: x.iid, fields: f }); j._fresh = true; accept(j); if ('st' in f) toast(INB_LBL[f.st] + (x.next && INB_OPEN.includes(f.st) ? ' · ' + inbStep(x) + ' ' + shortDate(x.next) : '') + ' · ' + (x.company || x.phone)); else if ('next' in f) toast('Перенесено на ' + shortDate(f.next)); }
   catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
   finally { busy(-1); safeRender(); }
 }
@@ -1850,10 +1898,22 @@ function bindInb(d) {
   // плитки воронки и строки «По МПП» — фильтр списка ниже; повторное нажатие сбрасывает
   const toList = () => { const l = $('#inbList'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   document.querySelectorAll('[data-itile]').forEach(el => el.onclick = () => { S.inbF = S.inbF === el.dataset.itile ? 'work' : el.dataset.itile; sel(); render(); toList(); });
+  const ls = $('#inbListShare'); if (ls) ls.onclick = async () => {
+    const R = inbListOf(d, S.inbF || 'work', S.inbM || 'all'); ls.disabled = true; const t0 = ls.textContent; ls.textContent = 'Отправляю…';
+    try { await api('shareImage', { png: drawInbList(d, R).toDataURL('image/png'), caption: 'Лиды · ' + R.title.toLowerCase() + ' · на ' + dateLabel(TODAY) }); haptic('success'); toast('Список лидов в чате с ботом'); }
+    catch (e) { haptic('error'); toast('Не отправилось: ' + e.message); }
+    finally { ls.disabled = false; ls.textContent = t0; }
+  };
   document.querySelectorAll('[data-irow]').forEach(el => el.onclick = () => { S.inbM = S.inbM === el.dataset.irow ? 'all' : el.dataset.irow; if ((S.inbF || 'work') === 'work' && S.inbM !== 'all') S.inbF = 'mall'; sel(); render(); toList(); });
   const rs = $('#inbReset'); if (rs) rs.onclick = () => { S.inbF = 'work'; S.inbM = 'all'; sel(); render(); };
   const find = el => (d.inb || []).find(y => y.iid === Number(el.closest('[data-iid]').dataset.iid));
-  document.querySelectorAll('.lead.inb [data-ist]').forEach(b => b.onclick = () => { const x = find(b); if (x && x.st !== b.dataset.ist) inbSet(d, x, { st: b.dataset.ist }); });
+  document.querySelectorAll('.lead.inb [data-ist]').forEach(b => b.onclick = () => {
+    const x = find(b), st = b.dataset.ist; if (!x) return;
+    if (st === 'ндз') return inbDateForm(d, x, 'ndz');
+    if (st === 'встреча') return inbDateForm(d, x, 'meet');
+    if (x.st !== st) inbSet(d, x, { st });
+  });
+  document.querySelectorAll('.lead.inb [data-inext]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbDateForm(d, x, 'move'); });
   document.querySelectorAll('.lead.inb [data-inar]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbMppThen(d, x, id => leadForm(d, id, null, TODAY, { company: x.company, inb: x.iid })); });
   document.querySelectorAll('.lead.inb [data-isale]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbMppThen(d, x, id => inbSaleForm(d, x, id)); });
   document.querySelectorAll('.lead.inb [data-iopen]').forEach(el => el.onclick = () => { const y = (d.leads || []).find(z => z.lid === Number(el.dataset.iopen)); if (y) leadForm(d, y.id, y); else toast('Наработка в другом месяце'); });
@@ -1873,8 +1933,48 @@ function bindInb(d) {
     sh.disabled = true; sh.textContent = 'Отправляю…';
     try { await api('shareImage', { png: drawInb(d).toDataURL('image/png'), caption: 'Лиды · ' + monthLabel(d.month) + ' · на ' + dateLabel(TODAY) }); haptic('success'); toast('Лиды в чате с ботом'); }
     catch (e) { haptic('error'); toast('Не отправилось: ' + e.message); }
-    finally { sh.disabled = false; sh.textContent = 'Отправить в бот'; }
+    finally { sh.disabled = false; sh.textContent = 'Воронка в бот'; }
   };
+}
+// Картинка: список лидов как в приложении (тот же фильтр); по МПП, внутри — по дате следующего шага
+function drawInbList(d, R) {
+  const L = R.list, keys = [...new Set(L.map(inbKey))];
+  const items = [];
+  keys.forEach(k => { const a = L.filter(x => inbKey(x) === k); items.push({ t: 'mpp', k, n: a.length, late: a.filter(x => inbGroup(x) === 'late').length }); a.forEach(x => items.push({ t: 'row', x })); items.push({ t: 'sp' }); });
+  const hOf = it => ({ mpp: 44, row: 30, sp: 8 })[it.t];
+  const S2 = 2, W = 960, P = 24, TOP = 86, H = TOP + 30 + items.reduce((a, it) => a + hOf(it), 0) + (L.length ? 16 : 40);
+  const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
+  const c = cv.getContext('2d'); c.scale(S2, S2);
+  if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
+  const F = (w, sz) => w + ' ' + sz + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  const G = '#22c55e', RD = '#d9776c', T = '#eef5ef', HN = '#7f8f84', Y = '#facc15';
+  const fit = (t, w) => { t = String(t || ''); while (c.measureText(t).width > w && t.length > 3) t = t.slice(0, -2) + '…'; return t; };
+  c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
+  c.fillStyle = T; c.font = F(800, 22); c.fillText('Лиды · ' + R.title.toLowerCase(), P + 8, 50);
+  c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText(L.length + ' ' + plural(L.length, 'лид', 'лида', 'лидов') + ' · на ' + dateLabel(TODAY) + ', ' + WD[utc(TODAY).getUTCDay()], W - P - 8, 50); c.textAlign = 'left';
+  const gx = P + 8, gw = W - 2 * P - 16, cols = [gx + 14, 380, 600, 800];
+  let y = TOP;
+  c.fillStyle = HN; c.font = F(600, 11); ['КОМПАНИЯ', 'КОНТАКТ', 'ШАГ', 'ДАТА'].forEach((t, i) => c.fillText(t, i ? cols[i] : gx, y)); y += 12;
+  if (!L.length) { c.fillStyle = HN; c.font = F(500, 15); c.fillText('Лидов нет', gx, y + 24); }
+  items.forEach(it => {
+    if (it.t === 'mpp') {
+      c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(gx - 6, y + 4, gw + 12, 32, 10); c.fill();
+      c.fillStyle = T; c.font = F(800, 15); c.fillText(inbWho(d, it.k === 'none' ? null : Number(it.k)).toUpperCase(), gx + 6, y + 26);
+      c.fillStyle = it.late ? RD : HN; c.font = F(500, 13); c.textAlign = 'right'; c.fillText(it.n + ' ' + plural(it.n, 'лид', 'лида', 'лидов') + (it.late ? ' · просрочено ' + it.late : ''), W - P - 14, y + 26); c.textAlign = 'left';
+    } else if (it.t === 'row') {
+      const x = it.x, g = inbGroup(x);
+      c.strokeStyle = '#1f2a23'; c.lineWidth = 1; c.beginPath(); c.moveTo(gx, y + 0.5); c.lineTo(W - P - 8, y + 0.5); c.stroke();
+      c.fillStyle = T; c.font = F(600, 14); c.fillText(fit(x.company || 'Без названия', cols[1] - cols[0] - 16), cols[0], y + 20);
+      c.fillStyle = HN; c.font = F(500, 13); c.fillText(fit([x.contact, x.phone ? fmtPhone(x.phone) : ''].filter(Boolean).join(' · '), cols[2] - cols[1] - 14), cols[1], y + 20);
+      const st = g ? inbStep(x) + (x.st === 'ндз' && x.tries ? ' · НДЗ ×' + x.tries : '') : INB_LBL[x.st];
+      c.fillStyle = x.st === 'продажа' ? G : ['отказ', 'без продажи', 'нет связи'].includes(x.st) ? HN : x.st === 'ндз' ? Y : T; c.font = F(600, 13); c.fillText(fit(st, cols[3] - cols[2] - 12), cols[2], y + 20);
+      const dt = g ? (x.next ? (x.next === TODAY ? 'сегодня' : shortDate(x.next)) : 'без даты') : x.at ? shortDate(x.at) : shortDate(x.date);
+      c.fillStyle = g === 'late' ? RD : g === 'today' ? T : HN; c.font = F(600, 14); c.fillText(dt, cols[3], y + 20);
+    }
+    y += hOf(it);
+  });
+  return cv;
 }
 // Картинка: воронка лидов за месяц и разбивка по МПП
 function drawInb(d) {
