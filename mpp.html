@@ -437,6 +437,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .irow[data-irow]{cursor:pointer}.irow.on{background:var(--tabon);border-radius:10px}.ifh{margin-bottom:4px}.ifh .idel{font-size:12px}
 .inar{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer}.inar b{font-weight:600}
 .inx{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer;display:inline-block}.inx.late{color:var(--red)}.inx i{font-style:normal;color:var(--hint);font-size:12px}.no-btn{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.lead.inb{cursor:pointer}.inote{margin-top:5px;font-size:13px;color:var(--text);opacity:.85;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcbox textarea{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:16px;outline:none;resize:vertical}.fcbox .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.ihist{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card2)}.ihl{display:flex;gap:8px;font-size:13px;padding:3px 0;color:var(--hint)}.ihl i{font-style:normal;white-space:nowrap;opacity:.8}.ihl.c span{color:var(--text)}
 </style>
 </head>
 <body>
@@ -1761,6 +1762,46 @@ function inbDateForm(d, x, mode) {
   ov.querySelector('[data-x="1"]').onclick = () => { const v = ov.querySelector('[data-f="d"]').value; if (!v) { toast('Выберите дату'); return; } go(v); };
   const cl = ov.querySelector('[data-close]'); if (cl) cl.onclick = () => { close(); inbSet(d, x, { st: 'нет связи' }); };
 }
+const nowHm = () => { const n = new Date(Date.now() + 5 * 3600e3); return String(n.getUTCDate()).padStart(2, '0') + '.' + String(n.getUTCMonth() + 1).padStart(2, '0') + ' ' + String(n.getUTCHours()).padStart(2, '0') + ':' + String(n.getUTCMinutes()).padStart(2, '0'); };
+function inbLastNote(x) { const m = String(x.hist || '').split('\n').reverse().map(l => l.match(/💬\s*(.+)$/)).find(Boolean); return m ? m[1] : ''; }
+// Карточка лида: правка данных, дата следующего шага, комментарий, история, закрыть отказом
+function inbCardForm(d, x) {
+  const open = INB_OPEN.includes(x.st);
+  const opts = [['', 'не распределён'], ['0', 'РГП (себе)']].concat(d.mpp.filter(m => m.active || m.id === x.id).map(m => [String(m.id), mppFirst(m.name)]))
+    .map(o => '<option value="' + o[0] + '"' + (o[0] === (x.id === null || x.id === undefined ? '' : String(x.id)) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+  const hist = String(x.hist || '').split('\n').filter(Boolean).reverse()
+    .map(l => { const m = l.match(/^(\d\d\.\d\d \d\d:\d\d)\s+(.*)$/) || [l, '', l]; return '<div class="ihl' + (/💬/.test(m[2]) ? ' c' : '') + '"><i>' + esc(m[1]) + '</i><span>' + esc(m[2]) + '</span></div>'; }).join('');
+  const closeSt = x.st === 'проведена' ? 'без продажи' : 'отказ';
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="lt"><div class="addh">Лид · пришёл ' + shortDate(x.date) + (x.channel ? ' · ' + esc(x.channel) : '') + '</div><span class="ist ' + (INB_K[x.st] ? 'k-' + INB_K[x.st] : '') + '">' + INB_LBL[x.st] + (x.st === 'ндз' && x.tries > 1 ? ' ×' + x.tries : '') + '</span></div>' +
+    '<label>Компания</label><input data-f="company" value="' + esc(x.company || '') + '">' +
+    '<div class="fg2"><div><label>Контакт</label><input data-f="contact" value="' + esc(x.contact || '') + '"></div><div><label>Телефон' + (x.phone ? ' · <a class="itel" href="tel:' + esc(telOf(x.phone)) + '">позвонить</a>' : '') + '</label><input data-f="phone" inputmode="tel" value="' + esc(x.phone ? fmtPhone(x.phone) : '') + '"></div></div>' +
+    '<label>Описание</label><textarea data-f="desc" rows="3">' + esc(x.desc || '') + '</textarea>' +
+    '<div class="fg2"><div><label>МПП</label><select data-f="mpp">' + opts + '</select></div>' +
+    (open && !inbHandled(x) ? '<div><label>' + esc(inbStep(x)) + ' · дата</label><input type="date" data-f="next" value="' + esc(x.next || '') + '"></div>' : '<div></div>') + '</div>' +
+    '<label>Комментарий</label><textarea data-f="note" rows="2" placeholder="Что обсудили, когда перезвонить…"></textarea>' +
+    (hist ? '<label>История</label><div class="ihist">' + hist + '</div>' : '') +
+    (open ? '<button class="btn no-btn" data-close="1" style="width:100%;margin-top:14px">Закрыть лид: ' + (closeSt === 'отказ' ? 'отказ' : 'без продажи') + '</button>' : '') +
+    '<div class="addbtns" style="margin-top:12px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Сохранить</button></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  const g = k => { const el = ov.querySelector('[data-f="' + k + '"]'); return el ? el.value.trim() : undefined; };
+  const diff = () => {
+    const f = {};
+    ['company', 'contact', 'desc'].forEach(k => { if (g(k) !== String(x[k] || '').trim()) f[k] = g(k); });
+    if (g('phone').replace(/\D/g, '') !== String(x.phone || '').replace(/\D/g, '')) f.phone = g('phone');
+    const mv = g('mpp'), cur = x.id === null || x.id === undefined ? '' : String(x.id); if (mv !== cur) f.mpp = mv === '' ? null : Number(mv);
+    const nx = g('next'); if (nx !== undefined && nx !== (x.next || '')) f.next = nx;
+    if (g('note')) f.note = g('note');
+    return f;
+  };
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelector('[data-x="1"]').onclick = () => { const f = diff(); close(); if (Object.keys(f).length) inbSet(d, x, Object.assign(f, { _card: 1 })); };
+  const cb = ov.querySelector('[data-close]'); if (cb) cb.onclick = () => {
+    tg.showConfirm('Закрыть лид «' + (x.company || x.phone) + '» — ' + (closeSt === 'отказ' ? 'отказ' : 'без продажи') + '?', ok => { if (!ok) return; const f = diff(); delete f.next; close(); inbSet(d, x, Object.assign(f, { st: closeSt, _card: 1 })); });
+  };
+}
 function inbBoardHtml(d) {
   const all = d.inb || [], mon = all.filter(x => x.date.slice(0, 7) === d.month), s = inbStats(mon);
   let h = '<div class="card dash"><div class="dash-h"><b>Лиды · ' + monthLabel(d.month) + '</b></div><div class="ifun">' +
@@ -1798,6 +1839,7 @@ function inbBoardHtml(d) {
     return '<div class="lead inb" data-iid="' + x.iid + '"><div class="lt"><b>' + esc(x.company || 'Без названия') + '</b><span class="ist ' + (INB_K[x.st] ? 'k-' + INB_K[x.st] : '') + '">' + INB_LBL[x.st] + (x.st === 'ндз' && x.tries > 1 ? ' ×' + x.tries : '') + '</span></div>' +
     '<div class="ls"><span>' + esc(x.contact || '') + (x.phone ? (x.contact ? ' · ' : '') + '<a class="itel" href="tel:' + esc(telOf(x.phone)) + '">' + fmtPhone(x.phone) + '</a>' : '') + '</span><span class="hint">пришёл ' + shortDate(x.date) + '</span></div>' +
     (x.desc ? '<div class="idesc">' + esc(x.desc) + '</div>' : '') +
+    (inbLastNote(x) ? '<div class="inote">💬 ' + esc(inbLastNote(x)) + '</div>' : '') +
     (g ? '<div class="inx' + (g === 'late' ? ' late' : '') + '" data-inext="1">' + inbStep(x) + ' · ' + (x.next ? (x.next === TODAY ? 'сегодня' : shortDate(x.next)) : 'без даты') + ' <i>✎</i></div>' : '') +
     (x.nar ? '<div class="inar" data-iopen="' + x.nar + '">Наработка: <b>' + esc(x.narSt || 'в работе') + '</b>' + (() => { const y = (d.leads || []).find(z => z.lid === x.nar); return y ? ' · ' + (num(y.vol) ? 'объём ' + mK(y.vol) : 'объём —') + (y.st === 'в работе' && y.due ? ' · решение ' + shortDate(y.due) : '') : ''; })() + ' ›</div>' : '') +
     '<div class="ls"><span class="hint">' + esc(x.channel || '') + '</span><span><select class="isel" data-imp="' + x.iid + '">' + opts(x) + '</select> <button class="idel" data-idel="' + x.iid + '" aria-label="Удалить">✕</button></span></div>' +
@@ -1860,10 +1902,12 @@ function inbSaleForm(d, x, id) {
   };
 }
 async function inbSet(d, x, f) {
-  const wasSt = x.st;
+  const wasSt = x.st, card = f._card; delete f._card;
   if ('st' in f) { x.st = f.st; x.at = f.st === 'новый' ? '' : TODAY; if (f.st === 'ндз') x.tries = (x.tries || 0) + 1; x.next = !INB_OPEN.includes(f.st) ? '' : 'next' in f ? f.next : f.st === 'новый' ? x.date : TODAY; }
   else if ('next' in f) x.next = f.next;
   if ('mpp' in f) x.id = f.mpp;
+  ['company', 'contact', 'phone', 'desc'].forEach(k => { if (k in f) x[k] = f[k]; });
+  if (f.note) x.hist = (x.hist ? x.hist + '\n' : '') + nowHm() + ' 💬 ' + f.note;
   // «без продажи» закрывает и связанную наработку (сервер делает то же)
   if (x.nar && (f.st === 'без продажи' || f.st === 'отказ')) { const y = (d.leads || []).find(z => z.lid === x.nar); if (y && y.st === 'в работе') { y.st = 'отказ'; y.at = TODAY; } x.narSt = 'отказ'; }
   cachePut(d.month, d); haptic('success'); render();
@@ -1872,7 +1916,7 @@ async function inbSet(d, x, f) {
     // встреча проведена → +1 к встречам МПП в факте дня
     const mid = x.id, cm = TODAY.slice(0, 7);
     if (mid && f.st === 'проведена' && wasSt !== 'проведена') { const a = await addToDayFact(D[cm] || d, TODAY, mid, 0, 0, 1); if (a) toast('Встреча проведена · в факт дня ' + mppFirst((d.mpp.find(m => m.id === mid) || {}).name || '') + ' +1'); return; }
-    if ('st' in f) toast(INB_LBL[f.st] + (x.next && INB_OPEN.includes(f.st) ? ' · ' + inbStep(x) + ' ' + shortDate(x.next) : '') + ' · ' + (x.company || x.phone)); else if ('next' in f) toast('Перенесено на ' + shortDate(f.next)); }
+    if (card) toast(INB_OPEN.includes(x.st) ? 'Лид сохранён' : 'Лид закрыт: ' + INB_LBL[x.st]); else if ('st' in f) toast(INB_LBL[f.st] + (x.next && INB_OPEN.includes(f.st) ? ' · ' + inbStep(x) + ' ' + shortDate(x.next) : '') + ' · ' + (x.company || x.phone)); else if ('next' in f) toast('Перенесено на ' + shortDate(f.next)); }
   catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
   finally { busy(-1); safeRender(); }
 }
@@ -1917,6 +1961,10 @@ function bindInb(d) {
     if (st === 'ндз') return inbDateForm(d, x, 'ndz');
     if (st === 'встреча') return inbDateForm(d, x, 'meet');
     if (x.st !== st) inbSet(d, x, { st });
+  });
+  document.querySelectorAll('.lead.inb').forEach(el => el.onclick = e => {
+    if (e.target.closest('button,select,a,[data-inext],[data-iopen]')) return;
+    const x = (d.inb || []).find(y => y.iid === Number(el.dataset.iid)); if (x) inbCardForm(d, x);
   });
   document.querySelectorAll('.lead.inb [data-inext]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbDateForm(d, x, 'move'); });
   document.querySelectorAll('.lead.inb [data-inar]').forEach(b => b.onclick = () => { const x = find(b); if (x) inbMppThen(d, x, id => leadForm(d, id, null, TODAY, { company: x.company, inb: x.iid, inbWas: x.st })); });
