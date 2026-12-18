@@ -447,6 +447,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .fweak{margin-top:8px;font-size:13px;color:var(--red)}.fweak b{color:var(--red)}
 .frw.f6{grid-template-columns:1.3fr repeat(5,minmax(0,.8fr))}.frw .weak b,.frw .weak i{color:var(--red)}
 .mdates{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:-2px 2px 10px;font-size:13px;color:var(--hint)}.mdates .fold{margin-left:auto;padding:2px 8px}.mdsoon{color:var(--yellow)}
+.tsth{display:flex;width:100%;justify-content:space-between;align-items:baseline;background:none;border:0;padding:0;color:var(--text);font:inherit;cursor:pointer;text-align:left}.tstat .tsth+.tsr{margin-top:10px}
 </style>
 </head>
 <body>
@@ -658,7 +659,8 @@ function tabStatsHtml(d) {
   const t = d.tabStats; if (!t || !t.since) return '';
   const rows = Object.keys(TAB_NAMES).map(k => [TAB_NAMES[k], (t.c || {})[k] || 0, (t.last || {})[k] || '']).sort((a, b) => b[1] - a[1]);
   const mx = Math.max(1, ...rows.map(r => r[1]));
-  return '<div class="card tstat"><div class="mpp"><b>Чем пользуюсь</b><span class="hint">с ' + shortDate(t.since) + '</span></div>' +
+  if (!S.tstatOpen) return '<div class="card tstat"><button class="tsth" id="tsTog"><b>Чем пользуюсь</b><span class="hint">с ' + shortDate(t.since) + ' ▾</span></button></div>';
+  return '<div class="card tstat"><button class="tsth" id="tsTog"><b>Чем пользуюсь</b><span class="hint">с ' + shortDate(t.since) + ' ▴</span></button>' +
     rows.map(r => '<div class="tsr"><span>' + esc(r[0]) + '</span><i><em style="width:' + Math.round(r[1] / mx * 100) + '%"></em></i><b>' + r[1] + '</b><small>' + (r[2] ? shortDate(r[2]) : '—') + '</small></div>').join('') +
     '<div class="hint" style="margin-top:6px">Сколько раз открывали экран (раз за запуск приложения) и когда последний раз. Что почти не открывается — кандидат спрятать.</div></div>';
 }
@@ -3009,6 +3011,7 @@ function renderRg() {
   }
   h += tabStatsHtml(d);
   $('#app').innerHTML = h;
+  const tsT = $('#tsTog'); if (tsT) tsT.onclick = () => { S.tstatOpen = !S.tstatOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
   const dueIn = $('#tDue');
   document.querySelectorAll('.kseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value; rgKind = b.dataset.kind; render(); $('#tText').value = txt; });
   document.querySelectorAll('.whoseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value, du = $('#tDue') ? $('#tDue').value : '', tm = $('#tTime') ? $('#tTime').value : ''; rgWho = b.dataset.who; render(); $('#tText').value = txt; if ($('#tDue')) $('#tDue').value = du; if ($('#tTime')) $('#tTime').value = tm; if (rgWho === 'mpp' && $('#tWho') && !rgWhoId) $('#tWho').focus(); });
