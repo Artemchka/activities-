@@ -979,7 +979,7 @@ function newcPicker(d, date, id) {
       ([num(x.vol) ? 'объём ' + mK(x.vol) : '', num(x.pay) ? 'опл ' + mK(x.pay) : '', x.due ? 'решение ' + shortDate(x.due) : ''].filter(Boolean).join(' · ') || 'наработка') + '</small></button>').join('') + '</div>'
       : '<div class="hint" style="margin-top:10px">Наработок в работе у МПП нет.</div>') +
     '<button class="btn out" data-x="0" style="margin-top:14px;background:transparent;color:var(--text);border:1.5px solid var(--bd)">Отмена</button>' +
-    '<div class="hint" style="text-align:center;margin-top:8px">Клиент засчитается в «Новые» и в наработки со статусом «согласие»</div></div>';
+    '<div class="hint" style="text-align:center;margin-top:8px">Клиент засчитается в «Новые», в наработки со статусом «согласие», а его объём и оплаты прибавятся к факту дня</div></div>';
   document.body.appendChild(ov);
   const close = () => ov.remove();
   ov.onclick = e => { if (e.target === ov) close(); };
@@ -987,20 +987,25 @@ function newcPicker(d, date, id) {
   const form = ov.querySelector('.nform'), nb = ov.querySelector('[data-x="new"]');
   nb.onclick = () => { form.hidden = false; nb.hidden = true; const i = form.querySelector('[data-f="company"]'); i.focus(); setTimeout(() => i.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250); };
   if (!open.length) nb.onclick();
-  const send = async (body, local) => {
+  const send = async (body, local, vol, pay) => {
     close(); local();
     const cur = newcOf(d, date, id);
     d.newc = (d.newc || []).filter(c => !(c.date === date && c.id === id)); d.newc.push({ date, id, count: cur + 1 });
     cachePut(d.month, d); haptic('success'); safeRender();
     busy(1);
-    try { const j = await api('newcLead', Object.assign({ month: d.month, date, id }, body)); j._fresh = true; accept(j); toast('Новый клиент засчитан'); api('rebuild', { month: d.month }).catch(() => {}); }
+    try {
+      const j = await api('newcLead', Object.assign({ month: d.month, date, id }, body)); j._fresh = true; accept(j);
+      const added = await addToDayFact(D[d.month] || d, date, id, vol, pay);
+      toast('Новый клиент засчитан' + (added ? ' · факт дня +' + added : ''));
+      api('rebuild', { month: d.month }).catch(() => {});
+    }
     catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
     finally { busy(-1); safeRender(); }
   };
   ov.querySelectorAll('.nlist [data-lid]').forEach(b => b.onclick = () => {
     const x = (d.leads || []).find(y => y.lid === Number(b.dataset.lid)); if (!x) return;
     // наработка ещё сохраняется (нет номера) — сервер найдёт её по названию
-    send(x.lid > 0 ? { lid: x.lid } : { fields: { company: x.company, vol: x.vol, pay: x.pay } }, () => { x.st = 'согласие'; x.at = date; });
+    send(x.lid > 0 ? { lid: x.lid } : { fields: { company: x.company, vol: x.vol, pay: x.pay } }, () => { x.st = 'согласие'; x.at = date; }, x.vol, x.pay);
   });
   ov.querySelector('[data-x="1"]').onclick = () => {
     const g = k => ov.querySelector('[data-f="' + k + '"]').value.trim();
@@ -1008,14 +1013,39 @@ function newcPicker(d, date, id) {
     const vol = g('vol') === '' ? 0 : parseNum(g('vol')), pay = g('pay') === '' ? 0 : parseNum(g('pay'));
     if (isNaN(vol) || isNaN(pay)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; }
     const fields = { company, vol, pay };
-    send({ fields }, () => { d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, due: '', st: 'согласие', at: date }, fields)]); });
+    send({ fields }, () => { d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, due: '', st: 'согласие', at: date }, fields)]); }, vol, pay);
   };
 }
 // «−» у «Новый»: отменяем и согласие по наработке этого дня — созданную в этот же день удаляем, более раннюю возвращаем в работу
-function undoNewcLead(d, date, id) {
+async function undoNewcLead(d, date, id) {
   const x = (d.leads || []).filter(l => l.id === id && l.st === 'согласие' && l.at === date).sort((a, b) => b.lid - a.lid)[0];
   if (!x) return;
-  if (x.date === date) leadDel(d, x); else leadSave(d, x, { st: 'в работе' });
+  const vol = num(x.vol), pay = num(x.pay);
+  await (x.date === date ? leadDel(d, x) : leadSave(d, x, { st: 'в работе' }));
+  await addToDayFact(D[d.month] || d, date, id, -vol, -pay);
+}
+// Новый клиент → его объём и оплаты в факт дня этого МПП (отмена «−» вычитает обратно, не ниже нуля).
+// Если строка МПП сейчас редактируется — прибавляем к введённым цифрам и сохраняем вместе с ней.
+async function addToDayFact(d, date, id, dv, dp) {
+  dv = num(dv); dp = num(dp); if (!dv && !dp) return '';
+  const f = (d.facts || []).find(x => x.date === date && x.id === id) || {};
+  const dr = drafts.fact[date] && drafts.fact[date][id];
+  const cur = k => dr && k in dr && !isNaN(parseNum(dr[k])) ? parseNum(dr[k]) || 0 : num(f[k]);
+  const vol = Math.max(0, cur('vol') + dv), pay = Math.max(0, cur('pay') + dp);
+  const what = [dv ? 'объём ' + mK(Math.abs(dv)) : '', dp ? 'опл ' + mK(Math.abs(dp)) : ''].filter(Boolean).join(', ');
+  if (dr) {
+    dr.vol = fmtIn(vol); dr.pay = fmtIn(pay);
+    if (S.factDate === date) { clearTimeout(autoT); await saveFacts(); } else safeRender();
+    return what;
+  }
+  const item = { id, meet: num(f.meet), vol, pay };
+  ['spec', 'pps'].forEach(k => { if (k in f) item[k] = num(f[k]); });
+  d.facts = (d.facts || []).filter(x => !(x.date === date && x.id === id)).concat([Object.assign({}, f, item, { date })]);
+  cachePut(d.month, d); safeRender();
+  busy(1);
+  try { const j = await api('facts', { date, items: [item], planItems: [], groupCalls: null }); j._fresh = true; accept(j); return what; }
+  catch (e) { toast('Факт дня не обновился: ' + e.message); d._fresh = false; load(d.month, true); return ''; }
+  finally { busy(-1); safeRender(); }
 }
 function bumpNewc(d, date, id, delta) {
   d.newc = d.newc || [];
