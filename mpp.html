@@ -542,6 +542,8 @@ async function dlgSync(date) {
 // изменение у себя, а свежий месяц подтягивает фоном, когда сохранения закончатся
 const LIGHT = ['facts', 'leadSet', 'leadDel', 'newc', 'po', 'poNote', 'plans', 'agrSet', 'paysSet', 'pauseSet', 'inbSet', 'inbDel'];
 let inflightW = 0;
+// После этих сохранений месяц заново не подтягиваем: всё, что они меняют, приложение уже показало у себя
+const NOREF = ['inbSet', 'inbDel'];
 async function api(action, body) {
   const light = LIGHT.includes(action);
   if (light) inflightW++;
@@ -552,13 +554,14 @@ async function api(action, body) {
     });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Ошибка');
+    if (j.light && NOREF.includes(action)) j.noref = true;
     return j;
   } finally { if (light) inflightW--; }
 }
 const bgT = {};
 function bgRefresh(month) {
   clearTimeout(bgT[month]);
-  bgT[month] = setTimeout(() => { if (inflightW > 0) return bgRefresh(month); if (D[month]) D[month]._fresh = false; load(month, true); }, 2500);
+  bgT[month] = setTimeout(() => { if (inflightW > 0) return bgRefresh(month); if (D[month]) D[month]._fresh = false; load(month, true, true); }, 2500);
 }
 // План встреч на месяц всегда = 3 встречи в день × рабочие дни месяца
 function normMeet(j) {
@@ -568,18 +571,18 @@ function normMeet(j) {
   return j;
 }
 function accept(j) {
-  if (j.light) { if (j.today && j.today !== TODAY) TODAY = j.today; if (D[j.month]) { D[j.month]._fresh = true; cachePut(j.month, D[j.month]); } bgRefresh(j.month); return; }
+  if (j.light) { if (j.today && j.today !== TODAY) TODAY = j.today; if (D[j.month]) { D[j.month]._fresh = true; cachePut(j.month, D[j.month]); } if (!j.noref) bgRefresh(j.month); return; }
   normMeet(j);
   D[j.month] = j; cachePut(j.month, j);
   if (j.today && j.today !== TODAY) TODAY = j.today;
 }
-async function load(month, force) {
+async function load(month, force, quiet) {   // quiet: фоновое обновление — без «Обновляю…» и без сообщений об ошибке
   if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
   if (loading[month] || (D[month] && D[month]._fresh && !force)) return;
-  loading[month] = true; busy(1);
+  loading[month] = true; if (!quiet) busy(1);
   try { const j = await api('month', { month }); j._fresh = true; accept(j); }
-  catch (e) { if (/доступ/i.test(e.message)) gate('Нет доступа. Попросите добавить ваш Telegram ID в бота.'); else toast('Не удалось обновить: ' + e.message); }
-  finally { loading[month] = false; busy(-1); safeRender(); }
+  catch (e) { if (/доступ/i.test(e.message)) gate('Нет доступа. Попросите добавить ваш Telegram ID в бота.'); else if (!quiet) toast('Не удалось обновить: ' + e.message); }
+  finally { loading[month] = false; if (!quiet) busy(-1); safeRender(); }
 }
 let pendingRender = false;
 function safeRender() {
