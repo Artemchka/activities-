@@ -552,12 +552,12 @@ async function dlgSync(date) {
 // Сохранения, после которых сервер отвечает коротким «ok», не пересчитывая месяц: приложение уже показало
 // изменение у себя, а свежий месяц подтягивает фоном, когда сохранения закончатся
 const LIGHT = ['facts', 'leadSet', 'leadDel', 'newc', 'po', 'poNote', 'plans', 'agrSet', 'paysSet', 'inbSet', 'inbDel'];
-let inflightW = 0;
+let inflightW = 0, wGen = 0;   // wGen растёт с каждым сохранением: ответ месяца, начатый до сохранения, устарел
 // После этих сохранений месяц заново не подтягиваем: всё, что они меняют, приложение уже показало у себя
 const NOREF = ['inbSet', 'inbDel'];
 async function api(action, body) {
   const light = LIGHT.includes(action);
-  if (light) inflightW++;
+  if (light) { inflightW++; wGen++; }
   try {
     const r = await fetch(API, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -591,7 +591,13 @@ async function load(month, force, quiet) {   // quiet: фоновое обнов
   if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
   if (loading[month] || (D[month] && D[month]._fresh && !force)) return;
   loading[month] = true; if (!quiet) busy(1);
-  try { const j = await api('month', { month }); j._fresh = true; accept(j); }
+  const g0 = wGen;
+  try {
+    const j = await api('month', { month });
+    // пока месяц грузился, что-то сохранили — этот ответ старее экрана: не применяем, подтянем ещё раз после сохранений
+    if (wGen !== g0 || inflightW > 0) { bgRefresh(month); return; }
+    j._fresh = true; accept(j);
+  }
   catch (e) { if (/доступ/i.test(e.message)) gate('Нет доступа. Попросите добавить ваш Telegram ID в бота.'); else if (!quiet) toast('Не удалось обновить: ' + e.message); }
   finally { loading[month] = false; if (!quiet) busy(-1); safeRender(); }
 }
