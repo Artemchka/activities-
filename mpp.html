@@ -424,6 +424,15 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .lmvo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}.lmvo .btn{min-height:0;padding:10px 4px;font-size:14px;display:flex;flex-direction:column;gap:2px}.lmvo .btn small{color:var(--hint);font-size:12px;font-weight:400}.lmvo.lmp{grid-template-columns:1fr 1fr}
 .lbshare{width:100%;margin:-2px 0 12px}
 .rseg.two{grid-template-columns:1fr 1fr}.rseg.two button{grid-column:auto}.svsrc{margin-top:8px;font-size:12px}
+.rseg.three{grid-template-columns:1fr 1fr 1fr}.rseg.three button{grid-column:auto}
+.ifun{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ifun>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;min-width:0}.ifun span{font-size:12px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ifun b{font-size:24px;line-height:30px}.ifun i{font-style:normal;font-size:11px;color:var(--hint)}.ifun .ok b{color:var(--green)}
+.irow{display:grid;grid-template-columns:1.7fr repeat(4,1fr);padding:9px 0;border-top:1px solid var(--line);text-align:center;align-items:center}.irow span:first-child{text-align:left;font-weight:600}.irow.ih{font-size:12px;color:var(--hint);border-top:0;padding-top:2px}.irow .g{color:var(--green);font-weight:700}
+.lead.inb{cursor:default}.idesc{font-size:13px;color:var(--hint);margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.isel{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:13px;max-width:170px}.idel{background:none;border:0;color:var(--hint);font-size:14px;padding:4px 2px 4px 6px}
+.ist{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--line);color:var(--hint);white-space:nowrap}.ist.k-sale{background:var(--sg);color:var(--green)}.ist.k-bad{color:var(--red)}.ist.k-meet{color:var(--accent)}.ist.k-warn{color:var(--yellow)}
+.itel{color:var(--accent);text-decoration:none}.lbtn.l1{grid-template-columns:1fr}
+.lbq .btn{flex:1}
+.fcbox textarea,.fcbox select{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px}.fcbox textarea{resize:vertical;min-height:120px}
 </style>
 </head>
 <body>
@@ -528,7 +537,7 @@ async function dlgSync(date) {
 }
 // Сохранения, после которых сервер отвечает коротким «ok», не пересчитывая месяц: приложение уже показало
 // изменение у себя, а свежий месяц подтягивает фоном, когда сохранения закончатся
-const LIGHT = ['facts', 'leadSet', 'leadDel', 'newc', 'po', 'poNote', 'plans', 'agrSet', 'paysSet', 'pauseSet'];
+const LIGHT = ['facts', 'leadSet', 'leadDel', 'newc', 'po', 'poNote', 'plans', 'agrSet', 'paysSet', 'pauseSet', 'inbSet', 'inbDel'];
 let inflightW = 0;
 async function api(action, body) {
   const light = LIGHT.includes(action);
@@ -1677,6 +1686,153 @@ function bindLeadsBoard(d) {
   if ($('#lcNext')) $('#lcNext').onclick = () => { S.lcalM = shiftMonth(lcm, 1); S.lcalDay = null; render(); };
   bindLeadRows(d, document);
 }
+// ===== Итоги → Лиды: входящие лиды из чата WhatsApp (их пересылают боту, он спрашивает, кому отдать) =====
+const INB_LBL = { 'новый': 'новый', 'ндз': 'НДЗ', 'отказ': 'отказ при звонке', 'встреча': 'встреча назначена', 'проведена': 'встреча проведена', 'продажа': 'продажа', 'без продажи': 'без продажи' };
+const INB_K = { 'новый': '', 'ндз': 'warn', 'отказ': 'bad', 'встреча': 'meet', 'проведена': 'meet', 'продажа': 'sale', 'без продажи': 'bad' };
+function inbStats(list) {
+  const c = a => list.filter(x => a.includes(x.st)).length;
+  return { n: list.length, fresh: c(['новый']), ndz: c(['ндз']), no: c(['отказ']), set: c(['встреча', 'проведена', 'продажа', 'без продажи']),
+    held: c(['проведена', 'продажа', 'без продажи']), sale: c(['продажа']), free: list.filter(x => x.id === null || x.id === undefined).length };
+}
+const inbWho = (d, id) => id === null || id === undefined ? 'Не распределён' : id === 0 ? 'РГП' : mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
+const inbKey = x => x.id === null || x.id === undefined ? 'none' : String(x.id);
+const fmtPhone = p => { const m = String(p).match(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/); return m ? '+7 ' + m[1] + ' ' + m[2] + '-' + m[3] + '-' + m[4] : p; };
+const pcT = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+function inbBoardHtml(d) {
+  const all = d.inb || [], mon = all.filter(x => x.date.slice(0, 7) === d.month), s = inbStats(mon);
+  let h = '<div class="card dash"><div class="dash-h"><b>Лиды · ' + monthLabel(d.month) + '</b></div><div class="ifun">' +
+    [['Лидов', s.n, 'за месяц'], ['Отказ', s.no, pcT(s.no, s.n) + ' при звонке'], ['НДЗ', s.ndz, pcT(s.ndz, s.n)],
+     ['Назначено', s.set, pcT(s.set, s.n) + ' от лидов'], ['Проведено', s.held, pcT(s.held, s.set) + ' от назнач.'], ['Продажи', s.sale, pcT(s.sale, s.held) + ' от провед.']]
+      .map(([l, v, p], i) => '<div class="' + (i === 5 && v ? 'ok' : '') + '"><span>' + l + '</span><b>' + v + '</b><i>' + p + '</i></div>').join('') + '</div>' +
+    (s.fresh || s.free ? '<div class="hint" style="margin-top:8px">' + [s.fresh ? 'не обработано: ' + s.fresh : '', s.free ? 'не распределено: ' + s.free : ''].filter(Boolean).join(' · ') + '</div>' : '') +
+    '<div class="hint" style="margin-top:6px">Лид из WhatsApp: зажмите сообщение → «Поделиться» → Telegram → бот</div></div>';
+  h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost" id="inbShare">Отправить в бот</button></div>';
+  const ids = [...new Set(mon.map(inbKey))];
+  if (ids.length) {
+    h += '<div class="card"><div class="mpp"><b>По МПП</b><span class="hint">пришли в этом месяце</span></div><div class="irow ih"><span></span><span>Лиды</span><span>Назн.</span><span>Пров.</span><span>Прод.</span></div>';
+    ids.map(k => ({ k, s: inbStats(mon.filter(x => inbKey(x) === k)) })).sort((a, b) => b.s.n - a.s.n).forEach(r => {
+      h += '<div class="irow"><span>' + esc(inbWho(d, r.k === 'none' ? null : Number(r.k))) + '</span><span>' + r.s.n + '</span><span>' + r.s.set + '</span><span>' + r.s.held + '</span><span class="' + (r.s.sale ? 'g' : '') + '">' + r.s.sale + '</span></div>';
+    });
+    h += '</div>';
+  }
+  const F = S.inbF || 'work', M = S.inbM || 'all';
+  const G = { work: ['новый', 'ндз', 'встреча', 'проведена'], fresh: ['новый'], ndz: ['ндз'], meet: ['встреча'], held: ['проведена'], done: ['продажа', 'без продажи', 'отказ'] };
+  const pool = k => (k === 'done' ? mon : all).filter(x => G[k].includes(x.st));
+  const byM = a => M === 'all' ? a : a.filter(x => inbKey(x) === M);
+  h += '<div class="lchips">' + [['work', 'В работе'], ['fresh', 'Новые'], ['ndz', 'НДЗ'], ['meet', 'Встречи'], ['held', 'Проведены'], ['done', 'Закрыты']]
+    .map(c => '<button class="lchip' + (F === c[0] ? ' on' : '') + '" data-inf="' + c[0] + '">' + c[1] + ' <b>' + byM(pool(c[0])).length + '</b></button>').join('') + '</div>';
+  const mk = [['all', 'Все'], ['none', 'Не распределены'], ['0', 'РГП']].concat(d.mpp.filter(m => m.active).map(m => [String(m.id), mppFirst(m.name)]));
+  h += '<div class="lchips">' + mk.map(c => '<button class="lchip' + (M === c[0] ? ' on' : '') + '" data-inmf="' + c[0] + '">' + esc(c[1]) + '</button>').join('') + '</div>';
+  const list = byM(pool(F)).sort((a, b) => F === 'done' ? (a.at < b.at ? 1 : -1) : (a.date < b.date ? -1 : a.date > b.date ? 1 : a.iid - b.iid));
+  const opts = x => [['', 'не распределён'], ['0', 'РГП (себе)']].concat(d.mpp.filter(m => m.active || m.id === x.id).map(m => [String(m.id), mppFirst(m.name)]))
+    .map(o => '<option value="' + o[0] + '"' + (o[0] === (x.id === null || x.id === undefined ? '' : String(x.id)) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+  const btns = x => {
+    const b = (st, t, c) => '<button class="' + c + '" data-ist="' + st + '">' + t + '</button>';
+    if (x.st === 'новый' || x.st === 'ндз') return '<div class="lbtn l3">' + b('отказ', 'Отказ', 'no') + b('ндз', 'НДЗ', 'mv') + b('встреча', 'Встреча', 'yes') + '</div>';
+    if (x.st === 'встреча') return '<div class="lbtn">' + b('отказ', 'Не состоялась', 'no') + b('проведена', 'Проведена', 'yes') + '</div>';
+    if (x.st === 'проведена') return '<div class="lbtn">' + b('без продажи', 'Без продажи', 'no') + b('продажа', 'Продажа', 'yes') + '</div>';
+    return '<div class="lbtn l1">' + b('новый', 'Вернуть в работу', 'mv') + '</div>';
+  };
+  h += '<div class="card">' + (list.length ? list.map(x => '<div class="lead inb" data-iid="' + x.iid + '"><div class="lt"><b>' + esc(x.company || 'Без названия') + '</b><span class="ist ' + (INB_K[x.st] ? 'k-' + INB_K[x.st] : '') + '">' + INB_LBL[x.st] + '</span></div>' +
+    '<div class="ls"><span>' + esc(x.contact || '') + (x.phone ? (x.contact ? ' · ' : '') + '<a class="itel" href="tel:' + esc(x.phone) + '">' + fmtPhone(x.phone) + '</a>' : '') + '</span><span class="hint">' + shortDate(x.date) + (x.at && x.st !== 'новый' ? ' → ' + shortDate(x.at) : '') + '</span></div>' +
+    (x.desc ? '<div class="idesc">' + esc(x.desc) + '</div>' : '') +
+    '<div class="ls"><span class="hint">' + esc(x.channel || '') + '</span><span><select class="isel" data-imp="' + x.iid + '">' + opts(x) + '</select> <button class="idel" data-idel="' + x.iid + '" aria-label="Удалить">✕</button></span></div>' +
+    btns(x) + '</div>').join('') : '<div class="hint">' + (all.length ? 'Таких лидов нет' : 'Лидов пока нет. Перешлите лид из WhatsApp боту или нажмите «+ Лид из текста».') + '</div>') + '</div>';
+  return h;
+}
+async function inbSet(d, x, f) {
+  if ('st' in f) { x.st = f.st; x.at = f.st === 'новый' ? '' : TODAY; }
+  if ('mpp' in f) x.id = f.mpp;
+  cachePut(d.month, d); haptic('success'); render();
+  busy(1);
+  try { const j = await api('inbSet', { month: d.month, iid: x.iid, fields: f }); j._fresh = true; accept(j); if ('st' in f) toast(INB_LBL[f.st] + ' · ' + (x.company || x.phone)); }
+  catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
+  finally { busy(-1); safeRender(); }
+}
+function inbAddForm(d) {
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">Лид из текста</div>' +
+    '<label>Вставьте сообщение из WhatsApp (можно несколько)</label><textarea data-f="text" rows="7" placeholder="Компания\nИмя\n+7 701 000 0000\nОписание\n…\nКанал\n…"></textarea>' +
+    '<label>Кому</label><select data-f="mpp"><option value="">распределю позже</option><option value="0">РГП (себе)</option>' + d.mpp.filter(m => m.active).map(m => '<option value="' + m.id + '">' + esc(mppFirst(m.name)) + '</option>').join('') + '</select>' +
+    '<div class="addbtns" style="margin-top:14px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Добавить</button></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelector('[data-x="1"]').onclick = async () => {
+    const text = ov.querySelector('[data-f="text"]').value.trim(), mpp = ov.querySelector('[data-f="mpp"]').value;
+    if (!text) { toast('Вставьте текст лида'); return; }
+    close(); busy(1);
+    try { const j = await api('inbAdd', { month: d.month, text, mpp }); j._fresh = true; accept(j); const r = j.inbRes || {}; haptic('success'); toast('Добавлено: ' + (r.added || 0) + (r.dupes ? ' · уже были: ' + r.dupes : '')); }
+    catch (e) { haptic('error'); toast(e.message); }
+    finally { busy(-1); safeRender(); }
+  };
+  setTimeout(() => ov.querySelector('[data-f="text"]').focus(), 30);
+}
+function bindInb(d) {
+  const sel = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} };
+  document.querySelectorAll('[data-inf]').forEach(el => el.onclick = () => { S.inbF = el.dataset.inf; sel(); render(); });
+  document.querySelectorAll('[data-inmf]').forEach(el => el.onclick = () => { S.inbM = el.dataset.inmf; sel(); render(); });
+  const find = el => (d.inb || []).find(y => y.iid === Number(el.closest('[data-iid]').dataset.iid));
+  document.querySelectorAll('.lead.inb [data-ist]').forEach(b => b.onclick = () => { const x = find(b); if (x && x.st !== b.dataset.ist) inbSet(d, x, { st: b.dataset.ist }); });
+  document.querySelectorAll('[data-imp]').forEach(s => s.onchange = () => { const x = find(s); if (x) inbSet(d, x, { mpp: s.value === '' ? null : Number(s.value) }); });
+  document.querySelectorAll('[data-idel]').forEach(b => b.onclick = () => {
+    const x = find(b); if (!x) return;
+    tg.showConfirm('Удалить лид «' + (x.company || x.phone) + '»?', async ok => {
+      if (!ok) return;
+      d.inb = d.inb.filter(y => y !== x); cachePut(d.month, d); render(); busy(1);
+      try { const j = await api('inbDel', { month: d.month, iid: x.iid }); j._fresh = true; accept(j); toast('Лид удалён'); }
+      catch (e) { toast('Не удалилось: ' + e.message); d._fresh = false; load(d.month, true); }
+      finally { busy(-1); safeRender(); }
+    });
+  });
+  const add = $('#inbAdd'); if (add) add.onclick = () => inbAddForm(d);
+  const sh = $('#inbShare'); if (sh) sh.onclick = async () => {
+    sh.disabled = true; sh.textContent = 'Отправляю…';
+    try { await api('shareImage', { png: drawInb(d).toDataURL('image/png'), caption: 'Лиды · ' + monthLabel(d.month) + ' · на ' + dateLabel(TODAY) }); haptic('success'); toast('Лиды в чате с ботом'); }
+    catch (e) { haptic('error'); toast('Не отправилось: ' + e.message); }
+    finally { sh.disabled = false; sh.textContent = 'Отправить в бот'; }
+  };
+}
+// Картинка: воронка лидов за месяц и разбивка по МПП
+function drawInb(d) {
+  const mon = (d.inb || []).filter(x => x.date.slice(0, 7) === d.month), s = inbStats(mon);
+  const ids = [...new Set(mon.map(inbKey))].map(k => ({ k, s: inbStats(mon.filter(x => inbKey(x) === k)) })).sort((a, b) => b.s.n - a.s.n);
+  const S2 = 2, W = 960, P = 24, RH = 34, H = 210 + 40 + (ids.length + 1) * RH + 30;
+  const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
+  const c = cv.getContext('2d'); c.scale(S2, S2);
+  if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
+  const F = (w, sz) => w + ' ' + sz + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  const G = '#22c55e', R = '#d9776c', T = '#eef5ef', HN = '#7f8f84', Y = '#facc15';
+  c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
+  c.fillStyle = T; c.font = F(800, 22); c.fillText('Лиды · ' + monthLabel(d.month), P + 8, 50);
+  c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText('на ' + dateLabel(TODAY) + ', ' + WD[utc(TODAY).getUTCDay()], W - P - 8, 50); c.textAlign = 'left';
+  const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 5 * 8) / 6, ty = 70, th = 96;
+  [['ЛИДОВ', s.n, 'за месяц', T], ['ОТКАЗ ПРИ ЗВОНКЕ', s.no, pcT(s.no, s.n), s.no ? R : T], ['НДЗ', s.ndz, pcT(s.ndz, s.n), s.ndz ? Y : T],
+   ['ВСТРЕЧА НАЗНАЧЕНА', s.set, pcT(s.set, s.n) + ' от лидов', T], ['ВСТРЕЧА ПРОВЕДЕНА', s.held, pcT(s.held, s.set) + ' от назн.', T], ['ПРОДАЖА', s.sale, pcT(s.sale, s.held) + ' от пров.', s.sale ? G : T]].forEach(([l, v, sub, col], i) => {
+    const x = gx + i * (tw + 8);
+    c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(x, ty, tw, th, 12); c.fill();
+    c.fillStyle = HN; c.font = F(600, 10); c.fillText(l, x + 10, ty + 20);
+    c.fillStyle = col; c.font = F(800, 30); c.fillText(String(v), x + 10, ty + 58);
+    c.fillStyle = HN; c.font = F(500, 12); c.fillText(sub, x + 10, ty + 80);
+  });
+  let y = ty + th + 26;
+  c.fillStyle = HN; c.font = F(600, 13); c.fillText((s.fresh ? 'Не обработано: ' + s.fresh + '   ' : '') + (s.free ? 'Не распределено: ' + s.free : ''), gx, y);
+  y += 30;
+  const cols = [gx, 360, 460, 560, 660, 760, 860];
+  c.fillStyle = HN; c.font = F(600, 11); ['МПП', 'ЛИДЫ', 'ОТКАЗ', 'НДЗ', 'НАЗН.', 'ПРОВ.', 'ПРОД.'].forEach((t, i) => c.fillText(t, cols[i], y));
+  y += 10;
+  ids.concat([{ k: 'tot', s }]).forEach(r => {
+    c.strokeStyle = '#1f2a23'; c.beginPath(); c.moveTo(gx, y + 0.5); c.lineTo(W - P - 8, y + 0.5); c.stroke();
+    const tot = r.k === 'tot';
+    c.fillStyle = tot ? G : T; c.font = F(tot ? 800 : 600, 15); c.fillText(tot ? 'Группа' : inbWho(d, r.k === 'none' ? null : Number(r.k)), cols[0], y + 23);
+    c.font = F(tot ? 800 : 500, 15);
+    [r.s.n, r.s.no, r.s.ndz, r.s.set, r.s.held, r.s.sale].forEach((v, i) => { c.fillStyle = i === 5 && v ? G : T; c.fillText(String(v), cols[i + 1], y + 23); });
+    y += RH;
+  });
+  return cv;
+}
 function renderReport() {
   const month = S.repMonth;
   const d = needData(month); if (!d) return;
@@ -1684,10 +1840,11 @@ function renderReport() {
   const pmk = shiftMonth(month, -1); if (!D[pmk] && !loading[pmk]) { const c0 = cacheGet(pmk); if (c0) D[pmk] = c0; else load(pmk); }
   let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
-  if (S.repSeg !== 'leads') S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
-  h += '<div class="fseg rseg two"><button data-rseg="sum" class="' + (S.repSeg !== 'leads' ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button></div>';
+  if (S.repSeg !== 'leads' && S.repSeg !== 'inb') S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
+  h += '<div class="fseg rseg three">' + [['sum', 'Итоги'], ['leads', 'Наработки'], ['inb', 'Лиды']].map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
+  if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
   // порядок: дашборд → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
