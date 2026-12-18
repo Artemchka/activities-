@@ -446,6 +446,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .fxtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.fxtra span{background:var(--card2);border-radius:10px;padding:6px 8px;min-width:0}.fxtra i{display:block;font-style:normal;font-size:10.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxtra span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.fxtra i{font-size:12px}.fxtra b{font-size:14px}
 .fweak{margin-top:8px;font-size:13px;color:var(--red)}.fweak b{color:var(--red)}
 .frw.f6{grid-template-columns:1.3fr repeat(5,minmax(0,.8fr))}.frw .weak b,.frw .weak i{color:var(--red)}
+.mdates{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:-2px 2px 10px;font-size:13px;color:var(--hint)}.mdates .fold{margin-left:auto;padding:2px 8px}.mdsoon{color:var(--yellow)}
 </style>
 </head>
 <body>
@@ -693,6 +694,27 @@ function noTeam() {
 
 // --- Факт ---
 // Дашборд дня → «Наработок»: список наработок, внесённых в этот день, по группе
+// Дашборд дня → «Новых»: новые клиенты за день — компании (наработки, закрытые согласием в этот день) и сколько внесено без названия
+function dayNewcHtml(d, date, list, total) {
+  if (!S.dayNc) return '';
+  const nm = id => mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
+  const L = (d.leads || []).filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 10) === date && list.some(m => m.id === x.id));
+  const sv = a => a.reduce((s, x) => s + num(x.vol), 0), sp = a => a.reduce((s, x) => s + num(x.pay), 0);
+  let h = '<div class="dldl"><div class="mpp"><b>Новые клиенты · ' + shortDate(date) + '</b><span class="hint">' + (L.length ? 'об ' + mK(sv(L)) + ' · опл ' + mK(sp(L)) : '') + '</span></div>';
+  if (!total && !L.length) return h + '<div class="hint" style="padding:6px 0 8px">В этот день новых клиентов нет.</div></div>';
+  L.slice().sort((a, b) => nm(a.id).localeCompare(nm(b.id), 'ru')).forEach(x => {
+    h += '<div class="lead ldone" data-dlid="' + x.lid + '"><div class="lt"><b>' + esc(x.company) + '</b><span class="hint">' + esc(nm(x.id)) + '</span></div>' +
+      '<div class="ls"><span>' + (num(x.vol) ? 'объём ' + mK(x.vol) : 'объём —') + ' · ' + (num(x.pay) ? 'опл ' + mK(x.pay) : 'опл —') + '</span>' +
+      (x.date && x.date < date ? '<span class="hint">наработка с ' + shortDate(x.date) + '</span>' : '') + '</div></div>';
+  });
+  const rest = total - L.length;
+  if (rest > 0) {
+    const by = {}; (d.newc || []).filter(c => c.date === date && list.some(m => m.id === c.id)).forEach(c => by[c.id] = (by[c.id] || 0) + num(c.count));
+    L.forEach(x => { if (by[x.id]) by[x.id]--; });
+    h += '<div class="hint" style="padding:6px 0 8px">Ещё ' + rest + ' без названия компании: ' + Object.keys(by).filter(k => by[k] > 0).map(k => esc(nm(Number(k))) + ' ' + by[k]).join(', ') + '</div>';
+  }
+  return h + '</div>';
+}
 function dayLeadsHtml(d, date, list) {
   if (!S.dayLd) return '';
   const nm = id => mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
@@ -815,12 +837,13 @@ function renderFact() {
       '<div class="gbar g3 g4 g3x">' + (gc != null || S.gcEdit === date
         ? '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>'
         : '<button class="gnc gtap" id="gcEdit" title="Звонки приходят из табеля каждое утро. Нажмите, чтобы поправить вручную"><span>Звонки ГЧ ✎</span><b>' + fmt(num(callsOf(d, date))) + '</b></button>') +
-      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых</span><b>' + dayNc + '</b></div><button class="gnc ld gtap' + (dayLd ? ' on' : '') + (S.dayLd ? ' sel' : '') + '" id="dLd"><span>Наработок ' + (S.dayLd ? '▴' : '▾') + '</span><b>' + dayLd + '</b></button></div>' +
-      dayLeadsHtml(d, date, list) + shares + '</div>');
+      '<button class="gnc gtap' + (dayNc ? ' on' : '') + (S.dayNc ? ' sel' : '') + '" id="dNc"><span>Новых ' + (S.dayNc ? '▴' : '▾') + '</span><b>' + dayNc + '</b></button><button class="gnc ld gtap' + (dayLd ? ' on' : '') + (S.dayLd ? ' sel' : '') + '" id="dLd"><span>Наработок ' + (S.dayLd ? '▴' : '▾') + '</span><b>' + dayLd + '</b></button></div>' +
+      dayLeadsHtml(d, date, list) + dayNewcHtml(d, date, list, dayNc) + shares + '</div>');
   }
   $('#app').innerHTML = h;
   bindNav(() => { flushAutoSave(); S.factDate = shiftDate(date, -1); render(); }, () => { flushAutoSave(); S.factDate = shiftDate(date, 1); render(); });
-  const dl = $('#dLd'); if (dl) dl.onclick = () => { S.dayLd = !S.dayLd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
+  const dn = $('#dNc'); if (dn) dn.onclick = () => { S.dayNc = !S.dayNc; if (S.dayNc) S.dayLd = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
+  const dl = $('#dLd'); if (dl) dl.onclick = () => { S.dayLd = !S.dayLd; if (S.dayLd) S.dayNc = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   document.querySelectorAll('.lead[data-dlid]').forEach(el => el.onclick = () => { const x = (d.leads || []).find(y => y.lid === Number(el.dataset.dlid)); if (x) leadForm(d, x.id, x); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
@@ -2354,6 +2377,46 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
   if (del) del.onclick = () => { if (!confirm('Удалить наработку «' + x.company + '»?')) return; close(); leadDel(d, x); };
   setTimeout(() => { const i = ov.querySelector('[data-f="company"]'); if (i && isNew) i.focus(); }, 30);
 }
+// День рождения и дата трудоустройства МПП: строка под именем в карточке; за 2 дня и в сам день бот напоминает поздравить
+const MON_G = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+function nextAnniv(iso) {   // дней до ближайшей годовщины и её год
+  const t = utc(TODAY), mo = Number(iso.slice(5, 7)) - 1, dd = Number(iso.slice(8, 10));
+  const at = y => { const x = new Date(Date.UTC(y, mo, dd)); return x.getUTCMonth() !== mo ? new Date(Date.UTC(y, mo, 28)) : x; };
+  let n = at(t.getUTCFullYear()); if (n < t) n = at(t.getUTCFullYear() + 1);
+  return { days: Math.round((n - t) / 864e5), year: n.getUTCFullYear() };
+}
+function tenure(iso) {
+  const a = ymd(iso), b = ymd(TODAY); let mths = (b[0] - a[0]) * 12 + (b[1] - a[1]) - (b[2] < a[2] ? 1 : 0); if (mths < 0) return '';
+  const y = Math.floor(mths / 12), m = mths % 12;
+  return [y ? y + ' ' + plural(y, 'год', 'года', 'лет') : '', m ? m + ' мес' : ''].filter(Boolean).join(' ') || 'меньше месяца';
+}
+function mppDatesHtml(d, id) {
+  const m = d.mpp.find(x => x.id === id) || {}, parts = [];
+  const soon = x => x.days === 0 ? ' · <b class="mdsoon">сегодня!</b>' : x.days <= 7 ? ' · <b class="mdsoon">через ' + x.days + ' ' + plural(x.days, 'день', 'дня', 'дней') + '</b>' : '';
+  if (m.bday) { const a = ymd(m.bday); parts.push('🎂 ' + a[2] + ' ' + MON_G[a[1] - 1] + soon(nextAnniv(m.bday))); }
+  if (m.hired) { const a = ymd(m.hired), x = nextAnniv(m.hired), n = x.year - a[0]; parts.push('💼 в компании ' + tenure(m.hired) + ' · с ' + shortDate(m.hired) + '.' + a[0] + (n >= 1 && x.days <= 7 ? soon(x).replace('</b>', ' · ' + n + ' ' + plural(n, 'год', 'года', 'лет') + '</b>') : '')); }
+  return '<div class="mdates">' + (parts.length ? parts.map(p => '<span>' + p + '</span>').join('') : '<span class="hint">День рождения и дата трудоустройства не указаны</span>') + '<button class="fold" id="mdEdit">✎</button></div>';
+}
+function mppDatesForm(d, id) {
+  const m = d.mpp.find(x => x.id === id) || {};
+  const ov = document.createElement('div'); ov.className = 'addov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">' + esc(mppFirst(m.name || '')) + ' · даты</div>' +
+    '<label>День рождения</label><input type="date" data-f="bday" value="' + esc(m.bday || '') + '" max="' + TODAY + '">' +
+    '<label>Дата трудоустройства в компанию</label><input type="date" data-f="hired" value="' + esc(m.hired || '') + '" max="' + TODAY + '">' +
+    '<div class="hint" style="margin-top:8px">За 2 дня и в сам день бот пришлёт напоминание поздравить: с днём рождения и с годовщиной работы.</div>' +
+    '<div class="addbtns" style="margin-top:14px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Сохранить</button></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelector('[data-x="1"]').onclick = async () => {
+    const bday = ov.querySelector('[data-f="bday"]').value, hired = ov.querySelector('[data-f="hired"]').value;
+    close(); m.bday = bday; m.hired = hired; render(); busy(1);
+    try { const j = await api('mppSet', { month: d.month, id, bday, hired }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== d.month) D[k]._fresh = false; }); haptic('success'); toast('Даты сохранены'); }
+    catch (e) { toast('Не сохранилось: ' + e.message); }
+    finally { busy(-1); safeRender(); }
+  };
+}
 function renderCard() {
   const { id, month } = S.card;
   const d = needData(month); if (!d) return;
@@ -2375,7 +2438,7 @@ function renderCard() {
     status = '<span class="chip ' + (ok ? 'g' : 'r') + '">' + (ok ? 'в графике' : 'отстаёт') + '</span>';
   }
   let h = '<button class="fold back" id="cardBack">‹ Назад</button>' +
-    '<div class="chead"><div><h1 style="margin:0;justify-content:flex-start">' + esc(r.name) + nrDot(d, id, isCur ? TODAY : upto) + '</h1></div>' + status + '</div>' + cardNav();
+    '<div class="chead"><div><h1 style="margin:0;justify-content:flex-start">' + esc(r.name) + nrDot(d, id, isCur ? TODAY : upto) + '</h1></div>' + status + '</div>' + mppDatesHtml(d, id) + cardNav();
   const ppsN = d.facts.filter(f => f.id === id).reduce((a, f) => a + num(f.pps), 0);
   const callsN = num((d.callsMpp || {})[id]);
   const ppsLine = '<div class="ppsl"><span>ППС · сервисные встречи с текущими клиентами</span><b>' + fmt(ppsN) + '</b></div>' +
@@ -2406,6 +2469,7 @@ function renderCard() {
   h += histCardHtml(id, month);
   $('#app').innerHTML = h;
   $('#cardBack').onclick = closeCard;
+  const mdE = $('#mdEdit'); if (mdE) mdE.onclick = () => mppDatesForm(d, id);
   bindCardNav(); bindHist();
   bindMonthEdit(d, st);
   bindLeadsCard(d, id);
