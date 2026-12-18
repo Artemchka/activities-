@@ -1815,7 +1815,7 @@ function inbBoardHtml(d) {
     '<div class="hint" style="margin-top:6px">Лид из WhatsApp: зажмите сообщение → «Поделиться» → Telegram → бот</div></div>';
   // очередь на лиды: по кругу, первый — следующий получает лид; кто получил — уходит в конец
   const Q = (d.inbQ || []).filter(id => d.mpp.some(m => m.id === id && m.active));
-  if (Q.length) h += '<div class="card iq"><div class="mpp"><b>Очередь на лиды</b><span class="hint">по кругу</span></div><div class="iqrow">' +
+  if (Q.length) h += '<div class="card iq"><div class="mpp"><b>Очередь на лиды</b></div><div class="iqrow">' +
     Q.map((id, i) => '<span class="' + (i === 0 ? 'on' : '') + '">' + (i === 0 ? '👉 ' : (i + 1) + '. ') + esc(mppFirst((d.mpp.find(m => m.id === id) || {}).name || '')) + '</span>').join('') + '</div></div>';
   h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost" id="inbShare">Воронка в бот</button></div>';
   const ids = [...new Set(mon.map(inbKey))];
