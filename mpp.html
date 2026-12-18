@@ -167,7 +167,7 @@ svg text{fill:var(--hint);font-size:10px}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
 .add button{width:auto;padding:0 16px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:1.5px solid #3b5444;background:var(--card2);color:var(--text);font-size:13px;font-weight:600;padding:0;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:.15s}
 .tabs button.on{background:var(--green);border-color:#4ade80;color:#04120a;font-weight:700}
 .tabs button[data-t=fact]{color:var(--ytxt);border-color:rgba(250,204,21,.55);font-weight:700;font-variant-numeric:tabular-nums}.tabs button[data-t=fact].on{background:#facc15;border-color:#facc15;color:#1a1400}
@@ -442,6 +442,10 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .hidsh{display:none!important}.shares.s1{grid-template-columns:1fr}.shares.s0{display:none}
 .fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:6px;border:1px solid var(--green);background:var(--tabon);color:var(--green);border-radius:24px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}.fab[hidden]{display:none}.fab i{font-style:normal}.fab.up{bottom:calc(142px + env(safe-area-inset-bottom))}.fabbox .btn{width:100%;margin-top:8px}
 .tstat .tsr{display:grid;grid-template-columns:1.4fr 1fr 34px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.tstat .tsr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tstat .tsr em{display:block;height:100%;background:var(--green)}.tstat .tsr b{text-align:right}.tstat .tsr small{color:var(--hint);text-align:right}
+.fmini.f5{grid-template-columns:repeat(5,minmax(0,1fr))}.fmini.f5 span{font-size:11px}.fmini.f5 b{font-size:18px}.fmini.f5 i em{font-style:normal;opacity:.7}.fmini .weak b,.fmini .weak i{color:var(--red)}
+.fxtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.fxtra span{background:var(--card2);border-radius:10px;padding:6px 8px;min-width:0}.fxtra i{display:block;font-style:normal;font-size:10.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxtra span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.fxtra i{font-size:12px}.fxtra b{font-size:14px}
+.fweak{margin-top:8px;font-size:13px;color:var(--red)}.fweak b{color:var(--red)}
+.frw.f6{grid-template-columns:1.3fr repeat(5,minmax(0,.8fr))}.frw .weak b,.frw .weak i{color:var(--red)}
 </style>
 </head>
 <body>
@@ -476,10 +480,9 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 <button class="btn save" id="save" hidden></button>
 <button class="fab" id="fab" hidden aria-label="Отправить в бот"><span>📤</span><i>В бот</i></button>
 <nav class="tabs" id="tabs">
-  <button data-t="plan">Планы</button>
+  <button data-t="month">Месяц</button>
   <button data-t="report">Итоги</button>
   <button data-t="fact" aria-label="День">День</button>
-  <button data-t="team">Команда</button>
   <button data-t="rg">РГ</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -643,7 +646,7 @@ function tabStat() {
   if (TAB_SEEN[k]) return; TAB_SEEN[k] = 1;
   setTimeout(() => { api('tabStat', { k }).catch(() => {}); }, 1500);
 }
-const TAB_NAMES = { fact: 'День', 'report:sum': 'Итоги', 'report:leads': 'Итоги → Наработки', 'report:inb': 'Итоги → Лиды', plan: 'Планы', team: 'Команда', rg: 'РГ (задачи)', card: 'Профиль МПП' };
+const TAB_NAMES = { fact: 'День', 'report:sum': 'Итоги', 'report:leads': 'Итоги → Наработки', 'report:inb': 'Итоги → Лиды', plan: 'Месяц → Планы', team: 'Месяц → Команда', rg: 'РГ (задачи)', card: 'Профиль МПП' };
 function tabStatsHtml(d) {
   const t = d.tabStats; if (!t || !t.since) return '';
   const rows = Object.keys(TAB_NAMES).map(k => [TAB_NAMES[k], (t.c || {})[k] || 0, (t.last || {})[k] || '']).sort((a, b) => b[1] - a[1]);
@@ -653,20 +656,31 @@ function tabStatsHtml(d) {
     '<div class="hint" style="margin-top:6px">Сколько раз открывали экран (раз за запуск приложения) и когда последний раз. Что почти не открывается — кандидат спрятать.</div></div>';
 }
 function render() {
+  // «Месяц» = Планы + Команда (переключатель сверху); вызовы go('plan') / go('team') открывают нужную часть
+  if (S.tab === 'month') S.tab = S.monSeg || 'plan';
+  if (S.tab === 'plan' || S.tab === 'team') S.monSeg = S.tab;
   try { tabStat(); } catch (e) {}
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab || (b.dataset.t === 'month' && (S.tab === 'plan' || S.tab === 'team'))));
   { const fb = document.querySelector('.tabs button[data-t=fact]'), a = ymd(TODAY); if (fb) fb.textContent = a[2] + '.' + String(a[1]).padStart(2, '0'); }   // кнопка «День» = сегодняшняя дата
   if (S.card) return renderCard();
   ({ fact: renderFact, report: renderReport, plan: renderPlan, team: renderTeam, rg: renderRg })[S.tab]();
+  if (S.tab === 'plan' || S.tab === 'team') monthSeg();
 }
 
+function monthSeg() {
+  const app = $('#app'); if (!app || app.querySelector('.monseg')) return;
+  const el = document.createElement('div'); el.className = 'fseg monseg';
+  el.innerHTML = [['plan', 'Планы'], ['team', 'Команда']].map(([k, t]) => '<button data-mseg="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + t + '</button>').join('');
+  app.prepend(el);
+  el.querySelectorAll('[data-mseg]').forEach(b => b.onclick = () => { if (S.tab === b.dataset.mseg) return; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.mseg); });
+}
 function needData(month) {
   if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
   if (!D[month]) { load(month); $('#app').innerHTML = '<div class="card empty" style="margin-top:8px">Загружаю…</div>'; setSave(null); return null; }
   if (!D[month]._fresh) load(month);
   return D[month];
 }
-const title = () => ({ fact: 'День', report: 'Итоги', fc: 'Прогноз', plan: 'Планы', team: 'Команда', rg: 'РГ' })[S.tab];
+const title = () => ({ fact: 'День', report: 'Итоги', fc: 'Прогноз', plan: 'Месяц · Планы', team: 'Месяц · Команда', rg: 'РГ' })[S.tab];
 
 function navHtml(label, sub, prevDis, nextDis, withDate) {
   return '<div class="nav"><button id="prev"' + (prevDis ? ' disabled' : '') + '>‹</button><div class="mid">' + label +
@@ -1397,46 +1411,45 @@ async function shareReport(d, st) {
 // --- Картинка воронки: группа крупно, ниже по МПП (встречи → наработки → согласие → новые) ---
 function drawFunnel(d, st) {
   const calc = funnelCalc(d, st), L = d.leads || [];
-  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id)).map(r => ({ name: r.name, x: calc([r.id]) }));
-  const g = calc(st.rows.map(r => r.id));
-  const S2 = 2, W = 540, P = 24, RH = 40, H = 250 + rows.length * RH + 60 + 40;
+  const g = calc(st.rows.map(r => r.id)), G = funnelSteps(g);
+  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id) || num((d.callsMpp || {})[r.id])).map(r => ({ name: r.name, x: calc([r.id]) }));
+  const S2 = 2, W = 720, P = 24, RH = 42, H = 290 + rows.length * RH + 50;
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
   if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
   const F = (w, sz) => w + ' ' + sz + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-  const T = '#eef5ef', HN = '#7f8f84', G = '#22c55e', Y = '#facc15';
-  const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
+  const T = '#eef5ef', HN = '#7f8f84', G2 = '#22c55e', R = '#d9776c';
   c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
-  c.fillStyle = T; c.font = F(800, 22); c.fillText('Воронка · ' + monthLabel(d.month), P + 8, 50);
+  c.fillStyle = T; c.font = F(800, 22); c.fillText('Сквозная воронка · ' + monthLabel(d.month), P + 8, 50);
   c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText(st.isCurrent ? 'на ' + dateLabel(TODAY) : 'итог месяца', W - P - 8, 50); c.textAlign = 'left';
-  // группа: 4 плитки со стрелками
-  const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 3 * 10) / 4, ty = 70, th = 86;
-  [['Встречи', fmt(g.meet), ''], ['Наработки', String(g.made), pc(g.made, g.meet) + ' от встреч'], ['Согласие', String(g.yes), pc(g.yes, g.made) + ' от нараб.'], ['Новые', String(g.nc), pc(g.nc, g.meet) + ' от встреч']].forEach(([l, v, sub], i) => {
+  const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 4 * 10) / 5, ty = 70, th = 86;
+  G.forEach((s, i) => {
     const x = gx + i * (tw + 10);
     c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(x, ty, tw, th, 12); c.fill();
-    c.fillStyle = HN; c.font = F(600, 11); c.fillText(l.toUpperCase(), x + 10, ty + 20);
-    c.fillStyle = i === 3 && g.nc ? G : T; c.font = F(800, 28); c.fillText(v, x + 10, ty + 54);
-    if (sub) { c.fillStyle = HN; c.font = F(500, 11); c.fillText(sub, x + 10, ty + 74); }
-    if (i < 3) { c.fillStyle = HN; c.font = F(700, 12); c.fillText('›', x + tw + 2, ty + th / 2 + 4); }
+    c.fillStyle = HN; c.font = F(600, 11); c.fillText(s[0].toUpperCase(), x + 10, ty + 20);
+    c.fillStyle = i === 4 && s[1] ? G2 : T; c.font = F(800, 26); c.fillText(fmt(s[1]), x + 10, ty + 52);
+    if (s[2] != null) { c.fillStyle = HN; c.font = F(500, 11); c.fillText(fPct(s[2]) + ' ' + s[3], x + 10, ty + 72); }
+    if (i < 4) { c.fillStyle = HN; c.font = F(700, 12); c.fillText('›', x + tw + 2, ty + th / 2 + 4); }
   });
-  let y = ty + th + 24;
+  let y = ty + th + 26;
   c.fillStyle = T; c.font = F(600, 13);
-  c.fillText(g.nc ? fmtMeet(g.meet / g.nc) + ' ' + 'встреч на 1 продажу по группе' : 'Продаж новым клиентам пока нет', gx, y);
-  y += 30;
-  const cols = [gx, 250, 320, 405, 480];
+  c.fillText('Доходимость ' + fPc(g.held, g.naz) + '   ·   Цикл сделки ' + fDays(g.cycle) + '   ·   Средний чек ' + (g.check ? mK(g.check) : '—') + '   ·   Встреч на продажу ' + (g.nc ? fmtMeet(g.meet / g.nc) : '—'), gx, y);
+  y += 32;
+  const cols = [gx, 300, 380, 460, 540, 620];
   c.fillStyle = HN; c.font = F(600, 11);
-  ['МПП', 'ВСТРЕЧИ', 'НАРАБ.', 'СОГЛАСИЕ', 'НОВЫЕ'].forEach((t, i) => { if (i) { c.textAlign = 'right'; c.fillText(t, cols[i] + 20, y); c.textAlign = 'left'; } else c.fillText(t, cols[i], y); });
+  ['МПП', 'ЗВОНКИ', 'НАЗН.', 'ПРОВ.', 'НАРАБ.', 'ПРОД.'].forEach((t, i) => { if (i) { c.textAlign = 'right'; c.fillText(t, cols[i] + 30, y); c.textAlign = 'left'; } else c.fillText(t, cols[0], y); });
   y += 10; c.fillStyle = '#223028'; c.fillRect(gx, y, gw, 1); y += 22;
   const rowDraw = (name, x, bold) => {
+    const S = funnelSteps(x), w = bold ? null : funnelWeak(x, g);
     c.fillStyle = T; c.font = F(bold ? 800 : 600, 14);
-    let nm = mppFirst(name); while (c.measureText(nm).width > 200 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    let nm = mppFirst(name); while (c.measureText(nm).width > 230 && nm.length > 3) nm = nm.slice(0, -2) + '…';
     c.fillText(nm, cols[0], y);
-    c.fillStyle = HN; c.font = F(400, 11); c.fillText(x.nc ? fmtMeet(x.meet / x.nc) + ' встр. на 1 продажу' : x.meet ? 'продаж нет' : '', cols[0], y + 15);
-    [[fmt(x.meet), ''], [String(x.made), pc(x.made, x.meet)], [String(x.yes), pc(x.yes, x.made)], [String(x.nc), pc(x.nc, x.meet)]].forEach(([v, sub], i) => {
+    c.fillStyle = HN; c.font = F(400, 11); c.fillText([x.cycle != null ? 'цикл ' + fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : ''].filter(Boolean).join(' · '), cols[0], y + 15);
+    S.forEach((s, i) => {
       c.textAlign = 'right';
-      c.fillStyle = i === 3 && x.nc ? G : T; c.font = F(bold ? 800 : 700, 14); c.fillText(v, cols[i + 1] + 20, y);
-      if (sub) { c.fillStyle = HN; c.font = F(400, 11); c.fillText(sub, cols[i + 1] + 20, y + 15); }
+      c.fillStyle = w && w.i === i ? R : i === 4 && s[1] ? G2 : T; c.font = F(bold ? 800 : 700, 14); c.fillText(fmt(s[1]), cols[i + 1] + 30, y);
+      if (s[2] != null) { c.fillStyle = w && w.i === i ? R : HN; c.font = F(400, 11); c.fillText(fPct(s[2]), cols[i + 1] + 30, y + 15); }
       c.textAlign = 'left';
     });
     y += RH;
@@ -1445,7 +1458,7 @@ function drawFunnel(d, st) {
   c.fillStyle = '#2f4236'; c.fillRect(gx, y - 22, gw, 1); y += 4;
   rowDraw('Группа', g, true);
   c.fillStyle = HN; c.font = F(400, 11);
-  c.fillText('Под числом — конверсия из предыдущего шага (новые — из встреч). ППС не входят.', gx, H - 28);
+  c.fillText('Под числом — конверсия из предыдущего шага (у «Пров.» — доходимость). Красным — узкое место МПП. Без ППС.', gx, H - 28);
   return cv;
 }
 // Скрин наработок в бот: один МПП (выбран в чипах) или вся группа по МПП.
@@ -2549,42 +2562,88 @@ const NAZ_FROM = '2026-12-08';
 function meetLine(d, fact) {
   return '<div class="metric"><div class="top"><div>Встречи <span>проведено за месяц</span></div><b>' + fmt(fact) + '</b></div></div>';
 }
-// Воронка: назначено → встречи → наработки → согласие → новые клиенты (ППС не входят)
+// Сквозная воронка: звонки ГЧ → назначено (Dialogic) → проведено → наработки → продажи (новые клиенты). ППС не входят.
+// Плюс доходимость встреч (проведено из назначенных в те же дни), цикл сделки (дней от наработки до согласия) и средний чек новой продажи
+const daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 function funnelCalc(d, st) {
   const m = d.month, L = d.leads || [];
   const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && x.date >= NAZ_FROM && num(x.meet) > 0);
+  const CM = d.callsMpp || {}, callsAll = (d.calls || []).reduce((a, c) => a + num(c.calls), 0);
+  const allIds = st.rows.map(r => r.id);
   return ids => {
     const meet = st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.fact.meet, 0);
     const dp = DP.filter(x => ids.includes(x.id)), naz = dp.reduce((a, x) => a + num(x.meet), 0);
     const held = dp.reduce((a, x) => { const f = d.facts.find(y => y.date === x.date && y.id === x.id); return a + (f ? num(f.meet) : 0); }, 0);
     const ls = L.filter(x => ids.includes(x.id));
-    return { naz, held, meet, made: ls.filter(x => x.date.slice(0, 7) === m).length, yes: ls.filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 7) === m).length,
-      nc: st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.newc, 0) };
+    const won = ls.filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 7) === m);
+    const cyc = won.filter(x => x.date).map(x => Math.max(0, daysBetween(x.date.slice(0, 10), x.at.slice(0, 10))));
+    const vols = won.map(x => num(x.vol)).filter(v => v > 0);
+    const isAll = ids.length === allIds.length && ids.every(i => allIds.includes(i));
+    const calls = isAll && callsAll ? callsAll : ids.reduce((a, i) => a + num(CM[i]), 0);
+    return { calls, naz, held, meet, made: ls.filter(x => x.date.slice(0, 7) === m).length, yes: won.length,
+      nc: st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.newc, 0),
+      cycle: cyc.length ? cyc.reduce((a, v) => a + v, 0) / cyc.length : null,
+      check: vols.length ? vols.reduce((a, v) => a + v, 0) / vols.length : null,
+      moves: won.length ? won.reduce((a, x) => a + ((x.moved || []).length), 0) / won.length : null };
   };
 }
 const fPc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
+// шаги воронки: [подпись, значение, конверсия из предыдущего (доля), подпись конверсии]
+function funnelSteps(x) {
+  const r = (a, b) => b > 0 ? a / b : null;
+  return [
+    ['Звонки', x.calls, null, ''],
+    ['Назначено', x.naz, r(x.naz, x.calls), 'из звонков'],
+    ['Проведено', x.meet, r(x.held, x.naz), 'доходимость'],
+    ['Наработки', x.made, r(x.made, x.meet), 'из встреч'],
+    ['Продажи', x.nc, r(x.nc, x.made), 'из наработок'],
+  ];
+}
+// узкое место: шаг, где конверсия МПП сильнее всего ниже групповой (не меньше чем на 20%)
+const FN_WEAK = { 1: 'назначение встреч из звонков', 2: 'доходимость: встречи срываются', 3: 'наработки из встреч', 4: 'закрытие наработок в продажу' };
+function funnelWeak(x, g) {
+  const a = funnelSteps(x), b = funnelSteps(g); let best = null;
+  for (let i = 1; i < a.length; i++) {
+    if (a[i][2] == null || b[i][2] == null || !b[i][2]) continue;
+    const k = a[i][2] / b[i][2];
+    if (k < 0.8 && (!best || k < best.k)) best = { i, k };
+  }
+  return best;
+}
+const fPct = v => v == null ? '—' : Math.round(v * 100) + '%';
+const fDays = v => v == null ? '—' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' дн';
+function funnelExtra(x) {
+  return '<div class="fxtra"><span><i>Доходимость</i><b>' + fPc(x.held, x.naz) + '</b></span><span><i>Цикл сделки</i><b>' + fDays(x.cycle) + '</b></span>' +
+    '<span><i>Средний чек</i><b>' + (x.check ? mK(x.check) : '—') + '</b></span><span><i>Встреч на продажу</i><b>' + (x.nc ? fmtMeet(x.meet / x.nc) : '—') + '</b></span></div>';
+}
 function funnelMini(d, st, r) {
-  const x = funnelCalc(d, st)([r.id]);
-  const cell = (l, v, sub) => '<div><span>' + l + '</span><b>' + v + '</b><i>' + (sub || '&nbsp;') + '</i></div>';
-  return '<div class="card"><div class="mpp"><b>Воронка</b><span class="hint">' + (r.po ? 'ПО за месяц: ' + r.po : 'ПО не было') + '</span></div><div class="fmini">' +
-    cell('Встречи', fmt(x.meet)) + cell('Наработки', x.made, fPc(x.made, x.meet)) +
-    cell('Согласие', x.yes, fPc(x.yes, x.made)) + cell('Новые', x.nc, fPc(x.nc, x.meet)) + '</div><div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага (новые — из встреч).</div></div>';
+  const calc = funnelCalc(d, st), x = calc([r.id]), g = calc(st.rows.map(y => y.id)), w = funnelWeak(x, g);
+  const S = funnelSteps(x), G = funnelSteps(g);
+  const cell = (s, i) => '<div class="' + (w && w.i === i ? 'weak' : '') + '"><span>' + s[0] + '</span><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + (i && G[i][2] != null ? '<em> · гр. ' + fPct(G[i][2]) + '</em>' : '') + '</i></div>';
+  return '<div class="card"><div class="mpp"><b>Сквозная воронка</b><span class="hint">' + (r.po ? 'ПО за месяц: ' + r.po : 'ПО не было') + '</span></div><div class="fmini f5">' + S.map(cell).join('') + '</div>' +
+    funnelExtra(x) +
+    (w ? '<div class="fweak">Узкое место: <b>' + FN_WEAK[w.i] + '</b> — ' + fPct(S[w.i][2]) + ' против ' + fPct(G[w.i][2]) + ' по группе</div>' : '') +
+    '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага и по группе. Цикл сделки — дней от наработки до согласия, средний чек — объём новой продажи.</div></div>';
 }
 function funnelCard(d, st) {
   const m = d.month, L = d.leads || [], calc = funnelCalc(d, st);
   const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && x.date >= NAZ_FROM && num(x.meet) > 0);
-  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id) || DP.some(x => x.id === r.id));
+  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id) || DP.some(x => x.id === r.id) || num((d.callsMpp || {})[r.id]));
   if (!rows.length) return '';
-  const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
-  // под именем: сколько проведённых встреч приходится на одну продажу (новый клиент)
-  const per = x => '<i class="fper">' + (x.nc ? fmtMeet(x.meet / x.nc) + ' встр. на 1 продажу' : x.meet ? 'продаж нет' : '&nbsp;') + '</i>';
-  const line = (name, x, cls, id) => '<div class="frw' + (cls ? ' ' + cls : '') + '"><span>' + (id ? '<b class="nm-link" data-card="' + id + '">' + esc(name.split(' ')[0]) + '</b>' : '<b>' + name + '</b>') + per(x) + '</span>' +
-    '<span><b>' + fmt(x.meet) + '</b><i>&nbsp;</i></span><span><b>' + x.made + '</b><i>' + pc(x.made, x.meet) + '</i></span><span><b>' + x.yes + '</b><i>' + pc(x.yes, x.made) + '</i></span><span><b>' + x.nc + '</b><i>' + pc(x.nc, x.meet) + '</i></span></div>';
-  let h = '<div class="card funnel"><div class="mpp"><b>Воронка</b><span class="hint">без ППС</span></div>' +
-    '<div class="frw fh"><span></span><span>Встречи</span><span>Наработки</span><span>Согласие</span><span>Новые</span></div>';
+  const g = calc(st.rows.map(r => r.id)), G = funnelSteps(g);
+  let h = '<div class="card funnel"><div class="mpp"><b>Сквозная воронка</b><span class="hint">без ППС</span></div>' +
+    '<div class="fmini f5">' + G.map((s, i) => '<div><span>' + s[0] + '</span><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + '</i></div>').join('') + '</div>' + funnelExtra(g);
+  const line = (name, x, cls, id) => {
+    const S = funnelSteps(x), w = id ? funnelWeak(x, g) : null;
+    return '<div class="frw f6' + (cls ? ' ' + cls : '') + '"><span>' + (id ? '<b class="nm-link" data-card="' + id + '">' + esc(mppFirst(name)) + '</b>' : '<b>' + name + '</b>') +
+      '<i class="fper">' + [x.cycle != null ? fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
+      S.map((s, i) => '<span class="' + (w && w.i === i ? 'weak' : '') + '"><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + '</i></span>').join('') + '</div>';
+  };
+  h += '<div class="frw f6 fh"><span></span><span>Звонки</span><span>Назн.</span><span>Пров.</span><span>Нараб.</span><span>Прод.</span></div>';
   rows.forEach(r => h += line(r.name, calc([r.id]), '', r.id));
-  h += line('Группа', calc(rows.map(r => r.id)), 'tot');
-  return h + '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага: наработки из встреч, согласие из наработок, новые клиенты из встреч. Под именем — сколько проведённых встреч нужно на одну продажу.</div><button class="btn ghost hidsh" id="shFunnel" style="margin-top:10px">Отправить в бот</button></div>';
+  h += line('Группа', g, 'tot');
+  return h + '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага (у «Пров.» — доходимость назначенных встреч). Красным — узкое место МПП: шаг, где он заметно ниже группы. Под именем — цикл сделки и средний чек.</div>' +
+    '<button class="btn ghost hidsh" id="shFunnel" style="margin-top:10px">Отправить в бот</button></div>';
 }
 function specLine(r) {
   if (!r.task && !r.taskPlan) return '';
