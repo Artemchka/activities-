@@ -438,6 +438,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .inar{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer}.inar b{font-weight:600}
 .inx{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer;display:inline-block}.inx.late{color:var(--red)}.inx i{font-style:normal;color:var(--hint);font-size:12px}.no-btn{background:transparent;color:var(--red);border:1.5px solid var(--red)}
 .lead.inb{cursor:pointer}.inote{margin-top:5px;font-size:13px;color:var(--text);opacity:.85;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcbox textarea{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:16px;outline:none;resize:vertical}.fcbox .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.ihist{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card2)}.ihl{display:flex;gap:8px;font-size:13px;padding:3px 0;color:var(--hint)}.ihl i{font-style:normal;white-space:nowrap;opacity:.8}.ihl.c span{color:var(--text)}
+.iq .mpp{margin-bottom:8px}.iqrow{display:flex;flex-wrap:wrap;gap:6px}.iqrow span{font-size:13px;padding:5px 10px;border-radius:20px;background:var(--card2);color:var(--hint);border:1px solid var(--line)}.iqrow span.on{color:var(--green);border-color:var(--green);background:var(--tabon);font-weight:700}
 </style>
 </head>
 <body>
@@ -1812,6 +1813,10 @@ function inbBoardHtml(d) {
       .map(([k, l, v, p], i) => '<div data-itile="' + k + '" class="' + (i === 5 && v ? 'ok' : '') + (S.inbF === k ? ' on' : '') + '"><span>' + l + '</span><b>' + v + '</b><i>' + p + '</i></div>').join('') + '</div>' +
     (s.fresh || s.free ? '<div class="hint" style="margin-top:8px">' + [s.fresh ? 'не обработано: ' + s.fresh : '', s.free ? 'не распределено: ' + s.free : ''].filter(Boolean).join(' · ') + '</div>' : '') +
     '<div class="hint" style="margin-top:6px">Лид из WhatsApp: зажмите сообщение → «Поделиться» → Telegram → бот</div></div>';
+  // очередь на лиды: по кругу, первый — следующий получает лид; кто получил — уходит в конец
+  const Q = (d.inbQ || []).filter(id => d.mpp.some(m => m.id === id && m.active));
+  if (Q.length) h += '<div class="card iq"><div class="mpp"><b>Очередь на лиды</b><span class="hint">по кругу</span></div><div class="iqrow">' +
+    Q.map((id, i) => '<span class="' + (i === 0 ? 'on' : '') + '">' + (i === 0 ? '👉 ' : (i + 1) + '. ') + esc(mppFirst((d.mpp.find(m => m.id === id) || {}).name || '')) + '</span>').join('') + '</div></div>';
   h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost" id="inbShare">Воронка в бот</button></div>';
   const ids = [...new Set(mon.map(inbKey))];
   if (ids.length) {
@@ -1907,7 +1912,7 @@ async function inbSet(d, x, f) {
   const wasSt = x.st, card = f._card; delete f._card;
   if ('st' in f) { x.st = f.st; x.at = f.st === 'новый' ? '' : TODAY; if (f.st === 'ндз') x.tries = (x.tries || 0) + 1; x.next = !INB_OPEN.includes(f.st) ? '' : 'next' in f ? f.next : f.st === 'новый' ? x.date : TODAY; }
   else if ('next' in f) x.next = f.next;
-  if ('mpp' in f) x.id = f.mpp;
+  if ('mpp' in f) { if (f.mpp && f.mpp !== x.id && d.inbQ) d.inbQ = d.inbQ.filter(id => id !== f.mpp).concat([f.mpp]); x.id = f.mpp; }
   ['company', 'contact', 'phone', 'desc'].forEach(k => { if (k in f) x[k] = f[k]; });
   if (f.note) x.hist = (x.hist ? x.hist + '\n' : '') + nowHm() + ' 💬 ' + f.note;
   // «без продажи» закрывает и связанную наработку (сервер делает то же)
