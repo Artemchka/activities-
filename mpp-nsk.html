@@ -16,39 +16,6 @@ function applyTheme() {
   document.documentElement.dataset.theme = 'dark';
   if (ICE) document.documentElement.dataset.season = 'ice';
   try { w.setHeaderColor(c); w.setBackgroundColor(c); w.setBottomBarColor && w.setBottomBarColor(c); } catch (e) {}
-  drawMap();
-}
-// Фон-карта рисуется кодом (кварталы, проспекты, река, парки)
-function drawMap() {
-  const el = document.getElementById('map');
-  if (!el || el.dataset.t) return;
-  el.dataset.t = 'dark';
-  const C = ICE ? { bg: '#06101a', park: '#15283a', b1: '#0b1825', b2: '#0a1520', ave: '#16293a', river: '#0a1a2a', dots: '#1c3448' }
-    : { bg: '#070a08', park: '#0f2016', b1: '#0d1410', b2: '#0b120e', ave: '#18261d', river: '#0b1d16', dots: '#0e2419' };
-  const W = 600, H = 1200, A = -14 * Math.PI / 180, cos = Math.cos(A), sin = Math.sin(A);
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const pick = a => a[Math.floor(rnd() * a.length)];
-  const xs = [-400]; while (xs[xs.length - 1] < W + 400) xs.push(xs[xs.length - 1] + pick([46, 52, 58, 64, 70]));
-  const ys = [-400]; while (ys[ys.length - 1] < H + 400) ys.push(ys[ys.length - 1] + pick([38, 44, 50, 56]));
-  let r = '';
-  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
-    const g = (i % 4 === 0 || j % 5 === 0) ? 4 : 2.5;
-    const x = xs[i] + g, y = ys[j] + g, w = xs[i + 1] - xs[i] - 2 * g, hh = ys[j + 1] - ys[j] - 2 * g;
-    const cx = x + w / 2 - W / 2, cy = y + hh / 2 - H / 2;
-    const rx = cx * cos - cy * sin + W / 2, ry = cx * sin + cy * cos + H / 2;
-    if (rx < -60 || rx > W + 60 || ry < -60 || ry > H + 60) continue;
-    const park = rnd() < 0.045;
-    r += '<rect x="' + x.toFixed(0) + '" y="' + y.toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + hh.toFixed(0) + '" rx="2" fill="' + (park ? C.park : (i + j) % 3 ? C.b1 : C.b2) + '"/>';
-  }
-  const river = 'M-60 560 C120 520 180 650 320 640 S520 560 ' + (W + 60) + ' 610';
-  el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' +
-    '<rect width="100%" height="100%" fill="' + C.bg + '"/><g transform="rotate(-14 ' + W / 2 + ' ' + H / 2 + ')">' + r + '</g>' +
-    '<g fill="none" stroke="' + C.ave + '" stroke-linecap="round"><path d="M-50 250 L' + (W + 50) + ' 520" stroke-width="7"/><path d="M-50 900 L' + (W + 50) + ' 760" stroke-width="7"/><path d="M170 -50 C200 400 120 700 260 ' + (H + 50) + '" stroke-width="6"/></g>' +
-    '<path d="' + river + '" fill="none" stroke="' + C.river + '" stroke-width="46" stroke-linecap="round"/>' +
-    '<path d="' + river + '" fill="none" stroke="' + C.dots + '" stroke-width="2" stroke-dasharray="1 9" stroke-linecap="round"/>' +
-    '<rect x="150" y="560" width="8" height="110" fill="' + C.ave + '" transform="rotate(-8 150 610)"/><rect x="420" y="560" width="8" height="110" fill="' + C.ave + '" transform="rotate(-8 420 610)"/>' +
-    '<defs><radialGradient id="v" cx="50%" cy="40%" r="75%"><stop offset="55%" stop-color="' + C.bg + '" stop-opacity="0"/><stop offset="100%" stop-color="' + C.bg + '" stop-opacity=".75"/></radialGradient></defs>' +
-    '<rect width="100%" height="100%" fill="url(#v)"/></svg>';
 }
 applyTheme();
 </script>
@@ -71,10 +38,9 @@ applyTheme();
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-#map{position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bg)}
-#map svg{width:100%;height:100%;display:block}
 html,body{margin:0;color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-body{background:transparent;min-height:100vh;padding:12px 12px calc(92px + env(safe-area-inset-bottom))}
+html{background:var(--bg)}
+body{background:var(--bg);min-height:100vh;padding:12px 12px calc(92px + env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:4px 4px 12px;display:flex;align-items:center;justify-content:space-between}
 h1 small{font-size:13px;font-weight:400;color:var(--hint)}
 h1.tl{min-height:30px;margin:2px 4px 8px}h1.tl small{font-size:14px;margin:0}h1.tl.c{justify-content:center}
@@ -167,7 +133,7 @@ svg text{fill:var(--hint);font-size:10px}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
 .add button{width:auto;padding:0 16px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:1.5px solid #3b5444;background:var(--card2);color:var(--text);font-size:13px;font-weight:600;padding:0;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:.15s}
 .tabs button.on{background:var(--green);border-color:#4ade80;color:#04120a;font-weight:700}
 .tabs button[data-t=fact]{color:var(--ytxt);border-color:rgba(250,204,21,.55);font-weight:700;font-variant-numeric:tabular-nums}.tabs button[data-t=fact].on{background:#facc15;border-color:#facc15;color:#1a1400}
@@ -372,7 +338,6 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .dsum div,.row3 div,.dline span{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 .dsum span,.dsum i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 /* ===== Визуал: меньше рамок, крупнее главные цифры, тихие кнопки ± и второстепенные кнопки ===== */
-#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .card,.nav{border-color:transparent}
 .fields input{border-color:transparent}
 .fields input:focus{border-color:var(--accent)}
@@ -440,43 +405,29 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .lead.inb{cursor:pointer}.inote{margin-top:5px;font-size:13px;color:var(--text);opacity:.85;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcbox textarea{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:16px;outline:none;resize:vertical}.fcbox .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.ihist{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card2)}.ihl{display:flex;gap:8px;font-size:13px;padding:3px 0;color:var(--hint)}.ihl i{font-style:normal;white-space:nowrap;opacity:.8}.ihl.c span{color:var(--text)}
 .iq .mpp{margin-bottom:8px}.iqrow{display:flex;flex-wrap:wrap;gap:6px}.iqrow span{font-size:13px;padding:5px 10px;border-radius:20px;background:var(--card2);color:var(--hint);border:1px solid var(--line)}.iqrow span.on{color:var(--green);border-color:var(--green);background:var(--tabon);font-weight:700}
 .clin{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:15px;outline:none}
+.hidsh{display:none!important}.shares.s1{grid-template-columns:1fr}.shares.s0{display:none}
+.fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:6px;border:1px solid var(--green);background:var(--tabon);color:var(--green);border-radius:24px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}.fab[hidden]{display:none}.fab i{font-style:normal}.fab.up{bottom:calc(142px + env(safe-area-inset-bottom))}.fabbox .btn{width:100%;margin-top:8px}
+.fmini.f5{grid-template-columns:repeat(5,minmax(0,1fr))}.fmini.f5 span{font-size:11px}.fmini.f5 b{font-size:18px}.fmini.f5 i em{font-style:normal;opacity:.7}.fmini .weak b,.fmini .weak i{color:var(--red)}
+.fxtra .fxw{grid-column:1/-1}
+.bdt{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.bdt td{padding:8px 4px;border-top:1px solid var(--line,rgba(255,255,255,.08))}.bdt tr:first-child td{border-top:0}.bdt td:last-child{text-align:right;color:var(--hint);white-space:nowrap}.bdt .bdn{font-weight:600}.bdt .bdd{color:var(--hint)}.bdt tr{cursor:pointer}.bdt .bdsoon td:last-child{color:var(--accent,#ffd166);font-weight:600}
+.fxtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.fxtra span{background:var(--card2);border-radius:10px;padding:6px 8px;min-width:0}.fxtra i{display:block;font-style:normal;font-size:10.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxtra span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.fxtra i{font-size:12px}.fxtra b{font-size:14px}
+.fweak{margin-top:8px;font-size:13px;color:var(--red)}.fweak b{color:var(--red)}
+.frw.f6{grid-template-columns:1.3fr repeat(5,minmax(0,.8fr))}.frw .weak b,.frw .weak i{color:var(--red)}
+.mdates{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:-2px 2px 10px;font-size:13px;color:var(--hint)}.mdates .fold{margin-left:auto;padding:2px 8px}.mdsoon{color:var(--yellow)}
 </style>
 </head>
 <body>
-<div id="map" aria-hidden="true"></div>
-<canvas id="snow" aria-hidden="true"></canvas>
 <script>applyTheme();
-// Снег: 36 снежинок поверх фона-карты, под карточками; на паузе, когда приложение свёрнуто
-(function snow() {
-  const cv = document.getElementById('snow');
-  if (!ICE || !cv || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { if (cv) cv.remove(); return; }
-  const x = cv.getContext('2d'); let W = 0, H = 0, R = 1;
-  const size = () => { R = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * R; cv.height = H * R; x.setTransform(R, 0, 0, R, 0, 0); };
-  size(); addEventListener('resize', size);
-  const F = Array.from({ length: 36 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.9, v: 0.25 + Math.random() * 0.6, s: Math.random() * 6.28, a: 0.25 + Math.random() * 0.45 }));
-  let last = 0;
-  const tick = t => {
-    requestAnimationFrame(tick);
-    if (document.hidden || t - last < 33) return; last = t;
-    x.clearRect(0, 0, W, H);
-    for (const f of F) {
-      f.y += f.v; f.s += 0.012; f.x += Math.sin(f.s) * 0.35;
-      if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
-      x.globalAlpha = f.a; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fillStyle = '#e6f4ff'; x.fill();
-    }
-  };
-  requestAnimationFrame(tick);
-})();
 </script>
 <div class="gate" id="gate" hidden><p id="gateT"></p></div>
 <div id="app"></div>
 <div class="status" id="status"></div>
 <button class="btn save" id="save" hidden></button>
+<button class="fab" id="fab" hidden aria-label="Отправить в бот"><span>📤</span><i>В бот</i></button>
 <nav class="tabs" id="tabs">
-  <button data-t="plan">Планы</button>
+  <button data-t="month">Месяц</button>
   <button data-t="report">Итоги</button>
   <button data-t="fact" aria-label="День">День</button>
-  <button data-t="team">Команда</button>
   <button data-t="rg">РГ</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -545,12 +496,12 @@ async function dlgSync(date) {
 // Сохранения, после которых сервер отвечает коротким «ok», не пересчитывая месяц: приложение уже показало
 // изменение у себя, а свежий месяц подтягивает фоном, когда сохранения закончатся
 const LIGHT = ['facts', 'leadSet', 'leadDel', 'newc', 'po', 'poNote', 'plans', 'agrSet', 'paysSet', 'pauseSet', 'inbSet', 'inbDel'];
-let inflightW = 0;
+let inflightW = 0, wGen = 0;   // wGen растёт с каждым сохранением: ответ месяца, начатый до сохранения, устарел
 // После этих сохранений месяц заново не подтягиваем: всё, что они меняют, приложение уже показало у себя
 const NOREF = ['inbSet', 'inbDel'];
 async function api(action, body) {
   const light = LIGHT.includes(action);
-  if (light) inflightW++;
+  if (light) { inflightW++; wGen++; }
   try {
     const r = await fetch(API, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -584,7 +535,13 @@ async function load(month, force, quiet) {   // quiet: фоновое обнов
   if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
   if (loading[month] || (D[month] && D[month]._fresh && !force)) return;
   loading[month] = true; if (!quiet) busy(1);
-  try { const j = await api('month', { month }); j._fresh = true; accept(j); }
+  const g0 = wGen;
+  try {
+    const j = await api('month', { month });
+    // пока месяц грузился, что-то сохранили — этот ответ старее экрана: не применяем, подтянем ещё раз после сохранений
+    if (wGen !== g0 || inflightW > 0) { bgRefresh(month); return; }
+    j._fresh = true; accept(j);
+  }
   catch (e) { if (/доступ/i.test(e.message)) gate('Нет доступа. Попросите добавить ваш Telegram ID в бота.'); else if (!quiet) toast('Не удалось обновить: ' + e.message); }
   finally { loading[month] = false; if (!quiet) busy(-1); safeRender(); }
 }
@@ -634,19 +591,30 @@ const col = x => x == null ? 'var(--c-pace)' : x >= 1 ? 'var(--green)' : x >= .7
 
 // ===== отрисовка =====
 function render() {
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+  // «Месяц» = Планы + Команда (переключатель сверху); вызовы go('plan') / go('team') открывают нужную часть
+  if (S.tab === 'month') S.tab = S.monSeg || 'plan';
+  if (S.tab === 'plan' || S.tab === 'team') S.monSeg = S.tab;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab || (b.dataset.t === 'month' && (S.tab === 'plan' || S.tab === 'team'))));
   { const fb = document.querySelector('.tabs button[data-t=fact]'), a = ymd(TODAY); if (fb) fb.textContent = a[2] + '.' + String(a[1]).padStart(2, '0'); }   // кнопка «День» = сегодняшняя дата
   if (S.card) return renderCard();
   ({ fact: renderFact, report: renderReport, plan: renderPlan, team: renderTeam, rg: renderRg })[S.tab]();
+  if (S.tab === 'plan' || S.tab === 'team') monthSeg();
 }
 
+function monthSeg() {
+  const app = $('#app'); if (!app || app.querySelector('.monseg')) return;
+  const el = document.createElement('div'); el.className = 'fseg monseg';
+  el.innerHTML = [['plan', 'Планы'], ['team', 'Команда']].map(([k, t]) => '<button data-mseg="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + t + '</button>').join('');
+  app.prepend(el);
+  el.querySelectorAll('[data-mseg]').forEach(b => b.onclick = () => { if (S.tab === b.dataset.mseg) return; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.mseg); });
+}
 function needData(month) {
   if (!D[month]) { const c = cacheGet(month); if (c) D[month] = c; }
   if (!D[month]) { load(month); $('#app').innerHTML = '<div class="card empty" style="margin-top:8px">Загружаю…</div>'; setSave(null); return null; }
   if (!D[month]._fresh) load(month);
   return D[month];
 }
-const title = () => ({ fact: 'День', report: 'Итоги', fc: 'Прогноз', plan: 'Планы', team: 'Команда', rg: 'РГ' })[S.tab];
+const title = () => ({ fact: 'День', report: 'Итоги', fc: 'Прогноз', plan: 'Месяц · Планы', team: 'Месяц · Команда', rg: 'РГ' })[S.tab];
 
 function navHtml(label, sub, prevDis, nextDis, withDate) {
   return '<div class="nav"><button id="prev"' + (prevDis ? ' disabled' : '') + '>‹</button><div class="mid">' + label +
@@ -659,6 +627,27 @@ function noTeam() {
 
 // --- Факт ---
 // Дашборд дня → «Наработок»: список наработок, внесённых в этот день, по группе
+// Дашборд дня → «Новых»: новые клиенты за день — компании (наработки, закрытые согласием в этот день) и сколько внесено без названия
+function dayNewcHtml(d, date, list, total) {
+  if (!S.dayNc) return '';
+  const nm = id => mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
+  const L = (d.leads || []).filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 10) === date && list.some(m => m.id === x.id));
+  const sv = a => a.reduce((s, x) => s + num(x.vol), 0), sp = a => a.reduce((s, x) => s + num(x.pay), 0);
+  let h = '<div class="dldl"><div class="mpp"><b>Новые клиенты · ' + shortDate(date) + '</b><span class="hint">' + (L.length ? 'об ' + mK(sv(L)) + ' · опл ' + mK(sp(L)) : '') + '</span></div>';
+  if (!total && !L.length) return h + '<div class="hint" style="padding:6px 0 8px">В этот день новых клиентов нет.</div></div>';
+  L.slice().sort((a, b) => nm(a.id).localeCompare(nm(b.id), 'ru')).forEach(x => {
+    h += '<div class="lead ldone" data-dlid="' + x.lid + '"><div class="lt"><b>' + esc(x.company) + '</b><span class="hint">' + esc(nm(x.id)) + '</span></div>' +
+      '<div class="ls"><span>' + (num(x.vol) ? 'объём ' + mK(x.vol) : 'объём —') + ' · ' + (num(x.pay) ? 'опл ' + mK(x.pay) : 'опл —') + '</span>' +
+      (x.date && x.date < date ? '<span class="hint">наработка с ' + shortDate(x.date) + '</span>' : '') + '</div></div>';
+  });
+  const rest = total - L.length;
+  if (rest > 0) {
+    const by = {}; (d.newc || []).filter(c => c.date === date && list.some(m => m.id === c.id)).forEach(c => by[c.id] = (by[c.id] || 0) + num(c.count));
+    L.forEach(x => { if (by[x.id]) by[x.id]--; });
+    h += '<div class="hint" style="padding:6px 0 8px">Ещё ' + rest + ' без названия компании: ' + Object.keys(by).filter(k => by[k] > 0).map(k => esc(nm(Number(k))) + ' ' + by[k]).join(', ') + '</div>';
+  }
+  return h + '</div>';
+}
 function dayLeadsHtml(d, date, list) {
   if (!S.dayLd) return '';
   const nm = id => mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
@@ -769,7 +758,7 @@ function renderFact() {
     // ППС: проведено (факт) из назначенных (план дня)
     const dayPpsP = (d.dayPlans || []).filter(x => x.date === date && list.some(m => m.id === x.id)).reduce((a, x) => a + num(x.pps), 0);
     // Дашборд дня: по умолчанию свёрнут в одну строку итогов, по нажатию раскрывается полностью
-    const shares = '<div class="shares"><button class="btn" id="shPlan">План</button><button class="btn" id="shFact">Факт</button>' +
+    const shares = '<div class="shares s0"><button class="btn hidsh" id="shPlan">План</button><button class="btn hidsh" id="shFact">Факт</button>' +
       '</div>';
     if (!S.dashOpen) {
       const sc = (l, f, p2, m) => '<span class="' + (p2 > 0 && f >= p2 ? 'ok' : '') + '"><i>' + l + '</i><b>' + (m ? mM(f) : fmt(f)) + '</b><small>из ' + (m ? mM(p2) : fmtMeet(p2)) + '</small></span>';
@@ -778,13 +767,16 @@ function renderFact() {
     } else
     h = h.replace('<!--sum-->', '<div class="card dash"><button class="dash-h dfold" id="dFold"><b>Дашборд</b><em>⌃</em></button><div class="dsum d5">' + cell('Встречи', tot.meet, totP.meet) + cell('ППС', dayPps, dayPpsP) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>' +
-      '<div class="gbar g3 g4 g3x"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
-      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых</span><b>' + dayNc + '</b></div><button class="gnc ld gtap' + (dayLd ? ' on' : '') + (S.dayLd ? ' sel' : '') + '" id="dLd"><span>Наработок ' + (S.dayLd ? '▴' : '▾') + '</span><b>' + dayLd + '</b></button></div>' +
-      dayLeadsHtml(d, date, list) + shares + '</div>');
+      '<div class="gbar g3 g4 g3x">' + (gc != null || S.gcEdit === date
+        ? '<div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>'
+        : '<button class="gnc gtap" id="gcEdit" title="Звонки приходят из табеля каждое утро. Нажмите, чтобы поправить вручную"><span>Звонки ГЧ ✎</span><b>' + fmt(num(callsOf(d, date))) + '</b></button>') +
+      '<button class="gnc gtap' + (dayNc ? ' on' : '') + (S.dayNc ? ' sel' : '') + '" id="dNc"><span>Новых ' + (S.dayNc ? '▴' : '▾') + '</span><b>' + dayNc + '</b></button><button class="gnc ld gtap' + (dayLd ? ' on' : '') + (S.dayLd ? ' sel' : '') + '" id="dLd"><span>Наработок ' + (S.dayLd ? '▴' : '▾') + '</span><b>' + dayLd + '</b></button></div>' +
+      dayLeadsHtml(d, date, list) + dayNewcHtml(d, date, list, dayNc) + shares + '</div>');
   }
   $('#app').innerHTML = h;
   bindNav(() => { flushAutoSave(); S.factDate = shiftDate(date, -1); render(); }, () => { flushAutoSave(); S.factDate = shiftDate(date, 1); render(); });
-  const dl = $('#dLd'); if (dl) dl.onclick = () => { S.dayLd = !S.dayLd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
+  const dn = $('#dNc'); if (dn) dn.onclick = () => { S.dayNc = !S.dayNc; if (S.dayNc) S.dayLd = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
+  const dl = $('#dLd'); if (dl) dl.onclick = () => { S.dayLd = !S.dayLd; if (S.dayLd) S.dayNc = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   document.querySelectorAll('.lead[data-dlid]').forEach(el => el.onclick = () => { const x = (d.leads || []).find(y => y.lid === Number(el.dataset.dlid)); if (x) leadForm(d, x.id, x); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
@@ -819,6 +811,7 @@ function renderFact() {
   (d.leads || []).filter(x => x.st === 'согласие').forEach(x => paysOf(d, x.lid).forEach(p => { if (p.st !== 'оплачено' && p.date && p.date <= date) duePays.push({ firm: x.company, who: ((d.mpp.find(m => m.id === x.id) || {}).name || '').split(' ')[0], date: p.date, amt: p.amt }); }));
   duePays.sort((a, b) => a.date < b.date ? -1 : 1);
   const dayInfo = { date, rows: dayRows, tot, totP, prevDate, prevTot, dueLeads, dueTasks, duePays, d2, nc: dayNc, calls: gc != null ? parseNum(gc) || 0 : num(((d.calls || []).find(c => c.date === date) || {}).calls) };
+  if ($('#gcEdit')) $('#gcEdit').onclick = () => { S.gcEdit = date; render(); setTimeout(() => { const i = document.querySelector('[data-kind=gcalls] input'); if (i) { i.focus(); i.select(); } }, 50); };
   if ($('#dOpen')) $('#dOpen').onclick = () => { S.dashOpen = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   if ($('#dFold')) $('#dFold').onclick = () => { S.dashOpen = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} flushAutoSave(); render(); };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
@@ -1407,46 +1400,45 @@ async function shareReport(d, st) {
 // --- Картинка воронки: группа крупно, ниже по МПП (встречи → наработки → согласие → новые) ---
 function drawFunnel(d, st) {
   const calc = funnelCalc(d, st), L = d.leads || [];
-  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id)).map(r => ({ name: r.name, x: calc([r.id]) }));
-  const g = calc(st.rows.map(r => r.id));
-  const S2 = 2, W = 540, P = 24, RH = 40, H = 250 + rows.length * RH + 60 + 40;
+  const g = calc(st.rows.map(r => r.id)), G = funnelSteps(g);
+  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id) || num((d.callsMpp || {})[r.id])).map(r => ({ name: r.name, x: calc([r.id]) }));
+  const S2 = 2, W = 720, P = 24, RH = 42, H = 290 + rows.length * RH + 50;
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
   if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
   const F = (w, sz) => w + ' ' + sz + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-  const T = '#eef5ef', HN = '#7f8f84', G = '#22c55e', Y = '#facc15';
-  const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
+  const T = '#eef5ef', HN = '#7f8f84', G2 = '#22c55e', R = '#d9776c';
   c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
-  c.fillStyle = T; c.font = F(800, 22); c.fillText('Воронка · ' + monthLabel(d.month), P + 8, 50);
+  c.fillStyle = T; c.font = F(800, 22); c.fillText('Сквозная воронка · ' + monthLabel(d.month), P + 8, 50);
   c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText(st.isCurrent ? 'на ' + dateLabel(TODAY) : 'итог месяца', W - P - 8, 50); c.textAlign = 'left';
-  // группа: 4 плитки со стрелками
-  const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 3 * 10) / 4, ty = 70, th = 86;
-  [['Встречи', fmt(g.meet), ''], ['Наработки', String(g.made), pc(g.made, g.meet) + ' от встреч'], ['Согласие', String(g.yes), pc(g.yes, g.made) + ' от нараб.'], ['Новые', String(g.nc), pc(g.nc, g.meet) + ' от встреч']].forEach(([l, v, sub], i) => {
+  const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 4 * 10) / 5, ty = 70, th = 86;
+  G.forEach((s, i) => {
     const x = gx + i * (tw + 10);
     c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(x, ty, tw, th, 12); c.fill();
-    c.fillStyle = HN; c.font = F(600, 11); c.fillText(l.toUpperCase(), x + 10, ty + 20);
-    c.fillStyle = i === 3 && g.nc ? G : T; c.font = F(800, 28); c.fillText(v, x + 10, ty + 54);
-    if (sub) { c.fillStyle = HN; c.font = F(500, 11); c.fillText(sub, x + 10, ty + 74); }
-    if (i < 3) { c.fillStyle = HN; c.font = F(700, 12); c.fillText('›', x + tw + 2, ty + th / 2 + 4); }
+    c.fillStyle = HN; c.font = F(600, 11); c.fillText(s[0].toUpperCase(), x + 10, ty + 20);
+    c.fillStyle = i === 4 && s[1] ? G2 : T; c.font = F(800, 26); c.fillText(fmt(s[1]), x + 10, ty + 52);
+    if (s[2] != null) { c.fillStyle = HN; c.font = F(500, 11); c.fillText(fPct(s[2]) + ' ' + s[3], x + 10, ty + 72); }
+    if (i < 4) { c.fillStyle = HN; c.font = F(700, 12); c.fillText('›', x + tw + 2, ty + th / 2 + 4); }
   });
-  let y = ty + th + 24;
+  let y = ty + th + 26;
   c.fillStyle = T; c.font = F(600, 13);
-  c.fillText(g.nc ? fmtMeet(g.meet / g.nc) + ' ' + 'встреч на 1 продажу по группе' : 'Продаж новым клиентам пока нет', gx, y);
-  y += 30;
-  const cols = [gx, 250, 320, 405, 480];
+  c.fillText('Доходимость ' + fPc(g.held, g.naz) + '   ·   Цикл сделки ' + fDays(g.cycle) + '   ·   Средний чек ' + (g.check ? mK(g.check) : '—') + '   ·   Встреч на продажу ' + (g.nc ? fmtMeet(g.meet / g.nc) : '—'), gx, y);
+  y += 32;
+  const cols = [gx, 300, 380, 460, 540, 620];
   c.fillStyle = HN; c.font = F(600, 11);
-  ['МПП', 'ВСТРЕЧИ', 'НАРАБ.', 'СОГЛАСИЕ', 'НОВЫЕ'].forEach((t, i) => { if (i) { c.textAlign = 'right'; c.fillText(t, cols[i] + 20, y); c.textAlign = 'left'; } else c.fillText(t, cols[i], y); });
+  ['МПП', 'ЗВОНКИ', 'НАЗН.', 'ПРОВ.', 'НАРАБ.', 'ПРОД.'].forEach((t, i) => { if (i) { c.textAlign = 'right'; c.fillText(t, cols[i] + 30, y); c.textAlign = 'left'; } else c.fillText(t, cols[0], y); });
   y += 10; c.fillStyle = '#223028'; c.fillRect(gx, y, gw, 1); y += 22;
   const rowDraw = (name, x, bold) => {
+    const S = funnelSteps(x), w = bold ? null : funnelWeak(x, g);
     c.fillStyle = T; c.font = F(bold ? 800 : 600, 14);
-    let nm = mppFirst(name); while (c.measureText(nm).width > 200 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    let nm = mppFirst(name); while (c.measureText(nm).width > 230 && nm.length > 3) nm = nm.slice(0, -2) + '…';
     c.fillText(nm, cols[0], y);
-    c.fillStyle = HN; c.font = F(400, 11); c.fillText(x.nc ? fmtMeet(x.meet / x.nc) + ' встр. на 1 продажу' : x.meet ? 'продаж нет' : '', cols[0], y + 15);
-    [[fmt(x.meet), ''], [String(x.made), pc(x.made, x.meet)], [String(x.yes), pc(x.yes, x.made)], [String(x.nc), pc(x.nc, x.meet)]].forEach(([v, sub], i) => {
+    c.fillStyle = HN; c.font = F(400, 11); c.fillText([x.cycle != null ? 'цикл ' + fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : ''].filter(Boolean).join(' · '), cols[0], y + 15);
+    S.forEach((s, i) => {
       c.textAlign = 'right';
-      c.fillStyle = i === 3 && x.nc ? G : T; c.font = F(bold ? 800 : 700, 14); c.fillText(v, cols[i + 1] + 20, y);
-      if (sub) { c.fillStyle = HN; c.font = F(400, 11); c.fillText(sub, cols[i + 1] + 20, y + 15); }
+      c.fillStyle = w && w.i === i ? R : i === 4 && s[1] ? G2 : T; c.font = F(bold ? 800 : 700, 14); c.fillText(fmt(s[1]), cols[i + 1] + 30, y);
+      if (s[2] != null) { c.fillStyle = w && w.i === i ? R : HN; c.font = F(400, 11); c.fillText(fPct(s[2]), cols[i + 1] + 30, y + 15); }
       c.textAlign = 'left';
     });
     y += RH;
@@ -1455,7 +1447,7 @@ function drawFunnel(d, st) {
   c.fillStyle = '#2f4236'; c.fillRect(gx, y - 22, gw, 1); y += 4;
   rowDraw('Группа', g, true);
   c.fillStyle = HN; c.font = F(400, 11);
-  c.fillText('Под числом — конверсия из предыдущего шага (новые — из встреч). ППС не входят.', gx, H - 28);
+  c.fillText('Под числом — конверсия из предыдущего шага (у «Пров.» — доходимость). Красным — узкое место МПП. Без ППС.', gx, H - 28);
   return cv;
 }
 // Скрин наработок в бот: один МПП (выбран в чипах) или вся группа по МПП.
@@ -1589,7 +1581,7 @@ function leadsBoardHtml(d, st) {
   h += '<div class="lchips">' + '<button class="lchip' + (!S.lbM ? ' on' : '') + '" data-lbmf="">Все</button>' +
     mids.map(id => '<button class="lchip' + (S.lbM === id ? ' on' : '') + '" data-lbmf="' + id + '">' + esc(mppFirst(name(id))) + '</button>').join('') + '</div>';
   h += '<div class="card" id="lbList">' + leadsListHtml(d) + '</div>';
-  h += '<button class="btn ghost lbshare" id="lbShare">Отправить в бот · ' + (S.lbM ? esc(mppFirst(name(S.lbM))) : 'вся группа') + (S.lbF && LB_FT[S.lbF] ? ' · ' + LB_FT[S.lbF] : '') + '</button>';
+  h += '<button class="btn ghost lbshare hidsh" id="lbShare">Отправить в бот · ' + (S.lbM ? esc(mppFirst(name(S.lbM))) : 'вся группа') + (S.lbF && LB_FT[S.lbF] ? ' · ' + LB_FT[S.lbF] : '') + '</button>';
   // Календарь решений: в каждом дне — сколько решений и на какую сумму. План (в работе) — по дате решения,
   // принятые — по дате статуса: согласие зелёным, отказ красным. Нажатие на день — список клиентов ниже
   const t = TODAY, cm = S.lcalM || m;
@@ -1851,7 +1843,7 @@ function inbBoardHtml(d) {
   const Q = (d.inbQ || []).filter(id => d.mpp.some(m => m.id === id && m.active));
   if (Q.length) h += '<div class="card iq"><div class="mpp"><b>Очередь на лиды</b></div><div class="iqrow">' +
     Q.map((id, i) => '<span class="' + (i === 0 ? 'on' : '') + '">' + (i === 0 ? '👉 ' : (i + 1) + '. ') + esc(mppFirst((d.mpp.find(m => m.id === id) || {}).name || '')) + '</span>').join('') + '</div></div>';
-  h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost" id="inbShare">Воронка в бот</button></div>';
+  h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost hidsh" id="inbShare">Воронка в бот</button></div>';
   const ids = [...new Set(mon.map(inbKey))];
   if (ids.length) {
     h += '<div class="card"><div class="mpp"><b>По МПП</b><span class="hint">пришли в этом месяце</span></div><div class="irow ih"><span></span><span>Лиды</span><span>Назн.</span><span>Пров.</span><span>Прод.</span></div>';
@@ -1892,7 +1884,7 @@ function inbBoardHtml(d) {
   const showHead = F !== 'work' || M !== 'all';
   h += '<div class="card" id="inbList">' + (showHead ? '<div class="mpp ifh"><b>' + esc(R.title) + '</b><span class="hint">' + R.list.length + ' <button class="idel" id="inbReset">✕ сбросить</button></span></div>' : '') +
     (body || '<div class="hint">' + ((d.inb || []).length ? 'Таких лидов нет' : 'Лидов пока нет. Перешлите лид из WhatsApp боту или нажмите «+ Лид из текста».') + '</div>') + '</div>';
-  h += '<button class="btn ghost lbshare" id="inbListShare">Отправить список в бот · ' + esc(R.title.toLowerCase()) + '</button>';
+  h += '<button class="btn ghost lbshare hidsh" id="inbListShare">Отправить список в бот · ' + esc(R.title.toLowerCase()) + '</button>';
   return h;
 }
 // Для наработки и продажи нужен МПП: если лид не распределён или на РГП — сначала выбрать
@@ -2129,7 +2121,7 @@ function renderReport() {
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
   // порядок: дашборд → календарь оплат → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
-  h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost" id="share" style="margin:0 0 10px">Отчёт</button>' +
+  h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost hidsh" id="share" style="margin:0 0 10px">Отчёт</button>' +
     fold('pcal', payCalHtml(d)) + fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
@@ -2698,6 +2690,59 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
   if (del) del.onclick = () => { if (!confirm('Удалить наработку «' + x.company + '»?')) return; close(); leadDel(d, x); };
   setTimeout(() => { const i = ov.querySelector('[data-f="company"]'); if (i && isNew) i.focus(); }, 30);
 }
+// День рождения и дата трудоустройства МПП: строка под именем в карточке; за 2 дня и в сам день бот напоминает поздравить
+const MON_G = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+function nextAnniv(iso) {   // дней до ближайшей годовщины и её год
+  const t = utc(TODAY), mo = Number(iso.slice(5, 7)) - 1, dd = Number(iso.slice(8, 10));
+  const at = y => { const x = new Date(Date.UTC(y, mo, dd)); return x.getUTCMonth() !== mo ? new Date(Date.UTC(y, mo, 28)) : x; };
+  let n = at(t.getUTCFullYear()); if (n < t) n = at(t.getUTCFullYear() + 1);
+  return { days: Math.round((n - t) / 864e5), year: n.getUTCFullYear() };
+}
+// Дни рождения команды: ближайшие сверху, без даты — внизу (нажатие открывает ввод дат)
+function bdayTableHtml(d) {
+  const act = d.mpp.filter(m => m.active); if (!act.length) return '';
+  const rows = act.map(m => ({ m, x: m.bday ? nextAnniv(m.bday) : null })).sort((a, b) => (a.x ? a.x.days : 1e9) - (b.x ? b.x.days : 1e9) || a.m.name.localeCompare(b.m.name));
+  let h = '<div class="card"><b>🎂 Дни рождения</b><table class="bdt">';
+  rows.forEach(({ m, x }) => {
+    if (!x) { h += '<tr data-bd="' + m.id + '"><td class="bdn">' + esc(m.name) + '</td><td class="bdd">не указан</td><td>✎</td></tr>'; return; }
+    const a = ymd(m.bday), age = a[0] > 1900 ? x.year - a[0] : 0;
+    const when = x.days === 0 ? 'сегодня!' : x.days === 1 ? 'завтра' : 'через ' + x.days + ' ' + plural(x.days, 'день', 'дня', 'дней');
+    h += '<tr data-bd="' + m.id + '"' + (x.days <= 7 ? ' class="bdsoon"' : '') + '><td class="bdn">' + esc(m.name) + '</td><td class="bdd">' + a[2] + ' ' + MON_G[a[1] - 1] + (age > 0 && age < 100 ? ' · исполнится ' + age : '') + '</td><td>' + when + '</td></tr>';
+  });
+  return h + '</table><div class="hint" style="margin-top:6px">Нажмите на строку, чтобы указать или поправить дату. За 2 дня и в сам день бот напомнит поздравить.</div></div>';
+}
+function tenure(iso) {
+  const a = ymd(iso), b = ymd(TODAY); let mths = (b[0] - a[0]) * 12 + (b[1] - a[1]) - (b[2] < a[2] ? 1 : 0); if (mths < 0) return '';
+  const y = Math.floor(mths / 12), m = mths % 12;
+  return [y ? y + ' ' + plural(y, 'год', 'года', 'лет') : '', m ? m + ' мес' : ''].filter(Boolean).join(' ') || 'меньше месяца';
+}
+function mppDatesHtml(d, id) {
+  const m = d.mpp.find(x => x.id === id) || {}, parts = [];
+  const soon = x => x.days === 0 ? ' · <b class="mdsoon">сегодня!</b>' : x.days <= 7 ? ' · <b class="mdsoon">через ' + x.days + ' ' + plural(x.days, 'день', 'дня', 'дней') + '</b>' : '';
+  if (m.bday) { const a = ymd(m.bday); parts.push('🎂 ' + a[2] + ' ' + MON_G[a[1] - 1] + soon(nextAnniv(m.bday))); }
+  if (m.hired) { const a = ymd(m.hired), x = nextAnniv(m.hired), n = x.year - a[0]; parts.push('💼 в компании ' + tenure(m.hired) + ' · с ' + shortDate(m.hired) + '.' + a[0] + (n >= 1 && x.days <= 7 ? soon(x).replace('</b>', ' · ' + n + ' ' + plural(n, 'год', 'года', 'лет') + '</b>') : '')); }
+  return '<div class="mdates">' + (parts.length ? parts.map(p => '<span>' + p + '</span>').join('') : '<span class="hint">День рождения и дата трудоустройства не указаны</span>') + '<button class="fold" id="mdEdit">✎</button></div>';
+}
+function mppDatesForm(d, id) {
+  const m = d.mpp.find(x => x.id === id) || {};
+  const ov = document.createElement('div'); ov.className = 'addov';
+  ov.innerHTML = '<div class="addbox fcbox"><div class="addh">' + esc(mppFirst(m.name || '')) + ' · даты</div>' +
+    '<label>День рождения</label><input type="date" data-f="bday" value="' + esc(m.bday || '') + '" max="' + TODAY + '">' +
+    '<label>Дата трудоустройства в компанию</label><input type="date" data-f="hired" value="' + esc(m.hired || '') + '" max="' + TODAY + '">' +
+    '<div class="hint" style="margin-top:8px">За 2 дня и в сам день бот пришлёт напоминание поздравить: с днём рождения и с годовщиной работы.</div>' +
+    '<div class="addbtns" style="margin-top:14px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">Сохранить</button></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelector('[data-x="1"]').onclick = async () => {
+    const bday = ov.querySelector('[data-f="bday"]').value, hired = ov.querySelector('[data-f="hired"]').value;
+    close(); m.bday = bday; m.hired = hired; render(); busy(1);
+    try { const j = await api('mppSet', { month: d.month, id, bday, hired }); j._fresh = true; accept(j); Object.keys(D).forEach(k => { if (k !== d.month) D[k]._fresh = false; }); haptic('success'); toast('Даты сохранены'); }
+    catch (e) { toast('Не сохранилось: ' + e.message); }
+    finally { busy(-1); safeRender(); }
+  };
+}
 function renderCard() {
   const { id, month } = S.card;
   const d = needData(month); if (!d) return;
@@ -2719,7 +2764,7 @@ function renderCard() {
     status = '<span class="chip ' + (ok ? 'g' : 'r') + '">' + (ok ? 'в графике' : 'отстаёт') + '</span>';
   }
   let h = '<button class="fold back" id="cardBack">‹ Назад</button>' +
-    '<div class="chead"><div><h1 style="margin:0;justify-content:flex-start">' + esc(r.name) + nrDot(d, id, isCur ? TODAY : upto) + '</h1></div>' + status + '</div>' + cardNav();
+    '<div class="chead"><div><h1 style="margin:0;justify-content:flex-start">' + esc(r.name) + nrDot(d, id, isCur ? TODAY : upto) + '</h1></div>' + status + '</div>' + mppDatesHtml(d, id) + cardNav();
   const ppsN = d.facts.filter(f => f.id === id).reduce((a, f) => a + num(f.pps), 0);
   const callsN = num((d.callsMpp || {})[id]);
   const ppsLine = '<div class="ppsl"><span>ППС · сервисные встречи с текущими клиентами</span><b>' + fmt(ppsN) + '</b></div>' +
@@ -2750,6 +2795,7 @@ function renderCard() {
   h += histCardHtml(id, month);
   $('#app').innerHTML = h;
   $('#cardBack').onclick = closeCard;
+  const mdE = $('#mdEdit'); if (mdE) mdE.onclick = () => mppDatesForm(d, id);
   bindCardNav(); bindHist();
   bindMonthEdit(d, st);
   bindLeadsCard(d, id);
@@ -2927,42 +2973,91 @@ function meetNaz(d, ids) {
 function meetLine(d, fact) {
   return '<div class="metric"><div class="top"><div>Встречи <span>проведено за месяц</span></div><b>' + fmt(fact) + '</b></div></div>';
 }
-// Воронка: назначено → встречи → наработки → согласие → новые клиенты (ППС не входят)
+// Сквозная воронка: звонки ГЧ → назначено (Dialogic) → проведено → наработки → продажи (новые клиенты). ППС не входят.
+// Плюс доходимость встреч (проведено из назначенных в те же дни), цикл сделки (дней от наработки до согласия) и средний чек новой продажи
+const daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 function funnelCalc(d, st) {
   const m = d.month, L = d.leads || [];
   const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && x.date >= NAZ_FROM && num(x.meet) > 0);
+  const CM = d.callsMpp || {}, callsAll = (d.calls || []).reduce((a, c) => a + num(c.calls), 0);
+  const allIds = st.rows.map(r => r.id);
+  const IN = (d.inb || []).filter(x => x.date && x.date.slice(0, 7) === m);   // входящие лиды, полученные в этом месяце
   return ids => {
     const meet = st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.fact.meet, 0);
     const dp = DP.filter(x => ids.includes(x.id)), naz = dp.reduce((a, x) => a + num(x.meet), 0);
     const held = dp.reduce((a, x) => { const f = d.facts.find(y => y.date === x.date && y.id === x.id); return a + (f ? num(f.meet) : 0); }, 0);
     const ls = L.filter(x => ids.includes(x.id));
-    return { naz, held, meet, made: ls.filter(x => x.date.slice(0, 7) === m).length, yes: ls.filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 7) === m).length,
-      nc: st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.newc, 0) };
+    const won = ls.filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 7) === m);
+    const cyc = won.filter(x => x.date).map(x => Math.max(0, daysBetween(x.date.slice(0, 10), x.at.slice(0, 10))));
+    const vols = won.map(x => num(x.vol)).filter(v => v > 0);
+    const isAll = ids.length === allIds.length && ids.every(i => allIds.includes(i));
+    const calls = isAll && callsAll ? callsAll : ids.reduce((a, i) => a + num(CM[i]), 0);
+    return { calls, naz, held, meet, made: ls.filter(x => x.date.slice(0, 7) === m).length, yes: won.length,
+      nc: st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.newc, 0),
+      cycle: cyc.length ? cyc.reduce((a, v) => a + v, 0) / cyc.length : null,
+      check: vols.length ? vols.reduce((a, v) => a + v, 0) / vols.length : null,
+      moves: won.length ? won.reduce((a, x) => a + ((x.moved || []).length), 0) / won.length : null,
+      inbN: IN.filter(x => ids.includes(x.id)).length, inbSale: IN.filter(x => ids.includes(x.id) && x.st === 'продажа').length };
   };
 }
 const fPc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
+// шаги воронки: [подпись, значение, конверсия из предыдущего (доля), подпись конверсии]
+function funnelSteps(x) {
+  const r = (a, b) => b > 0 ? a / b : null;
+  return [
+    ['Звонки', x.calls, null, ''],
+    ['Назначено', x.naz, r(x.naz, x.calls), 'из звонков'],
+    ['Проведено', x.meet, r(x.held, x.naz), 'доходимость'],
+    ['Наработки', x.made, r(x.made, x.meet), 'из встреч'],
+    ['Продажи', x.nc, r(x.nc, x.made), 'из наработок'],
+  ];
+}
+// узкое место: шаг, где конверсия МПП сильнее всего ниже групповой (не меньше чем на 20%)
+const FN_WEAK = { 1: 'назначение встреч из звонков', 2: 'доходимость: встречи срываются', 3: 'наработки из встреч', 4: 'закрытие наработок в продажу' };
+function funnelWeak(x, g) {
+  const a = funnelSteps(x), b = funnelSteps(g); let best = null;
+  for (let i = 1; i < a.length; i++) {
+    if (a[i][2] == null || b[i][2] == null || !b[i][2]) continue;
+    const k = a[i][2] / b[i][2];
+    if (k < 0.8 && (!best || k < best.k)) best = { i, k };
+  }
+  return best;
+}
+const fPct = v => v == null ? '—' : Math.round(v * 100) + '%';
+const fDays = v => v == null ? '—' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' дн';
+function funnelExtra(x) {
+  return '<div class="fxtra"><span><i>Доходимость</i><b>' + fPc(x.held, x.naz) + '</b></span><span><i>Цикл сделки</i><b>' + fDays(x.cycle) + '</b></span>' +
+    '<span><i>Средний чек</i><b>' + (x.check ? mK(x.check) : '—') + '</b></span><span><i>Встреч на продажу</i><b>' + (x.nc ? fmtMeet(x.meet / x.nc) : '—') + '</b></span>' +
+    '<span class="fxw"><i>Лиды → продажи</i><b>' + (x.inbN ? fmt(x.inbN) + ' ' + plural(x.inbN, 'лид', 'лида', 'лидов') + ' → ' + fmt(x.inbSale) + ' ' + plural(x.inbSale, 'продажа', 'продажи', 'продаж') + ' · ' + fPc(x.inbSale, x.inbN) : 'лидов в этом месяце не было') + '</b></span></div>';
+}
 function funnelMini(d, st, r) {
-  const x = funnelCalc(d, st)([r.id]);
-  const cell = (l, v, sub) => '<div><span>' + l + '</span><b>' + v + '</b><i>' + (sub || '&nbsp;') + '</i></div>';
-  return '<div class="card"><div class="mpp"><b>Воронка</b><span class="hint">' + (r.po ? 'ПО за месяц: ' + r.po : 'ПО не было') + '</span></div><div class="fmini">' +
-    cell('Встречи', fmt(x.meet)) + cell('Наработки', x.made, fPc(x.made, x.meet)) +
-    cell('Согласие', x.yes, fPc(x.yes, x.made)) + cell('Новые', x.nc, fPc(x.nc, x.meet)) + '</div><div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага (новые — из встреч).</div></div>';
+  const calc = funnelCalc(d, st), x = calc([r.id]), g = calc(st.rows.map(y => y.id)), w = funnelWeak(x, g);
+  const S = funnelSteps(x), G = funnelSteps(g);
+  const cell = (s, i) => '<div class="' + (w && w.i === i ? 'weak' : '') + '"><span>' + s[0] + '</span><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + (i && G[i][2] != null ? '<em> · гр. ' + fPct(G[i][2]) + '</em>' : '') + '</i></div>';
+  return '<div class="card"><div class="mpp"><b>Сквозная воронка</b><span class="hint">' + (r.po ? 'ПО за месяц: ' + r.po : 'ПО не было') + '</span></div><div class="fmini f5">' + S.map(cell).join('') + '</div>' +
+    funnelExtra(x) +
+    (w ? '<div class="fweak">Узкое место: <b>' + FN_WEAK[w.i] + '</b> — ' + fPct(S[w.i][2]) + ' против ' + fPct(G[w.i][2]) + ' по группе</div>' : '') +
+    '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага и по группе. Цикл сделки — дней от наработки до согласия, средний чек — объём новой продажи.</div></div>';
 }
 function funnelCard(d, st) {
   const m = d.month, L = d.leads || [], calc = funnelCalc(d, st);
   const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && x.date >= NAZ_FROM && num(x.meet) > 0);
-  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id) || DP.some(x => x.id === r.id));
+  const rows = st.rows.filter(r => r.fact.meet || r.newc || L.some(x => x.id === r.id) || DP.some(x => x.id === r.id) || num((d.callsMpp || {})[r.id]));
   if (!rows.length) return '';
-  const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
-  // под именем: сколько проведённых встреч приходится на одну продажу (новый клиент)
-  const per = x => '<i class="fper">' + (x.nc ? fmtMeet(x.meet / x.nc) + ' встр. на 1 продажу' : x.meet ? 'продаж нет' : '&nbsp;') + '</i>';
-  const line = (name, x, cls, id) => '<div class="frw' + (cls ? ' ' + cls : '') + '"><span>' + (id ? '<b class="nm-link" data-card="' + id + '">' + esc(name.split(' ')[0]) + '</b>' : '<b>' + name + '</b>') + per(x) + '</span>' +
-    '<span><b>' + fmt(x.meet) + '</b><i>&nbsp;</i></span><span><b>' + x.made + '</b><i>' + pc(x.made, x.meet) + '</i></span><span><b>' + x.yes + '</b><i>' + pc(x.yes, x.made) + '</i></span><span><b>' + x.nc + '</b><i>' + pc(x.nc, x.meet) + '</i></span></div>';
-  let h = '<div class="card funnel"><div class="mpp"><b>Воронка</b><span class="hint">без ППС</span></div>' +
-    '<div class="frw fh"><span></span><span>Встречи</span><span>Наработки</span><span>Согласие</span><span>Новые</span></div>';
+  const g = calc(st.rows.map(r => r.id)), G = funnelSteps(g);
+  let h = '<div class="card funnel"><div class="mpp"><b>Сквозная воронка</b><span class="hint">без ППС</span></div>' +
+    '<div class="fmini f5">' + G.map((s, i) => '<div><span>' + s[0] + '</span><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + '</i></div>').join('') + '</div>' + funnelExtra(g);
+  const line = (name, x, cls, id) => {
+    const S = funnelSteps(x), w = id ? funnelWeak(x, g) : null;
+    return '<div class="frw f6' + (cls ? ' ' + cls : '') + '"><span>' + (id ? '<b class="nm-link" data-card="' + id + '">' + esc(mppFirst(name)) + '</b>' : '<b>' + name + '</b>') +
+      '<i class="fper">' + [x.cycle != null ? fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : '', x.inbN ? 'лиды ' + x.inbN + '→' + x.inbSale : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
+      S.map((s, i) => '<span class="' + (w && w.i === i ? 'weak' : '') + '"><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + '</i></span>').join('') + '</div>';
+  };
+  h += '<div class="frw f6 fh"><span></span><span>Звонки</span><span>Назн.</span><span>Пров.</span><span>Нараб.</span><span>Прод.</span></div>';
   rows.forEach(r => h += line(r.name, calc([r.id]), '', r.id));
-  h += line('Группа', calc(rows.map(r => r.id)), 'tot');
-  return h + '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага: наработки из встреч, согласие из наработок, новые клиенты из встреч. Под именем — сколько проведённых встреч нужно на одну продажу.</div><button class="btn ghost" id="shFunnel" style="margin-top:10px">Отправить в бот</button></div>';
+  h += line('Группа', g, 'tot');
+  return h + '<div class="hint" style="margin-top:6px">Под числом — конверсия из предыдущего шага (у «Пров.» — доходимость назначенных встреч). Красным — узкое место МПП: шаг, где он заметно ниже группы. Под именем — цикл сделки и средний чек.</div>' +
+    '<button class="btn ghost hidsh" id="shFunnel" style="margin-top:10px">Отправить в бот</button></div>';
 }
 // Активности месяца одним блоком: новые клиенты, полевое обучение, звонки в горячий час
 function activityCard(d, st) {
@@ -3302,7 +3397,9 @@ function renderTeam() {
   };
   h += planCfgHtml() + callsCfgHtml() + vcard('vac') + vcard('sick');
   h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. Корзина удаляет сотрудника полностью, вместе со всеми данными и отпусками.</div>';
+  h += bdayTableHtml(d);
   $('#app').innerHTML = h;
+  document.querySelectorAll('[data-bd]').forEach(el => el.onclick = () => mppDatesForm(d, Number(el.dataset.bd)));
   document.querySelectorAll('.tname[data-card]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openCard(Number(el.dataset.card), month); });
   document.querySelectorAll('.sw[data-id]').forEach(b => b.onclick = async () => {
     const m = d.mpp.find(x => x.id == b.dataset.id); m.active = !m.active; cachePut(month, d); render();
@@ -3588,6 +3685,31 @@ function setSave(label, fn) {
 }
 if (useMain) tg.MainButton.onClick(() => { if (document.activeElement) document.activeElement.blur(); saveFn && saveFn(); });
 $('#save').onclick = () => saveFn && saveFn();
+// Одна кнопка «В бот»: смотрит, какие картинки можно отправить с текущего экрана (прежние кнопки скрыты), и отправляет выбранную
+const FAB_SRC = [['#shPlan', () => 'План дня'], ['#shFact', () => 'Факт дня'], ['#share', () => 'Итоги группы'], ['#shFunnel', () => 'Воронка'],
+  ['#lbShare', b => 'Наработки · ' + b.textContent.replace(/^Отправить в бот · /, '')], ['#inbListShare', b => 'Лиды · ' + b.textContent.replace(/^Отправить список в бот · /, '')], ['#inbShare', () => 'Воронка лидов за месяц']];
+function fabOpts() { return FAB_SRC.map(([q, lbl]) => { const b = document.querySelector('#app ' + q); return b ? { b, t: lbl(b) } : null; }).filter(Boolean); }
+function fabSync() {
+  const f = $('#fab'); if (!f) return;
+  const hid = !fabOpts().length || !!document.querySelector('.addov'), up = !$('#save').hidden;
+  if (f.hidden !== hid) f.hidden = hid;
+  if (f.classList.contains('up') !== up) f.classList.toggle('up', up);
+}
+function fabGo() {
+  const o = fabOpts(); if (!o.length) return;
+  if (o.length === 1) { o[0].b.click(); return; }
+  const ov = document.createElement('div'); ov.className = 'addov';
+  ov.innerHTML = '<div class="addbox fabbox"><div class="addh">Отправить в бот</div>' + o.map((x, i) => '<button class="btn ghost" data-fo="' + i + '">' + esc(x.t) + '</button>').join('') +
+    '<button class="btn out" data-x="0">Отмена</button></div>';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); fabSync(); };
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-x="0"]').onclick = close;
+  ov.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { close(); o[Number(b.dataset.fo)].b.click(); });
+  fabSync();
+}
+$('#fab').onclick = fabGo;
+try { const mo = new MutationObserver(() => fabSync()); mo.observe($('#app'), { childList: true }); mo.observe(document.body, { childList: true }); mo.observe($('#save'), { attributes: true, attributeFilter: ['hidden'] }); } catch (e) {}
 function go(t) { if (S.tab === 'fact' && t !== 'fact') flushAutoSave(); S.tab = t; S.card = null; render(); window.scrollTo(0, 0); }
 // Динамика выполнения плана МПП по месяцам (последние 6 месяцев): объём и оплаты, % от плана
 function histCardHtml(id, cur) {
