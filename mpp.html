@@ -433,6 +433,8 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .itel{color:var(--accent);text-decoration:none}.lbtn.l1{grid-template-columns:1fr}
 .lbq .btn{flex:1}
 .fcbox textarea,.fcbox select{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px}.fcbox textarea{resize:vertical;min-height:120px}
+.ifun>div[data-itile]{cursor:pointer;transition:border-color .15s}.ifun>div.on{border-color:var(--accent);background:var(--card2)}
+.irow[data-irow]{cursor:pointer}.irow.on{background:var(--tabon);border-radius:10px}.ifh{margin-bottom:4px}.ifh .idel{font-size:12px}
 </style>
 </head>
 <body>
@@ -1688,6 +1690,7 @@ function bindLeadsBoard(d) {
 }
 // ===== Итоги → Лиды: входящие лиды из чата WhatsApp (их пересылают боту, он спрашивает, кому отдать) =====
 const INB_LBL = { 'новый': 'новый', 'ндз': 'НДЗ', 'отказ': 'отказ при звонке', 'встреча': 'встреча назначена', 'проведена': 'встреча проведена', 'продажа': 'продажа', 'без продажи': 'без продажи' };
+const INB_ST_ALL = ['новый', 'ндз', 'отказ', 'встреча', 'проведена', 'продажа', 'без продажи'];
 const INB_K = { 'новый': '', 'ндз': 'warn', 'отказ': 'bad', 'встреча': 'meet', 'проведена': 'meet', 'продажа': 'sale', 'без продажи': 'bad' };
 function inbStats(list) {
   const c = a => list.filter(x => a.includes(x.st)).length;
@@ -1701,9 +1704,9 @@ const pcT = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
 function inbBoardHtml(d) {
   const all = d.inb || [], mon = all.filter(x => x.date.slice(0, 7) === d.month), s = inbStats(mon);
   let h = '<div class="card dash"><div class="dash-h"><b>Лиды · ' + monthLabel(d.month) + '</b></div><div class="ifun">' +
-    [['Лидов', s.n, 'за месяц'], ['Отказ', s.no, pcT(s.no, s.n) + ' при звонке'], ['НДЗ', s.ndz, pcT(s.ndz, s.n)],
-     ['Назначено', s.set, pcT(s.set, s.n) + ' от лидов'], ['Проведено', s.held, pcT(s.held, s.set) + ' от назнач.'], ['Продажи', s.sale, pcT(s.sale, s.held) + ' от провед.']]
-      .map(([l, v, p], i) => '<div class="' + (i === 5 && v ? 'ok' : '') + '"><span>' + l + '</span><b>' + v + '</b><i>' + p + '</i></div>').join('') + '</div>' +
+    [['mall', 'Лидов', s.n, 'за месяц'], ['mno', 'Отказ', s.no, pcT(s.no, s.n) + ' при звонке'], ['mndz', 'НДЗ', s.ndz, pcT(s.ndz, s.n)],
+     ['mset', 'Назначено', s.set, pcT(s.set, s.n) + ' от лидов'], ['mheld', 'Проведено', s.held, pcT(s.held, s.set) + ' от назнач.'], ['msale', 'Продажи', s.sale, pcT(s.sale, s.held) + ' от провед.']]
+      .map(([k, l, v, p], i) => '<div data-itile="' + k + '" class="' + (i === 5 && v ? 'ok' : '') + (S.inbF === k ? ' on' : '') + '"><span>' + l + '</span><b>' + v + '</b><i>' + p + '</i></div>').join('') + '</div>' +
     (s.fresh || s.free ? '<div class="hint" style="margin-top:8px">' + [s.fresh ? 'не обработано: ' + s.fresh : '', s.free ? 'не распределено: ' + s.free : ''].filter(Boolean).join(' · ') + '</div>' : '') +
     '<div class="hint" style="margin-top:6px">Лид из WhatsApp: зажмите сообщение → «Поделиться» → Telegram → бот</div></div>';
   h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost" id="inbShare">Отправить в бот</button></div>';
@@ -1711,19 +1714,24 @@ function inbBoardHtml(d) {
   if (ids.length) {
     h += '<div class="card"><div class="mpp"><b>По МПП</b><span class="hint">пришли в этом месяце</span></div><div class="irow ih"><span></span><span>Лиды</span><span>Назн.</span><span>Пров.</span><span>Прод.</span></div>';
     ids.map(k => ({ k, s: inbStats(mon.filter(x => inbKey(x) === k)) })).sort((a, b) => b.s.n - a.s.n).forEach(r => {
-      h += '<div class="irow"><span>' + esc(inbWho(d, r.k === 'none' ? null : Number(r.k))) + '</span><span>' + r.s.n + '</span><span>' + r.s.set + '</span><span>' + r.s.held + '</span><span class="' + (r.s.sale ? 'g' : '') + '">' + r.s.sale + '</span></div>';
+      h += '<div class="irow' + (S.inbM === r.k ? ' on' : '') + '" data-irow="' + r.k + '"><span>' + esc(inbWho(d, r.k === 'none' ? null : Number(r.k))) + '</span><span>' + r.s.n + '</span><span>' + r.s.set + '</span><span>' + r.s.held + '</span><span class="' + (r.s.sale ? 'g' : '') + '">' + r.s.sale + '</span></div>';
     });
     h += '</div>';
   }
   const F = S.inbF || 'work', M = S.inbM || 'all';
-  const G = { work: ['новый', 'ндз', 'встреча', 'проведена'], fresh: ['новый'], ndz: ['ндз'], meet: ['встреча'], held: ['проведена'], done: ['продажа', 'без продажи', 'отказ'] };
-  const pool = k => (k === 'done' ? mon : all).filter(x => G[k].includes(x.st));
+  const G = { work: ['новый', 'ндз', 'встреча', 'проведена'], fresh: ['новый'], ndz: ['ндз'], meet: ['встреча'], held: ['проведена'], done: ['продажа', 'без продажи', 'отказ'],
+    // плитки дашборда — лиды этого месяца на этапе (встреча «назначено» включает всех, кто дошёл дальше)
+    mall: INB_ST_ALL, mno: ['отказ'], mndz: ['ндз'], mset: ['встреча', 'проведена', 'продажа', 'без продажи'], mheld: ['проведена', 'продажа', 'без продажи'], msale: ['продажа'] };
+  const TL = { mall: 'Все лиды месяца', mno: 'Отказ при звонке', mndz: 'НДЗ', mset: 'Встреча назначена', mheld: 'Встреча проведена', msale: 'Продажи' };
+  const pool = k => (k === 'done' || k[0] === 'm' ? mon : all).filter(x => G[k].includes(x.st));
   const byM = a => M === 'all' ? a : a.filter(x => inbKey(x) === M);
   h += '<div class="lchips">' + [['work', 'В работе'], ['fresh', 'Новые'], ['ndz', 'НДЗ'], ['meet', 'Встречи'], ['held', 'Проведены'], ['done', 'Закрыты']]
     .map(c => '<button class="lchip' + (F === c[0] ? ' on' : '') + '" data-inf="' + c[0] + '">' + c[1] + ' <b>' + byM(pool(c[0])).length + '</b></button>').join('') + '</div>';
   const mk = [['all', 'Все'], ['none', 'Не распределены'], ['0', 'РГП']].concat(d.mpp.filter(m => m.active).map(m => [String(m.id), mppFirst(m.name)]));
   h += '<div class="lchips">' + mk.map(c => '<button class="lchip' + (M === c[0] ? ' on' : '') + '" data-inmf="' + c[0] + '">' + esc(c[1]) + '</button>').join('') + '</div>';
-  const list = byM(pool(F)).sort((a, b) => F === 'done' ? (a.at < b.at ? 1 : -1) : (a.date < b.date ? -1 : a.date > b.date ? 1 : a.iid - b.iid));
+  const list = byM(pool(F)).sort((a, b) => F === 'done' || F[0] === 'm' ? (a.date < b.date ? 1 : a.date > b.date ? -1 : b.iid - a.iid) : (a.date < b.date ? -1 : a.date > b.date ? 1 : a.iid - b.iid));
+  const fHead = TL[F] || (M !== 'all' ? 'В работе' : '');
+  const mHead = M !== 'all' ? inbWho(d, M === 'none' ? null : Number(M)) : '';
   const opts = x => [['', 'не распределён'], ['0', 'РГП (себе)']].concat(d.mpp.filter(m => m.active || m.id === x.id).map(m => [String(m.id), mppFirst(m.name)]))
     .map(o => '<option value="' + o[0] + '"' + (o[0] === (x.id === null || x.id === undefined ? '' : String(x.id)) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
   const btns = x => {
@@ -1733,7 +1741,8 @@ function inbBoardHtml(d) {
     if (x.st === 'проведена') return '<div class="lbtn">' + b('без продажи', 'Без продажи', 'no') + b('продажа', 'Продажа', 'yes') + '</div>';
     return '<div class="lbtn l1">' + b('новый', 'Вернуть в работу', 'mv') + '</div>';
   };
-  h += '<div class="card">' + (list.length ? list.map(x => '<div class="lead inb" data-iid="' + x.iid + '"><div class="lt"><b>' + esc(x.company || 'Без названия') + '</b><span class="ist ' + (INB_K[x.st] ? 'k-' + INB_K[x.st] : '') + '">' + INB_LBL[x.st] + '</span></div>' +
+  h += '<div class="card" id="inbList">' + (TL[F] || M !== 'all' ? '<div class="mpp ifh"><b>' + esc([TL[F] ? fHead + ' · ' + monthLabel(d.month).toLowerCase() : fHead, mHead].filter(Boolean).join(' · ')) + '</b><span class="hint">' + list.length + ' <button class="idel" id="inbReset">✕ сбросить</button></span></div>' : '') +
+    (list.length ? list.map(x => '<div class="lead inb" data-iid="' + x.iid + '"><div class="lt"><b>' + esc(x.company || 'Без названия') + '</b><span class="ist ' + (INB_K[x.st] ? 'k-' + INB_K[x.st] : '') + '">' + INB_LBL[x.st] + '</span></div>' +
     '<div class="ls"><span>' + esc(x.contact || '') + (x.phone ? (x.contact ? ' · ' : '') + '<a class="itel" href="tel:' + esc(x.phone) + '">' + fmtPhone(x.phone) + '</a>' : '') + '</span><span class="hint">' + shortDate(x.date) + (x.at && x.st !== 'новый' ? ' → ' + shortDate(x.at) : '') + '</span></div>' +
     (x.desc ? '<div class="idesc">' + esc(x.desc) + '</div>' : '') +
     '<div class="ls"><span class="hint">' + esc(x.channel || '') + '</span><span><select class="isel" data-imp="' + x.iid + '">' + opts(x) + '</select> <button class="idel" data-idel="' + x.iid + '" aria-label="Удалить">✕</button></span></div>' +
@@ -1773,6 +1782,11 @@ function bindInb(d) {
   const sel = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} };
   document.querySelectorAll('[data-inf]').forEach(el => el.onclick = () => { S.inbF = el.dataset.inf; sel(); render(); });
   document.querySelectorAll('[data-inmf]').forEach(el => el.onclick = () => { S.inbM = el.dataset.inmf; sel(); render(); });
+  // плитки воронки и строки «По МПП» — фильтр списка ниже; повторное нажатие сбрасывает
+  const toList = () => { const l = $('#inbList'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  document.querySelectorAll('[data-itile]').forEach(el => el.onclick = () => { S.inbF = S.inbF === el.dataset.itile ? 'work' : el.dataset.itile; sel(); render(); toList(); });
+  document.querySelectorAll('[data-irow]').forEach(el => el.onclick = () => { S.inbM = S.inbM === el.dataset.irow ? 'all' : el.dataset.irow; if ((S.inbF || 'work') === 'work' && S.inbM !== 'all') S.inbF = 'mall'; sel(); render(); toList(); });
+  const rs = $('#inbReset'); if (rs) rs.onclick = () => { S.inbF = 'work'; S.inbM = 'all'; sel(); render(); };
   const find = el => (d.inb || []).find(y => y.iid === Number(el.closest('[data-iid]').dataset.iid));
   document.querySelectorAll('.lead.inb [data-ist]').forEach(b => b.onclick = () => { const x = find(b); if (x && x.st !== b.dataset.ist) inbSet(d, x, { st: b.dataset.ist }); });
   document.querySelectorAll('[data-imp]').forEach(s => s.onchange = () => { const x = find(s); if (x) inbSet(d, x, { mpp: s.value === '' ? null : Number(s.value) }); });
