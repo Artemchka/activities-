@@ -422,6 +422,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .lbtn.l3{grid-template-columns:1fr 1fr 1fr}.lbtn .mv{color:var(--text)}
 .lfold{cursor:pointer}.lfoldc{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;color:var(--hint);text-align:left;cursor:pointer;padding:14px 16px}.lfoldc span{font-weight:700;color:var(--text)}.lfoldc i{font-style:normal}
 .lmvo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}.lmvo .btn{min-height:0;padding:10px 4px;font-size:14px;display:flex;flex-direction:column;gap:2px}.lmvo .btn small{color:var(--hint);font-size:12px;font-weight:400}.lmvo.lmp{grid-template-columns:1fr 1fr}
+.lbshare{width:100%;margin:-2px 0 12px}
 </style>
 </head>
 <body>
@@ -1423,6 +1424,90 @@ function drawFunnel(d, st) {
   c.fillText('Под числом — конверсия из предыдущего шага (новые — из встреч). ППС не входят.', gx, H - 28);
   return cv;
 }
+// Скрин наработок в бот: один МПП (выбран в чипах) или вся группа по МПП.
+// В работе — по сроку решения (просрочено, сегодня, 7 дней, позже, без даты), ниже — решено за месяц
+function drawLeads(d, only) {
+  const L = d.leads || [], G0 = leadGroups(d), m = d.month;
+  const nm = id => mppFirst((d.mpp.find(x => x.id === id) || {}).name || '#' + id);
+  const dec = L.filter(x => x.st !== 'в работе' && x.at && x.at.slice(0, 7) === m);
+  const ids = only ? [only] : [...new Set(d.mpp.filter(x => x.active).map(x => x.id).concat(L.map(x => x.id)))]
+    .filter(id => L.some(x => x.id === id && (x.st === 'в работе' || dec.includes(x))));
+  const T = { late: 'Просрочено', today: 'Сегодня', week: 'Ближайшие 7 дней', later: 'Позже', nod: 'Без даты' };
+  const sv = a => a.reduce((s, x) => s + num(x.vol), 0), sp = a => a.reduce((s, x) => s + num(x.pay), 0);
+  const open = L.filter(x => x.st === 'в работе' && ids.includes(x.id)), late = G0.late.filter(x => ids.includes(x.id));
+  const items = [];
+  ids.forEach(id => {
+    const o = open.filter(x => x.id === id), dd = dec.filter(x => x.id === id);
+    if (!only) items.push({ t: 'mpp', id, o, dd });
+    Object.keys(T).forEach(k => { const a = G0[k].filter(x => x.id === id); if (a.length) { items.push({ t: 'grp', k, a }); a.forEach(x => items.push({ t: 'row', x, k })); } });
+    if (dd.length) { items.push({ t: 'grp', k: 'dec', a: dd }); dd.slice().sort((a, b) => (b.at || '') < (a.at || '') ? -1 : 1).forEach(x => items.push({ t: 'row', x, k: 'dec' })); }
+    if (only && !o.length && !dd.length) items.push({ t: 'empty' });
+    items.push({ t: 'sp' });
+  });
+  const hOf = it => ({ mpp: 46, grp: 30, row: 30, sp: 8, empty: 30 })[it.t];
+  const S2 = 2, W = 960, P = 24, TOP = 176;
+  const H = TOP + 30 + items.reduce((a, it) => a + hOf(it), 0) + 20;
+  const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
+  const c = cv.getContext('2d'); c.scale(S2, S2);
+  if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
+  const F = (w, sz) => w + ' ' + sz + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  const G = '#22c55e', R = '#d9776c', T2 = '#eef5ef', HN = '#7f8f84', Y = '#facc15';
+  const fit = (t, w) => { t = String(t); while (c.measureText(t).width > w && t.length > 3) t = t.slice(0, -2) + '…'; return t; };
+  c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
+  c.fillStyle = T2; c.font = F(800, 22); c.fillText('Наработки · ' + (only ? nm(only) : 'группа'), P + 8, 50);
+  c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText('на ' + dateLabel(TODAY) + ', ' + WD[utc(TODAY).getUTCDay()], W - P - 8, 50); c.textAlign = 'left';
+  const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 3 * 8) / 4, ty = 70, th = 80;
+  const decY = dec.filter(x => ids.includes(x.id) && x.st === 'согласие');
+  [['В работе', String(open.length), plural(open.length, 'компания', 'компании', 'компаний'), T2], ['Потенциал · объём', mK(sv(open)), 'в работе', T2],
+   ['Потенциал · оплаты', mK(sp(open)), 'в работе', T2], ['Просрочено', String(late.length), late.length ? mK(sv(late)) : 'нет', late.length ? R : T2]].forEach(([l, v, sub, col], i) => {
+    const x = gx + i * (tw + 8);
+    c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(x, ty, tw, th, 12); c.fill();
+    c.fillStyle = HN; c.font = F(600, 11); c.fillText(l.toUpperCase(), x + 12, ty + 22);
+    c.fillStyle = col; c.font = F(800, 26); c.fillText(v, x + 12, ty + 54);
+    c.fillStyle = HN; c.font = F(500, 12); c.fillText(sub, x + 12, ty + 72);
+  });
+  let y = TOP;
+  c.font = F(600, 13); c.fillStyle = HN; c.fillText('Согласие за месяц: ', gx, y); let xx = gx + c.measureText('Согласие за месяц: ').width;
+  c.fillStyle = decY.length ? G : T2; c.fillText(decY.length + (decY.length ? ' · объём ' + mK(sv(decY)) + ' · опл ' + mK(sp(decY)) : ''), xx, y);
+  y += 30;
+  const cols = [gx + 14, 560, 690, 820];
+  c.fillStyle = HN; c.font = F(600, 11); ['КОМПАНИЯ', 'ОБЪЁМ', 'ОПЛАТЫ', 'РЕШЕНИЕ'].forEach((t, i) => c.fillText(t, i ? cols[i] : gx, y - 6));
+  items.forEach(it => {
+    if (it.t === 'mpp') {
+      c.fillStyle = '#18211b'; c.beginPath(); c.roundRect(gx - 6, y + 4, gw + 12, 34, 10); c.fill();
+      c.fillStyle = T2; c.font = F(800, 16); c.fillText(nm(it.id).toUpperCase(), gx + 6, y + 27);
+      c.fillStyle = HN; c.font = F(500, 13); c.textAlign = 'right';
+      c.fillText(it.o.length + ' в работе · объём ' + mK(sv(it.o)) + ' · опл ' + mK(sp(it.o)) + (it.dd.length ? ' · решено ' + it.dd.length : ''), W - P - 14, y + 27); c.textAlign = 'left';
+    } else if (it.t === 'grp') {
+      c.fillStyle = it.k === 'late' ? R : HN; c.font = F(700, 13);
+      c.fillText((it.k === 'dec' ? 'Решено за месяц' : T[it.k]) + ' · ' + it.a.length, gx, y + 21);
+    } else if (it.t === 'row') {
+      const x = it.x, done = it.k === 'dec';
+      c.strokeStyle = '#1f2a23'; c.lineWidth = 1; c.beginPath(); c.moveTo(gx, y + 0.5); c.lineTo(W - P - 8, y + 0.5); c.stroke();
+      c.fillStyle = done ? (x.st === 'согласие' ? G : HN) : T2; c.font = F(600, 14); c.fillText(fit(x.company, cols[1] - cols[0] - 20), cols[0], y + 20);
+      c.fillStyle = done && x.st === 'отказ' ? HN : T2; c.font = F(500, 14);
+      c.fillText(num(x.vol) ? mK(x.vol) : '—', cols[1], y + 20); c.fillText(num(x.pay) ? mK(x.pay) : '—', cols[2], y + 20);
+      let t, col = T2;
+      if (done) { t = x.st + (x.at ? ' ' + shortDate(x.at.slice(0, 10)) : ''); col = x.st === 'согласие' ? G : HN; }
+      else if (!x.due) { t = 'без даты'; col = HN; }
+      else { t = x.due === TODAY ? 'сегодня' : shortDate(x.due); col = x.due < TODAY ? R : T2; }
+      c.fillStyle = col; c.font = F(600, 14); c.fillText(t, cols[3], y + 20);
+      if (!done && x.moved && x.moved.length) { const w1 = c.measureText(t + '  ').width; c.fillStyle = Y; c.font = F(600, 12); c.fillText('перенос' + (x.moved.length > 1 ? ' ×' + x.moved.length : ''), cols[3] + w1, y + 20); }
+    } else if (it.t === 'empty') { c.fillStyle = HN; c.font = F(500, 14); c.fillText('Наработок в работе и решённых за месяц нет', gx, y + 20); }
+    y += hOf(it);
+  });
+  return cv;
+}
+async function shareLeads(d, only) {
+  const b = $('#lbShare'); if (!b) return; const lbl = b.textContent; b.disabled = true; b.textContent = 'Отправляю…';
+  try {
+    const nm = only ? mppFirst((d.mpp.find(x => x.id === only) || {}).name || '') : 'группа';
+    await api('shareImage', { png: drawLeads(d, only).toDataURL('image/png'), caption: 'Наработки · ' + nm + ' · на ' + dateLabel(TODAY) });
+    haptic('success'); toast('Наработки в чате с ботом');
+  } catch (e) { haptic('error'); toast('Не отправилось: ' + e.message); }
+  finally { b.disabled = false; b.textContent = lbl; }
+}
 async function shareFunnel(d, st) {
   const b = $('#shFunnel'); if (!b) return; b.disabled = true; b.textContent = 'Отправляю…';
   try {
@@ -1462,6 +1547,7 @@ function leadsBoardHtml(d, st) {
   h += '<div class="lchips">' + '<button class="lchip' + (!S.lbM ? ' on' : '') + '" data-lbmf="">Все</button>' +
     mids.map(id => '<button class="lchip' + (S.lbM === id ? ' on' : '') + '" data-lbmf="' + id + '">' + esc(mppFirst(name(id))) + '</button>').join('') + '</div>';
   h += '<div class="card" id="lbList">' + leadsListHtml(d) + '</div>';
+  h += '<button class="btn ghost lbshare" id="lbShare">Отправить в бот · ' + (S.lbM ? esc(mppFirst(name(S.lbM))) : 'вся группа') + '</button>';
   // Календарь решений: в каждом дне — сколько решений и на какую сумму. План (в работе) — по дате решения,
   // принятые — по дате статуса: согласие зелёным, отказ красным. Нажатие на день — список клиентов ниже
   const t = TODAY, cm = S.lcalM || m;
@@ -1601,6 +1687,7 @@ function bindLeadsBoard(d) {
   document.querySelectorAll('[data-fold]').forEach(el => el.onclick = () => { const k = el.dataset.fold; S[k] = !S[k]; sel(); render(); });
   const q = $('#lbQ'); if (q) q.oninput = () => { S.lbQ = q.value; const box = $('#lbList'); box.innerHTML = leadsListHtml(d); bindLeadRows(d, box); };
   const add = $('#lbAdd'); if (add) add.onclick = () => leadAddPick(d);
+  const shb = $('#lbShare'); if (shb) shb.onclick = () => shareLeads(d, S.lbM);
   document.querySelectorAll('[data-lbm]').forEach(el => el.onclick = () => { const id = Number(el.dataset.lbm); S.lbMpp = S.lbMpp === id ? null : id; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   document.querySelectorAll('[data-lcd]').forEach(el => el.onclick = () => { S.lcalDay = S.lcalDay === el.dataset.lcd ? null : el.dataset.lcd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   const lcm = S.lcalM || d.month;
