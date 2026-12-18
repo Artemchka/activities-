@@ -423,6 +423,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .lfold{cursor:pointer}.lfoldc{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;color:var(--hint);text-align:left;cursor:pointer;padding:14px 16px}.lfoldc span{font-weight:700;color:var(--text)}.lfoldc i{font-style:normal}
 .lmvo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}.lmvo .btn{min-height:0;padding:10px 4px;font-size:14px;display:flex;flex-direction:column;gap:2px}.lmvo .btn small{color:var(--hint);font-size:12px;font-weight:400}.lmvo.lmp{grid-template-columns:1fr 1fr}
 .lbshare{width:100%;margin:-2px 0 12px}
+.rseg.two{grid-template-columns:1fr 1fr}.rseg.two button{grid-column:auto}.svsrc{margin-top:8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -1698,12 +1699,12 @@ function bindLeadsBoard(d) {
 function renderReport() {
   const month = S.repMonth;
   const d = needData(month); if (!d) return;
-  const st = stats(d);
+  const st = applySvod(stats(d), svTotGet(month));
   const pmk = shiftMonth(month, -1); if (!D[pmk] && !loading[pmk]) { const c0 = cacheGet(pmk); if (c0) D[pmk] = c0; else load(pmk); }
   let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
-  h += '<div class="fseg rseg"><button data-rseg="sum" class="' + (['leads', 'renew', 'inst', 'pps3'].indexOf(S.repSeg) < 0 ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button><button data-rseg="renew" class="' + (S.repSeg === 'renew' ? 'on' : '') + '">Продления</button>' +
-    '<button data-rseg="inst" class="r2' + (S.repSeg === 'inst' ? ' on' : '') + '">Рассрочки</button><button data-rseg="pps3" class="r2' + (S.repSeg === 'pps3' ? ' on' : '') + '">ППС3</button></div>';
+  if (S.repSeg !== 'leads') S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
+  h += '<div class="fseg rseg two"><button data-rseg="sum" class="' + (S.repSeg !== 'leads' ? 'on' : '') + '">Итоги</button><button data-rseg="leads" class="' + (S.repSeg === 'leads' ? 'on' : '') + '">Наработки</button></div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   // Рассрочки и ППС3 — из листов МПП сводной группы (сервер: action 'inst')
   if (S.repSeg === 'inst' || S.repSeg === 'pps3') {
@@ -1714,9 +1715,9 @@ function renderReport() {
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
-  // порядок: дашборд → календарь оплат → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
+  // порядок: дашборд → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
   h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost" id="share" style="margin:0 0 10px">Отчёт</button>' +
-    fold('pcal', payCalHtml(d)) + fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
+    fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
   st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
@@ -1725,7 +1726,6 @@ function renderReport() {
   bindNav(prevM, nextM); bindSeg();
   $('#share').onclick = () => shareReport(d, st);
   if ($('#shFunnel')) $('#shFunnel').onclick = e => { e.stopPropagation(); shareFunnel(d, st); };
-  bindPayCal(d);
   bindFold();
   bindCardLinks(month);
   bindMonthEdit(d, st);
@@ -2302,7 +2302,7 @@ function renderCard() {
   const { id, month } = S.card;
   const d = needData(month); if (!d) return;
   setSave(null);
-  const st = stats(d), r = st.rows.find(x => x.id === id);
+  const st = applySvod(stats(d), svTotGet(month)), r = st.rows.find(x => x.id === id);
   // Переключатель месяцев в профиле: ‹ месяц › (вперёд — не дальше текущего)
   const cardNav = () => navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   const bindCardNav = () => bindNav(() => { S.card.month = shiftMonth(month, -1); S.mEdit = null; render(); }, () => { S.card.month = shiftMonth(month, 1); S.mEdit = null; render(); });
@@ -2321,7 +2321,9 @@ function renderCard() {
   let h = '<button class="fold back" id="cardBack">‹ Назад</button>' +
     '<div class="chead"><div><h1 style="margin:0;justify-content:flex-start">' + esc(r.name) + nrDot(d, id, isCur ? TODAY : upto) + '</h1></div>' + status + '</div>' + cardNav();
   const ppsN = d.facts.filter(f => f.id === id).reduce((a, f) => a + num(f.pps), 0);
-  const ppsLine = '<div class="ppsl"><span>ППС · сервисные встречи с текущими клиентами</span><b>' + fmt(ppsN) + '</b></div>';
+  const callsN = num((d.callsMpp || {})[id]);
+  const ppsLine = '<div class="ppsl"><span>ППС · сервисные встречи с текущими клиентами</span><b>' + fmt(ppsN) + '</b></div>' +
+    '<div class="ppsl gcl"><span>Звонки за ГЧ · за месяц</span><b>' + fmt(callsN) + '</b></div>' + (st.svod && st.svod.ok && !st.svod.none ? svSrcHint(st) : '');
   if (S.mEdit === id) h += '<div class="card"><b>Факт за месяц</b>' + monthEditHtml(r, d) + '</div>';
   else if (r.hasPlan) h += '<div class="card"><div class="mpp"><b>Месяц</b><button class="fold" data-medit="' + id + '">✎ Факт</button></div>' +
     metric('Объём', r.fact.vol, r.plan.vol, st, true, targetNow(d, 'vol')) + metric('Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay')) +
@@ -2449,7 +2451,30 @@ function groupCard(r, st, d) {
   h += metric('Оплаты', r.fact.pay, r.plan.pay, st, true, targetNow(d, 'pay'));
   const calls = (d.calls || []).reduce((a, c) => a + num(c.calls), 0);
   h += '<div class="ppsl gcl"><span>Звонки за ГЧ · за месяц</span><b>' + fmt(calls) + '</b></div>';
-  return h + (st.isCurrent ? potBlock(r, d) : '') + '</div>';
+  return h + svSrcHint(st) + '</div>';
+}
+// ===== Итоги: объём и оплаты из сводной («Сводная группы» → «Факт»); звонки — из «Табеля» =====
+const SVT = {}, svtTry = {};
+function svTotGet(month) {
+  if (!SVT[month] && !svtTry[month]) {
+    svtTry[month] = 1;
+    api('svTot', { month }).then(j => { SVT[month] = j; if (S.tab === 'report' || S.card) safeRender(); }, e => { SVT[month] = { ok: false, error: e.message }; if (S.tab === 'report') safeRender(); });
+  }
+  return SVT[month];
+}
+// Подменяем факт объёма и оплат по МПП на цифры сводной (если сводная за этот месяц)
+function applySvod(st, T) {
+  if (!T || !T.ok || T.none || !T.rows) return Object.assign({}, st, { svod: T || null });
+  const rows = st.rows.map(r => { const t = T.rows[r.id]; return t ? Object.assign({}, r, { fact: Object.assign({}, r.fact, { vol: Math.round(num(t.vol)), pay: Math.round(num(t.pay)) }) }) : r; });
+  const tf = Object.assign({}, st.total.fact, { vol: rows.reduce((a, r) => a + num(r.fact.vol), 0), pay: rows.reduce((a, r) => a + num(r.fact.pay), 0) });
+  return Object.assign({}, st, { rows, total: Object.assign({}, st.total, { fact: tf }), svod: T });
+}
+function svSrcHint(st) {
+  const T = st.svod;
+  if (T === null || T === undefined) return '<div class="hint svsrc">Объём и оплаты: загружаю сводную…</div>';
+  if (!T.ok) return '<div class="hint svsrc">Объём и оплаты — из бота: ' + esc(T.error || 'сводная недоступна') + '</div>';
+  if (T.none) return '<div class="hint svsrc">Объём и оплаты — из бота (сводная «' + esc(T.file) + '» за другой месяц)</div>';
+  return '<div class="hint svsrc">Объём и оплаты — из сводной «' + esc(T.file) + '», ' + esc(T.at || '') + '</div>';
 }
 // Потенциал месяца (взвешенный): думают — 30%; КО по продлениям и будущие платежи по наработкам — 90%;
 // рассрочки и ППС3 (будущие даты) — 90%, подключатся вместе с их листами.
