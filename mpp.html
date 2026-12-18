@@ -406,6 +406,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .mschip{border:1px solid var(--line);background:transparent;color:var(--hint);border-radius:20px;padding:6px 12px;font-size:14px;text-decoration:line-through}
 .mschip.on{color:var(--text);background:var(--sg2);border-color:transparent;text-decoration:none}
 .mschip.add{text-decoration:none;color:var(--accent);border-style:dashed}
+.pfile{margin:0 0 10px}.pfile .btn{width:100%}.pfmsg .pftxt{white-space:pre-wrap;font-size:13px;line-height:1.45;color:var(--hint,#888)}
 .msbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.msbtns .btn{padding:9px 6px;min-height:0;font-size:14px}.msbtns .btn:only-child{grid-column:1/-1}
 .msx{background:none;border:0;color:var(--hint);font-size:13px;padding:0}
 .msnext{margin-bottom:10px}
@@ -2763,7 +2764,7 @@ function monthStartHtml(month, d) {
   const hasPrev = miss.some(m => d.prevPlans && d.prevPlans[m.id]);
   h += '<div class="msrow"><div class="msn' + (act.length && !miss.length ? ' ok' : '') + '">' + (act.length && !miss.length ? '✓' : '2') + '</div><div class="msb"><b>Планы · заданы ' + (act.length - miss.length) + ' из ' + act.length + '</b>' +
     (miss.length ? '<div class="hint">Нет плана: ' + miss.map(m => esc(m.name)).join(', ') + '</div><div class="msbtns">' +
-      (hasPrev ? '<button class="btn ghost" id="msCopy">Как в прошлом месяце</button>' : '') + '<button class="btn ghost" id="msPlan">Ввести</button></div>' : '') + '</div></div>';
+      (hasPrev ? '<button class="btn ghost" id="msCopy">Как в прошлом месяце</button>' : '') + '<button class="btn ghost" id="msFile">Из файла планирования</button><button class="btn ghost" id="msPlan">Ввести</button></div>' : '') + '</div></div>';
   // 3. Сводная с продлениями
   const R = S.renew, rf = R && R.file ? R.file : '';
   const fresh = rf && new RegExp(MONTHS[mi].slice(0, 4), 'i').test(rf + ' ' + (R.sheet || ''));
@@ -2779,6 +2780,7 @@ function bindMonthStart(month, d) {
   const tm = $('#msTeam'); if (tm) tm.onclick = () => go('team');
   const ln = $('#msLink'); if (ln) ln.onclick = () => renewLinkForm();
   const pl = $('#msPlan'); if (pl) pl.onclick = () => { S.planEdit = month; S.planOpen = {}; render(); setTimeout(() => { const f = document.querySelector('.fields[data-kind=plan] input'); if (f) f.focus(); }, 50); };
+  const mf = $('#msFile'); if (mf) mf.onclick = planFilePick;
   const cp = $('#msCopy'); if (cp) cp.onclick = () => {
     const store = drafts.plan[month] = drafts.plan[month] || {}; let n = 0;
     d.mpp.filter(m => m.active).forEach(m => { const pp = d.prevPlans[m.id]; if (pp && !d.plans[m.id] && !store[m.id]) { store[m.id] = { meet: fmt(pp.meet), vol: fmt(pp.vol), pay: fmt(pp.pay), task: pp.task || '', taskPlan: pp.taskPlan ? fmtIn(pp.taskPlan) : '' }; n++; } });
@@ -2804,7 +2806,7 @@ function renderPlan() {
   const dr = drafts.plan[month] || {};
   const edit = S.planEdit === month || Object.keys(dr).length > 0;
   let h = '<h1 class="tl"><span></span><button class="fold' + (edit ? ' on' : '') + '" id="planEdit">' + (edit ? 'Готово' : '✎ Изменить') + '</button></h1>' + navHtml(monthLabel(month), edit ? 'режим редактирования' : 'на каждого МПП', false, false);
-  if (!edit) h += monthStartHtml(month, d);
+  if (!edit) h += monthStartHtml(month, d) + planFileHtml();
   if (!list.length) { $('#app').innerHTML = h + noTeam(); bindNav(() => { S.planMonth = shiftMonth(month, -1); render(); }, () => { S.planMonth = shiftMonth(month, 1); render(); }); bindMonthStart(month, d); setSave(null); return; }
   const tot = zero();
   const meetPlan = DAY_MEET * d.workdays.length;
@@ -2836,7 +2838,7 @@ function renderPlan() {
   h += '<div class="hint" style="padding:0 6px 10px">' + (edit ? 'Измените цифры и нажмите «Сохранить планы». ' : 'Чтобы изменить планы, нажмите «✎ Изменить» вверху. ') + 'Встречи на месяц не планируются: в плане дня вносится, сколько МПП назначил.</div>';
   if (edit && Object.keys(d.prevPlans || {}).length) h += '<button class="btn ghost" id="copy">Заполнить как в прошлом месяце</button>';
   $('#app').innerHTML = h;
-  bindMonthStart(month, d);
+  bindMonthStart(month, d); bindPlanFile();
   document.querySelectorAll('[data-popen]').forEach(el => el.onclick = () => { S.planOpen = S.planOpen || {}; S.planOpen[el.dataset.popen] = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   document.querySelectorAll('[data-pfold]').forEach(el => el.onclick = ev => { if (ev.target.closest('input')) return; S.planOpen = S.planOpen || {}; S.planOpen[el.dataset.pfold] = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); });
   if (!edit) document.querySelectorAll('.fields[data-kind=plan] input').forEach(i => { i.readOnly = true; i.tabIndex = -1; i.classList.add('ro'); });
@@ -2859,6 +2861,41 @@ function renderPlan() {
     toast(n ? 'Заполнено: ' + n + '. Проверьте и сохраните' : 'Пустых планов нет'); render();
   };
   setSave(Object.keys(dr).length ? 'Сохранить планы' : null, savePlans);
+}
+// --- Планы из файла планирования (.xlsx, лист «Служебная»): объём и оплаты; встречи и спецзадачи не трогаются ---
+function planFileHtml() {
+  let h = '<div class="pfile"><button class="btn ghost" id="pfPick"' + (S.pfBusy ? ' disabled' : '') + '>' + (S.pfBusy ? '⏳ Загружаю файл…' : '📄 Загрузить из файла планирования') + '</button></div>';
+  if (S.pfMsg) h += '<div class="card pfmsg"><div class="mpp"><b>Загружено из файла</b><button class="fold" id="pfX" aria-label="Закрыть">✕</button></div><div class="pftxt">' + esc(S.pfMsg.replace(/^✅\s*/, '')) + '</div></div>';
+  return h;
+}
+function bindPlanFile() {
+  const pk = $('#pfPick'); if (pk) pk.onclick = planFilePick;
+  const x = $('#pfX'); if (x) x.onclick = () => { S.pfMsg = null; render(); };
+}
+function planFilePick() {
+  if (S.pfBusy) return;
+  let inp = document.getElementById('pfIn');
+  if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'pfIn'; inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; inp.style.display = 'none'; document.body.appendChild(inp); }
+  inp.value = '';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    if (!/\.xlsx$/i.test(f.name)) { toast('Нужен файл .xlsx'); return; }
+    const rd = new FileReader();
+    rd.onload = async () => {
+      const b64 = String(rd.result).split(',')[1] || '';
+      S.pfBusy = 1; S.pfMsg = null; render(); busy(1); wGen++;
+      try {
+        const j = await api('planUpload', { name: f.name, b64 });
+        const im = j.planImp || {}; delete j.planImp;
+        j._fresh = true; accept(j); S.planMonth = j.month; S.pfMsg = im.msg || 'Готово'; haptic('success');
+        toast('Планы загружены: ' + ((im.set || []).length) + ' МПП');
+      } catch (e) { haptic('error'); toast('Не загрузилось: ' + e.message); }
+      finally { S.pfBusy = 0; busy(-1); safeRender(); }
+    };
+    rd.onerror = () => toast('Не получилось прочитать файл');
+    rd.readAsDataURL(f);
+  };
+  inp.click();
 }
 async function savePlans() {
   const month = S.planMonth;
