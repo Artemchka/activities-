@@ -444,6 +444,8 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:6px;border:1px solid var(--green);background:var(--tabon);color:var(--green);border-radius:24px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}.fab[hidden]{display:none}.fab i{font-style:normal}.fab.up{bottom:calc(142px + env(safe-area-inset-bottom))}.fabbox .btn{width:100%;margin-top:8px}
 .tstat .tsr{display:grid;grid-template-columns:1.4fr 1fr 34px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.tstat .tsr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tstat .tsr em{display:block;height:100%;background:var(--green)}.tstat .tsr b{text-align:right}.tstat .tsr small{color:var(--hint);text-align:right}
 .fmini.f5{grid-template-columns:repeat(5,minmax(0,1fr))}.fmini.f5 span{font-size:11px}.fmini.f5 b{font-size:18px}.fmini.f5 i em{font-style:normal;opacity:.7}.fmini .weak b,.fmini .weak i{color:var(--red)}
+.fxtra .fxw{grid-column:1/-1}
+.bdt{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.bdt td{padding:8px 4px;border-top:1px solid var(--line,rgba(255,255,255,.08))}.bdt tr:first-child td{border-top:0}.bdt td:last-child{text-align:right;color:var(--hint);white-space:nowrap}.bdt .bdn{font-weight:600}.bdt .bdd{color:var(--hint)}.bdt tr{cursor:pointer}.bdt .bdsoon td:last-child{color:var(--accent,#ffd166);font-weight:600}
 .fxtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.fxtra span{background:var(--card2);border-radius:10px;padding:6px 8px;min-width:0}.fxtra i{display:block;font-style:normal;font-size:10.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxtra span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.fxtra i{font-size:12px}.fxtra b{font-size:14px}
 .fweak{margin-top:8px;font-size:13px;color:var(--red)}.fweak b{color:var(--red)}
 .frw.f6{grid-template-columns:1.3fr repeat(5,minmax(0,.8fr))}.frw .weak b,.frw .weak i{color:var(--red)}
@@ -2394,6 +2396,19 @@ function nextAnniv(iso) {   // дней до ближайшей годовщин
   let n = at(t.getUTCFullYear()); if (n < t) n = at(t.getUTCFullYear() + 1);
   return { days: Math.round((n - t) / 864e5), year: n.getUTCFullYear() };
 }
+// Дни рождения команды: ближайшие сверху, без даты — внизу (нажатие открывает ввод дат)
+function bdayTableHtml(d) {
+  const act = d.mpp.filter(m => m.active); if (!act.length) return '';
+  const rows = act.map(m => ({ m, x: m.bday ? nextAnniv(m.bday) : null })).sort((a, b) => (a.x ? a.x.days : 1e9) - (b.x ? b.x.days : 1e9) || a.m.name.localeCompare(b.m.name));
+  let h = '<div class="card"><b>🎂 Дни рождения</b><table class="bdt">';
+  rows.forEach(({ m, x }) => {
+    if (!x) { h += '<tr data-bd="' + m.id + '"><td class="bdn">' + esc(m.name) + '</td><td class="bdd">не указан</td><td>✎</td></tr>'; return; }
+    const a = ymd(m.bday), age = a[0] > 1900 ? x.year - a[0] : 0;
+    const when = x.days === 0 ? 'сегодня!' : x.days === 1 ? 'завтра' : 'через ' + x.days + ' ' + plural(x.days, 'день', 'дня', 'дней');
+    h += '<tr data-bd="' + m.id + '"' + (x.days <= 7 ? ' class="bdsoon"' : '') + '><td class="bdn">' + esc(m.name) + '</td><td class="bdd">' + a[2] + ' ' + MON_G[a[1] - 1] + (age > 0 && age < 100 ? ' · исполнится ' + age : '') + '</td><td>' + when + '</td></tr>';
+  });
+  return h + '</table><div class="hint" style="margin-top:6px">Нажмите на строку, чтобы указать или поправить дату. За 2 дня и в сам день бот напомнит поздравить.</div></div>';
+}
 function tenure(iso) {
   const a = ymd(iso), b = ymd(TODAY); let mths = (b[0] - a[0]) * 12 + (b[1] - a[1]) - (b[2] < a[2] ? 1 : 0); if (mths < 0) return '';
   const y = Math.floor(mths / 12), m = mths % 12;
@@ -2643,6 +2658,7 @@ function funnelCalc(d, st) {
   const DP = (d.dayPlans || []).filter(x => x.date && x.date.slice(0, 7) === m && x.date >= NAZ_FROM && num(x.meet) > 0);
   const CM = d.callsMpp || {}, callsAll = (d.calls || []).reduce((a, c) => a + num(c.calls), 0);
   const allIds = st.rows.map(r => r.id);
+  const IN = (d.inb || []).filter(x => x.date && x.date.slice(0, 7) === m);   // входящие лиды, полученные в этом месяце
   return ids => {
     const meet = st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.fact.meet, 0);
     const dp = DP.filter(x => ids.includes(x.id)), naz = dp.reduce((a, x) => a + num(x.meet), 0);
@@ -2657,7 +2673,8 @@ function funnelCalc(d, st) {
       nc: st.rows.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.newc, 0),
       cycle: cyc.length ? cyc.reduce((a, v) => a + v, 0) / cyc.length : null,
       check: vols.length ? vols.reduce((a, v) => a + v, 0) / vols.length : null,
-      moves: won.length ? won.reduce((a, x) => a + ((x.moved || []).length), 0) / won.length : null };
+      moves: won.length ? won.reduce((a, x) => a + ((x.moved || []).length), 0) / won.length : null,
+      inbN: IN.filter(x => ids.includes(x.id)).length, inbSale: IN.filter(x => ids.includes(x.id) && x.st === 'продажа').length };
   };
 }
 const fPc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
@@ -2687,7 +2704,8 @@ const fPct = v => v == null ? '—' : Math.round(v * 100) + '%';
 const fDays = v => v == null ? '—' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' дн';
 function funnelExtra(x) {
   return '<div class="fxtra"><span><i>Доходимость</i><b>' + fPc(x.held, x.naz) + '</b></span><span><i>Цикл сделки</i><b>' + fDays(x.cycle) + '</b></span>' +
-    '<span><i>Средний чек</i><b>' + (x.check ? mK(x.check) : '—') + '</b></span><span><i>Встреч на продажу</i><b>' + (x.nc ? fmtMeet(x.meet / x.nc) : '—') + '</b></span></div>';
+    '<span><i>Средний чек</i><b>' + (x.check ? mK(x.check) : '—') + '</b></span><span><i>Встреч на продажу</i><b>' + (x.nc ? fmtMeet(x.meet / x.nc) : '—') + '</b></span>' +
+    '<span class="fxw"><i>Лиды → продажи</i><b>' + (x.inbN ? fmt(x.inbN) + ' ' + plural(x.inbN, 'лид', 'лида', 'лидов') + ' → ' + fmt(x.inbSale) + ' ' + plural(x.inbSale, 'продажа', 'продажи', 'продаж') + ' · ' + fPc(x.inbSale, x.inbN) : 'лидов в этом месяце не было') + '</b></span></div>';
 }
 function funnelMini(d, st, r) {
   const calc = funnelCalc(d, st), x = calc([r.id]), g = calc(st.rows.map(y => y.id)), w = funnelWeak(x, g);
@@ -2709,7 +2727,7 @@ function funnelCard(d, st) {
   const line = (name, x, cls, id) => {
     const S = funnelSteps(x), w = id ? funnelWeak(x, g) : null;
     return '<div class="frw f6' + (cls ? ' ' + cls : '') + '"><span>' + (id ? '<b class="nm-link" data-card="' + id + '">' + esc(mppFirst(name)) + '</b>' : '<b>' + name + '</b>') +
-      '<i class="fper">' + [x.cycle != null ? fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
+      '<i class="fper">' + [x.cycle != null ? fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : '', x.inbN ? 'лиды ' + x.inbN + '→' + x.inbSale : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
       S.map((s, i) => '<span class="' + (w && w.i === i ? 'weak' : '') + '"><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + '</i></span>').join('') + '</div>';
   };
   h += '<div class="frw f6 fh"><span></span><span>Звонки</span><span>Назн.</span><span>Пров.</span><span>Нараб.</span><span>Прод.</span></div>';
@@ -2939,7 +2957,9 @@ function renderTeam() {
   };
   h += vcard('vac') + vcard('sick');
   h += '<div class="hint" style="padding:0 6px">Переключатель убирает МПП из факта и планов, история сохраняется. Корзина удаляет сотрудника полностью, вместе со всеми данными и отпусками.</div>';
+  h += bdayTableHtml(d);
   $('#app').innerHTML = h;
+  document.querySelectorAll('[data-bd]').forEach(el => el.onclick = () => mppDatesForm(d, Number(el.dataset.bd)));
   document.querySelectorAll('.tname[data-card]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openCard(Number(el.dataset.card), month); });
   document.querySelectorAll('.sw[data-id]').forEach(b => b.onclick = async () => {
     const m = d.mpp.find(x => x.id == b.dataset.id); m.active = !m.active; cachePut(month, d); render();
