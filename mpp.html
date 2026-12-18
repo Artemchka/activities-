@@ -410,6 +410,9 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .msx{background:none;border:0;color:var(--hint);font-size:13px;padding:0}
 .msnext{margin-bottom:10px}
 .msban{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;border-color:var(--yellow)}.msban span{color:var(--hint);font-size:13px}
+.gbar>button.gnc.gtap{width:100%;font:inherit;color:inherit;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0;-webkit-appearance:none;appearance:none}.gbar>button.gnc.gtap.sel{border-color:var(--accent);background:var(--card2)}
+.dldl .mpp{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dldl .mpp b{white-space:nowrap;font-size:15px}.dldl .mpp .hint{white-space:nowrap}
+.dldl{margin:2px 0 10px;padding:8px 10px 2px;background:var(--card2);border-radius:12px}.dldl .lead:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -611,6 +614,22 @@ function noTeam() {
 }
 
 // --- Факт ---
+// Дашборд дня → «Наработок»: список наработок, внесённых в этот день, по группе
+function dayLeadsHtml(d, date, list) {
+  if (!S.dayLd) return '';
+  const nm = id => mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
+  const L = (d.leads || []).filter(x => x.date === date && list.some(m => m.id === x.id));
+  const sv = a => a.reduce((s, x) => s + num(x.vol), 0), sp = a => a.reduce((s, x) => s + num(x.pay), 0);
+  let h = '<div class="dldl"><div class="mpp"><b>Наработки · ' + shortDate(date) + '</b><span class="hint">' + (L.length ? 'об ' + mK(sv(L)) + ' · опл ' + mK(sp(L)) : '') + '</span></div>';
+  if (!L.length) return h + '<div class="hint" style="padding:6px 0 8px">В этот день наработок не внесли. Добавить можно кнопкой «+» у «Наработки» под именем МПП.</div></div>';
+  L.slice().sort((a, b) => nm(a.id).localeCompare(nm(b.id), 'ru')).forEach(x => {
+    const done = x.st !== 'в работе', late = !done && x.due && x.due < TODAY;
+    h += '<div class="lead' + (done ? ' ldone' : '') + '" data-dlid="' + x.lid + '"><div class="lt"><b>' + esc(x.company) + '</b><span class="hint">' + esc(nm(x.id)) + '</span></div>' +
+      '<div class="ls"><span>' + (num(x.vol) ? 'объём ' + mK(x.vol) : 'объём —') + ' · ' + (num(x.pay) ? 'опл ' + mK(x.pay) : 'опл —') + '</span>' +
+      (done ? '<span class="lst k-' + (x.st === 'согласие' ? 'yes' : 'no') + '">' + x.st + '</span>' : x.due ? '<span class="' + (late ? 'late' : '') + '">решение ' + shortDate(x.due) + '</span>' : '<span class="hint">без даты</span>') + '</div></div>';
+  });
+  return h + '</div>';
+}
 function renderFact() {
   const date = S.factDate, month = date.slice(0, 7);
   const d = needData(month); if (!d) return;
@@ -716,11 +735,13 @@ function renderFact() {
     h = h.replace('<!--sum-->', '<div class="card dash"><button class="dash-h dfold" id="dFold"><b>Дашборд</b><em>⌃</em></button><div class="dsum d5">' + cell('Встречи', tot.meet, totP.meet) + cell('ППС', dayPps, dayPpsP) + cell('Объём', tot.vol, totP.vol, 1) + cell('Оплаты', tot.pay, totP.pay, 1) +
       '<div class="' + (nHit ? 'ok' : '') + '"><span>В цели</span><b>' + nHit + '</b><i>из ' + list.length + '</i></div></div>' +
       '<div class="gbar g3 g4 g3x"><div class="fields calls" data-kind="gcalls" data-id="0"><div><label>Звонки ГЧ</label><input data-k="calls" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="' + esc(gc != null ? gc : callsOf(d, date)) + '"></div></div>' +
-      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых</span><b>' + dayNc + '</b></div><div class="gnc ld' + (dayLd ? ' on' : '') + '"><span>Наработок</span><b>' + dayLd + '</b></div></div>' +
-      shares + '</div>');
+      '<div class="gnc' + (dayNc ? ' on' : '') + '"><span>Новых</span><b>' + dayNc + '</b></div><button class="gnc ld gtap' + (dayLd ? ' on' : '') + (S.dayLd ? ' sel' : '') + '" id="dLd"><span>Наработок ' + (S.dayLd ? '▴' : '▾') + '</span><b>' + dayLd + '</b></button></div>' +
+      dayLeadsHtml(d, date, list) + shares + '</div>');
   }
   $('#app').innerHTML = h;
   bindNav(() => { flushAutoSave(); S.factDate = shiftDate(date, -1); render(); }, () => { flushAutoSave(); S.factDate = shiftDate(date, 1); render(); });
+  const dl = $('#dLd'); if (dl) dl.onclick = () => { S.dayLd = !S.dayLd; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
+  document.querySelectorAll('.lead[data-dlid]').forEach(el => el.onclick = () => { const x = (d.leads || []).find(y => y.lid === Number(el.dataset.dlid)); if (x) leadForm(d, x.id, x); });
   const pick = $('#pick'); if (pick) pick.onchange = () => { if (pick.value && pick.value <= TODAY) { S.factDate = pick.value; render(); } };
   bindFields('fact', date);
   // Строка МПП: нажатие на имя раскрывает доп. поля; несохранённое сначала сохраняем
