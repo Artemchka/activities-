@@ -410,6 +410,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .tstat .tsr{display:grid;grid-template-columns:1.4fr 1fr 34px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.tstat .tsr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tstat .tsr em{display:block;height:100%;background:var(--green)}.tstat .tsr b{text-align:right}.tstat .tsr small{color:var(--hint);text-align:right}
 .fmini.f5{grid-template-columns:repeat(5,minmax(0,1fr))}.fmini.f5 span{font-size:11px}.fmini.f5 b{font-size:18px}.fmini.f5 i em{font-style:normal;opacity:.7}.fmini .weak b,.fmini .weak i{color:var(--red)}
 .fxtra .fxw{grid-column:1/-1}
+.matrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--text);text-align:left;font:inherit;cursor:pointer}.matrow i{font-style:normal;font-size:20px}.matrow span{flex:1;min-width:0}.matrow b{display:block;font-size:15px}.matrow small{display:block;font-size:12px;color:var(--hint);margin-top:2px}.matrow em{font-style:normal;color:var(--hint);font-size:20px}.matbox{max-width:440px}.matbox h2{font-size:19px;margin:6px 0 10px}.matsec{padding:10px 0;border-top:1px solid var(--line)}.matsec b{display:block;font-size:14px;margin-bottom:4px;color:var(--accent)}.matsec p{margin:0;white-space:pre-wrap;font-size:14px;line-height:1.45}
 .aitx{white-space:pre-wrap;font-size:14px;line-height:1.45}.aift{margin-top:8px;font-size:12px}.aic .aire{font-size:16px}
 .todo .todoh{width:100%;background:none;border:0;color:var(--text);padding:0;margin-bottom:6px;font:inherit;text-align:left}.tdi{padding:10px 0;border-top:1px solid var(--line)}.todo .todoh+.tdi{border-top:0}.tdt{display:flex;gap:10px;font-size:14px;line-height:1.35}.tdt i{font-style:normal;font-size:18px;line-height:1.2}.tdt .hint{margin-top:3px}.tdb{display:flex;gap:6px;margin:8px 0 0 28px}.tdb .btn{flex:1;min-height:36px;padding:6px 10px;font-size:13px}.tdb .tdok{flex:0 0 44px}.tdmore{width:100%;margin-top:6px}
 .bdt{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.bdt td{padding:8px 4px;border-top:1px solid var(--line,rgba(255,255,255,.08))}.bdt tr:first-child td{border-top:0}.bdt td:last-child{text-align:right;color:var(--hint);white-space:nowrap}.bdt .bdn{font-weight:600}.bdt .bdd{color:var(--hint)}.bdt tr{cursor:pointer}.bdt .bdsoon td:last-child{color:var(--accent,#ffd166);font-weight:600}
@@ -3012,8 +3013,10 @@ function renderRg() {
     h += '<button class="tgroup tdonebtn" id="tDoneToggle">Выполнено · ' + done.length + ' ' + (rgShowDone ? '▴' : '▾') + '</button>';
     if (rgShowDone) h += '<div class="card tlist">' + done.sort((a, b) => (b.doneAt || '') < (a.doneAt || '') ? -1 : 1).map(t => taskRow(t, 'done')).join('') + '</div>';
   }
+  h += matsHtml();
   h += tabStatsHtml(d);
   $('#app').innerHTML = h;
+  bindMats();
   const tsT = $('#tsTog'); if (tsT) tsT.onclick = () => { S.tstatOpen = !S.tstatOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
   const dueIn = $('#tDue');
   document.querySelectorAll('.kseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value; rgKind = b.dataset.kind; render(); $('#tText').value = txt; });
@@ -3318,6 +3321,41 @@ async function aiRun(kind, id, fresh) {
   safeRender();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-ai]'); if (!b) return; e.preventDefault(); aiRun(b.dataset.ai, b.dataset.aid ? Number(b.dataset.aid) : null, !!b.dataset.fresh); });
+// ===== РГ → «Полезные материалы»: памятки для руководителя (открываются поверх экрана) =====
+const MATS = [
+  { id: 'pipeline', ic: '🔎', t: 'Пайплайн-ревью', s: 'Разбор открытых сделок с МПП: вопросы по каждой наработке', body: [
+    ['Что это', 'Регулярный разбор всех открытых наработок с каждым МПП. По каждой сделке проверяете: где она сейчас, какой следующий шаг и реально ли она закроется в срок. Это разговор о конкретных клиентах, а не отчёт по цифрам.'],
+    ['Как проводить', '• Раз в неделю (например, в понедельник), 15–20 минут на МПП.\n• Открыть его наработки в боте: Итоги → Наработки → фильтр по МПП.\n• Пройти каждую сделку по вопросам ниже.\n• Итог по каждой: следующий шаг с датой, или честно — отказ / перенос на следующий месяц.'],
+    ['3 главных вопроса', '1. Кто принимает решение?\n2. Какой следующий шаг и когда именно?\n3. Почему клиент купит именно сейчас?\nЕсли на один из них нет ответа — сделка не готова и в прогноз не идёт.'],
+    ['1. Кто решает', '• С кем ты общался — с собственником или с тем, кто решает? Если нет — когда выйдешь на ЛПР?\n• Кто ещё влияет на решение (партнёр, бухгалтер, маркетолог)?'],
+    ['2. Потребность и ценность', '• Зачем клиенту реклама в 2ГИС? Что «болит»: мало звонков, конкуренты выше в поиске, новая точка?\n• Какой результат он хочет увидеть? Как ты это ему посчитал?\n• Почему сейчас, а не через полгода?'],
+    ['3. Деньги', '• Клиент знает сумму? Как отреагировал?\n• Какой пакет предложил? Если Лайт — почему не Старт?\n• Готов платить сразу или нужна рассрочка?'],
+    ['4. Следующий шаг', '• Какой следующий шаг и когда? Это договорённость с клиентом или твоё намерение?\n• Что должно произойти, чтобы клиент сказал «да»?'],
+    ['5. Риски', '• Что может сорвать сделку?\n• Какие возражения он уже озвучил и как ты их отработал?\n• Дата решения переносилась? Почему? Что изменится в этот раз?'],
+    ['6. Реальность', '• От 1 до 10 — насколько уверен, что закроется в этом месяце? Почему не 10?\n• Если бы это были твои деньги, ты бы на эту сделку поставил?\n• Чем я могу помочь: выехать на встречу, позвонить клиенту, согласовать условия?'],
+    ['Правило', 'У каждой открытой наработки есть дата и конкретный следующий шаг. Нет следующего шага — это уже не сделка, а надежда.'],
+    ['Совет', 'Не исправляйте МПП сразу. Задавайте вопросы — пусть сам найдёт, чего не хватает. Так он учится и в следующий раз готовится к ревью заранее.'],
+  ] },
+];
+function matsHtml() {
+  return '<div data-fk="mats" class="card fk' + (FOLD.mats ? ' folded' : '') + '"><div class="mpp"><b>📚 Полезные материалы</b></div>' +
+    MATS.map(m => '<button class="matrow" data-mat="' + m.id + '"><i>' + m.ic + '</i><span><b>' + esc(m.t) + '</b><small>' + esc(m.s) + '</small></span><em>›</em></button>').join('') + '</div>';
+}
+function bindMats() {
+  bindFold();
+  document.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => matOpen(b.dataset.mat));
+}
+function matOpen(id) {
+  const m = MATS.find(x => x.id === id); if (!m) return;
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox matbox"><div class="addh">Памятка</div><h2>' + m.ic + ' ' + esc(m.t) + '</h2>' +
+    m.body.map(([h, t]) => '<div class="matsec"><b>' + esc(h) + '</b><p>' + esc(t) + '</p></div>').join('') +
+    '<button class="btn" id="matClose" style="margin-top:12px">Закрыть</button></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('#matClose').onclick = close;
+}
 async function taskApi(action, body) {
   const month = TODAY.slice(0, 7);
   busy(1);
