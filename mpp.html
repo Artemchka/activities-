@@ -1152,7 +1152,7 @@ async function saveFacts() {
 }
 
 // --- Целевой график месяца (нарастающим итогом к концу недели) ---
-const TARGET = { vol: [.40, .65, .85, 1], pay: [.20, .50, .75, 1] };
+const TARGET = { vol: [.40, .60, .85, 1], pay: [.15, .30, .60, 1] };
 function weeksOf(workdays) {
   const g = [];
   let key = null;
@@ -2103,7 +2103,7 @@ function renderReport() {
 
   // порядок: дашборд → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
   h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost hidsh" id="share" style="margin:0 0 10px">Отчёт</button>' +
-    aiCardHtml('group', null) + fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
+    fold('ai', aiCardHtml('group', null)) + fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
   st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
@@ -2422,7 +2422,7 @@ function renderCard() {
     (S.agrOpen ? '<textarea id="agrText" rows="5" maxlength="3000" placeholder="Каждый пункт с новой строки. Например:\n— 15 встреч в неделю\n— разбор отказов по пятницам">' + esc(agr) + '</textarea><button class="btn" id="agrSave" style="margin-top:8px">Сохранить</button>' : '') + '</div>';
   const nr = isCur ? noResultDays(d, id, TODAY) : 0;
   h += funnelMini(d, st, r);
-  h += aiCardHtml('mpp', id);
+  h += fold('aimpp', aiCardHtml('mpp', id));
   const vac = vacOf(d, id);
   h += leadsCardHtml(d, id, r);
   const p = d.plans[id];
@@ -2438,6 +2438,7 @@ function renderCard() {
   h += histCardHtml(id, month);
   $('#app').innerHTML = h;
   $('#cardBack').onclick = closeCard;
+  bindFold();
   const mdE = $('#mdEdit'); if (mdE) mdE.onclick = () => mppDatesForm(d, id);
   bindCardNav(); bindHist();
   bindMonthEdit(d, st);
@@ -3254,14 +3255,23 @@ function bindTodo(d) {
 }
 // ===== ИИ: разбор группы (Итоги) и справка к 1:1 (карточка МПП) =====
 // В GPT уходят только цифры по МПП: без названий клиентов, телефонов и описаний.
-const AI_NOTES = 'Анель работает только с текущей базой (продления, оплаты), план по новым продажам на неё не считается.';
+// Имена МПП в GPT не уходят: вместо них «МПП 1», «МПП 2»…; в ответе бот подставляет имена обратно.
+const AI_BASE_ONLY = ['Анель'];   // работают только с текущей базой — план по новым на них не считается
+function aiAlias(d) {
+  const ids = d.mpp.map(m => m.id).sort((a, b) => a - b), to = {}, back = {};
+  ids.forEach((id, i) => { const a = 'МПП ' + (i + 1), nm = mppFirst((d.mpp.find(m => m.id === id) || {}).name || ''); to[id] = a; back[a] = nm; });
+  return { to, back, names: d.mpp.map(m => ({ id: m.id, nm: mppFirst(m.name) })) };
+}
+function aiUnalias(text, back) { return String(text || '').replace(/МПП\s?(\d+)/g, (s, n) => back['МПП ' + n] || s); }
 function aiData(d, id) {
-  const st = applySvod(stats(d), svTotGet(d.month)), F = funnelCalc(d, st), wd = d.workdays || [];
+  const st = applySvod(stats(d), svTotGet(d.month)), F = funnelCalc(d, st), wd = d.workdays || [], AL = aiAlias(d);
   const pct = (f, p) => p ? Math.round(f / p * 100) : null;
+  const hide = t => AL.names.reduce((x, o) => o.nm ? x.split(o.nm).join(AL.to[o.id]) : x, String(t));
   const one = r => {
     const f = F([r.id]), L = (d.leads || []).filter(x => x.id === r.id);
     const open = L.filter(x => x.st === 'в работе');
-    return { name: mppFirst(r.name), meet_plan: r.plan.meet, meet: r.fact.meet,
+    const mm = d.mpp.find(m => m.id === r.id), ten = mm && mm.hired ? Math.max(0, Math.round((utc(TODAY) - utc(mm.hired)) / 864e5 / 30.4)) : null;
+    return { name: AL.to[r.id] || 'Группа', tenure_months: ten, meet_plan: r.plan.meet, meet: r.fact.meet,
       vol_plan: Math.round(r.plan.vol), vol_fact: Math.round(r.fact.vol), vol_pct: pct(r.fact.vol, r.plan.vol),
       pay_plan: Math.round(r.plan.pay), pay_fact: Math.round(r.fact.pay), pay_pct: pct(r.fact.pay, r.plan.pay),
       po: r.po, new_clients: r.newc, calls_gch: f.calls, naz: f.naz, held_of_naz: f.held,
@@ -3272,11 +3282,12 @@ function aiData(d, id) {
   };
   const rows = st.rows.filter(r => r.hasPlan || r.fact.meet || r.fact.vol || r.fact.pay);
   const out = { month: d.month, today: TODAY, workdays_total: wd.length, workdays_passed: wd.filter(x => x < TODAY).length,
-    target_now_pct: { vol: Math.round(targetNow(d, 'vol') * 100), pay: Math.round(targetNow(d, 'pay') * 100) }, notes: AI_NOTES,
+    target_now_pct: { vol: Math.round(targetNow(d, 'vol') * 100), pay: Math.round(targetNow(d, 'pay') * 100) },
+    notes: d.mpp.filter(m => AI_BASE_ONLY.includes(mppFirst(m.name))).map(m => AL.to[m.id] + ' работает только с текущей базой (продления, оплаты), план по новым продажам на него не считается.').join(' '),
     group: Object.assign(one(Object.assign({}, st.total, { id: -1, name: 'Группа' })), (() => { const f = F(st.rows.map(r => r.id)); return { calls_gch: f.calls, naz: f.naz, held_of_naz: f.held, narabotki_made: f.made, agree: f.yes, new_clients: f.nc, avg_check_new: f.check ? Math.round(f.check) : null }; })()) };
-  delete out.group.name;
+  delete out.group.name; delete out.group.tenure_months;
   { const all = rows.map(one); ['po', 'refuse_month', 'narabotki_open', 'open_overdue', 'open_moved', 'open_potential_vol', 'inbound_leads', 'inbound_sales'].forEach(k => out.group[k] = all.reduce((x, o) => x + num(o[k]), 0)); }
-  if (id == null) { out.mpp = rows.map(one); try { out.rules_today = todoItems(d).map(x => x.t.replace(/<[^>]+>/g, '')); } catch (e) {} }
+  if (id == null) { out.mpp = rows.map(one); try { out.rules_today = todoItems(d).map(x => hide(x.t.replace(/<[^>]+>/g, ''))); } catch (e) {} }
   else { const r = rows.find(x => x.id === id) || st.rows.find(x => x.id === id); if (r) out.mpp = one(r); out.group_avg_per_mpp = { meet: Math.round(st.total.fact.meet / Math.max(1, rows.length)), held_rate_pct: (() => { const g = F(st.rows.map(r => r.id)); return g.naz ? Math.round(g.held / g.naz * 100) : null; })() }; }
   return out;
 }
@@ -3300,7 +3311,8 @@ async function aiRun(kind, id, fresh) {
   try {
     const j = await api('ai', { kind, data: JSON.stringify(aiData(d, id)), fresh: fresh ? 1 : 0 });
     if (!j.ok) throw new Error(j.error || 'ошибка');
-    S.ai[k] = { text: j.text }; try { localStorage.setItem('ai:' + k, j.text); } catch (e) {}
+    const txt = aiUnalias(j.text, aiAlias(d).back);
+    S.ai[k] = { text: txt }; try { localStorage.setItem('ai:' + k, txt); } catch (e) {}
     haptic('success');
   } catch (e) { S.ai[k] = { err: 'Не получилось: ' + e.message }; haptic('error'); }
   safeRender();
