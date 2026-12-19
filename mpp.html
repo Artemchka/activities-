@@ -2674,7 +2674,7 @@ function funnelCard(d, st) {
   const line = (name, x, cls, id) => {
     const S = funnelSteps(x), w = id ? funnelWeak(x, g) : null;
     return '<div class="frw f6' + (cls ? ' ' + cls : '') + '"><span>' + (id ? '<b class="nm-link" data-card="' + id + '">' + esc(mppFirst(name)) + '</b>' : '<b>' + name + '</b>') +
-      '<i class="fper">' + [x.cycle != null ? fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : '', x.inbN ? 'лиды ' + x.inbN + '→' + x.inbSale : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
+      '<i class="fper">' + [x.check ? 'чек ' + mK(x.check) : '', x.nc ? fmtMeet(x.meet / x.nc) + ' встр. на продажу' : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
       S.map((s, i) => '<span class="' + (w && w.i === i ? 'weak' : '') + '"><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + '</i></span>').join('') + '</div>';
   };
   h += '<div class="frw f6 fh"><span></span><span>Звонки</span><span>Назн.</span><span>Пров.</span><span>Нараб.</span><span>Прод.</span></div>';
@@ -3298,14 +3298,17 @@ S.ai = S.ai || {};
 const aiMonth = kind => kind === 'mpp' && S.card ? S.card.month : S.repMonth;
 function aiKey(kind, id) { return kind + ':' + (id || '') + ':' + aiMonth(kind) + ':' + TODAY; }
 // Текст ИИ → абзацы: разделы «1) …» — подзаголовки, «- …» — пункты, «Совет руководителю» — отдельный блок; имена МПП жирным
-function aiFmt(text) {
+function aiFmt(text, kind) {
   const d = D[S.card ? S.card.month : S.repMonth] || D[TODAY.slice(0, 7)];
   const names = d ? [...new Set(d.mpp.map(m => mppFirst(m.name)).filter(Boolean))].sort((a, b) => b.length - a.length) : [];
   const bold = t => names.reduce((x, n) => x.replace(new RegExp('(^|[^А-Яа-яЁё])(' + n + ')(?![А-Яа-яЁё])', 'g'), '$1<b>$2</b>'), t);
   const inl = t => bold(esc(t).replace(/\*\*(.+?)\*\*/g, '$1'));
-  return String(text || '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+  const lead = kind === 'mpp' && names.length ? new RegExp('^((?:[-•–*]|\\d+[).])\\s+)?(?:\\*\\*)?(?:' + names.join('|') + '|МПП\\s?\\d+)(?:\\*\\*)?\\s*[:—–,-]\\s*') : null;
+  return String(text || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
     l = l.replace(/^#+\s*/, '');
+    if (lead) l = l.replace(lead, (s0, p1) => p1 || '');
     if (/^совет руководителю/i.test(l)) return '<div class="aitip">' + inl(l).replace(/^(Совет руководителю:?)/i, '<span>$1</span>') + '</div>';
+    if (/^\d+[).]\s/.test(l) && l.length <= 70 && !/[:—]\s*\S/.test(l)) return '<div class="aih">' + inl(l) + '</div>';
     if (/^\d+[).]\s/.test(l)) { const m = l.match(/^(\d+[).]\s*)([^:—]{2,60}[:—])?\s*(.*)$/); return '<div class="aih">' + inl(m[1] + (m[2] || '')) + '</div>' + (m[3] ? '<p>' + inl(m[3]) + '</p>' : ''); }
     if (/^[-•–*]\s/.test(l)) return '<div class="aili">' + inl(l.replace(/^[-•–*]\s+/, '')) + '</div>';
     return '<p>' + inl(l) + '</p>';
@@ -3317,7 +3320,7 @@ function aiCardHtml(kind, id) {
   const ttl = kind === 'mpp' ? 'Справка к 1:1' : 'Разбор от ИИ';
   let h = '<div class="card aic"><div class="mpp"><b>' + ttl + '</b>' + (a && a.text ? '<button class="fold aire" data-ai="' + kind + '" data-aid="' + (id || '') + '" data-fresh="1">↻</button>' : '') + '</div>';
   if (a && a.busy) h += '<div class="hint">Думаю… это 5–15 секунд</div>';
-  else if (a && a.text) h += '<div class="aitx">' + aiFmt(a.text) + '</div><div class="hint aift">ИИ видит только цифры, без клиентов. Это подсказка — решение за вами.</div>';
+  else if (a && a.text) h += '<div class="aitx">' + aiFmt(a.text, kind) + '</div><div class="hint aift">ИИ видит только цифры, без клиентов. Это подсказка — решение за вами.</div>';
   else h += (a && a.err ? '<div class="hint" style="color:var(--red)">' + esc(a.err) + '</div>' : '<div class="hint">' + (kind === 'mpp' ? 'Сильные стороны, узкое место, вопросы и договорённости на неделю.' : 'Что идёт хорошо, где просадка и что сделать завтра.') + '</div>') +
     '<button class="btn ghost" style="width:100%;margin-top:8px" data-ai="' + kind + '" data-aid="' + (id || '') + '">' + (kind === 'mpp' ? 'Подготовить справку' : 'Сделать разбор') + '</button>';
   return h + '</div>';
