@@ -410,7 +410,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .tstat .tsr{display:grid;grid-template-columns:1.4fr 1fr 34px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.tstat .tsr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tstat .tsr em{display:block;height:100%;background:var(--green)}.tstat .tsr b{text-align:right}.tstat .tsr small{color:var(--hint);text-align:right}
 .fmini.f5{grid-template-columns:repeat(5,minmax(0,1fr))}.fmini.f5 span{font-size:11px}.fmini.f5 b{font-size:18px}.fmini.f5 i em{font-style:normal;opacity:.7}.fmini .weak b,.fmini .weak i{color:var(--red)}
 .fxtra .fxw{grid-column:1/-1}
-.matrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--text);text-align:left;font:inherit;cursor:pointer}.matrow i{font-style:normal;font-size:20px}.matrow span{flex:1;min-width:0}.matrow b{display:block;font-size:15px}.matrow small{display:block;font-size:12px;color:var(--hint);margin-top:2px}.matrow em{font-style:normal;color:var(--hint);font-size:20px}.matbox{max-width:440px}.matbox h2{font-size:19px;margin:6px 0 10px}.matsec{padding:10px 0;border-top:1px solid var(--line)}.matsec b{display:block;font-size:14px;margin-bottom:4px;color:var(--accent)}.matsec p{margin:0;white-space:pre-wrap;font-size:14px;line-height:1.45}
+.matrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--text);text-align:left;font:inherit;cursor:pointer}.matrow i{font-style:normal;font-size:20px}.matrow span{flex:1;min-width:0}.matrow b{display:block;font-size:15px}.matrow small{display:block;font-size:12px;color:var(--hint);margin-top:2px}.matrow em{font-style:normal;color:var(--hint);font-size:20px}.matbox{max-width:440px}.matbox h2{font-size:19px;margin:6px 0 10px}.matbox{display:flex;flex-direction:column;max-height:calc(100vh - 8vh - 48px);overflow:hidden;padding-bottom:0;margin-bottom:0}.mattop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex:none;padding-bottom:6px;border-bottom:1px solid var(--line)}.mattop h2{margin:4px 0 0}.matbody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:18px;flex:1;min-height:0}.matbody .matsec:first-child{border-top:0}.matx{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;line-height:1;padding:0;cursor:pointer}.matsec{padding:10px 0;border-top:1px solid var(--line)}.matsec b{display:block;font-size:14px;margin-bottom:4px;color:var(--accent)}.matsec p{margin:0;white-space:pre-wrap;font-size:14px;line-height:1.45}
 .aitx{font-size:14px;line-height:1.5}.aitx p{margin:0 0 8px}.aitx b{color:var(--accent);font-weight:700}.aitx .aih{font-weight:700;font-size:14px;margin:12px 0 4px;color:var(--text)}.aitx .aih:first-child{margin-top:0}.aitx .aili{position:relative;padding-left:14px;margin:0 0 6px}.aitx .aili::before{content:'';position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--hint)}.aitx .aitip{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--card2);border-left:3px solid var(--accent)}.aitx .aitip span{display:block;font-weight:700;margin-bottom:3px;color:var(--accent)}.aift{margin-top:8px;font-size:12px}.aic .aire{font-size:16px}
 .todo .todoh{width:100%;background:none;border:0;color:var(--text);padding:0;margin-bottom:6px;font:inherit;text-align:left}.tdi{padding:10px 0;border-top:1px solid var(--line)}.todo .todoh+.tdi{border-top:0}.tdt{display:flex;gap:10px;font-size:14px;line-height:1.35}.tdt i{font-style:normal;font-size:18px;line-height:1.2}.tdt .hint{margin-top:3px}.tdb{display:flex;gap:6px;margin:8px 0 0 28px}.tdb .btn{flex:1;min-height:36px;padding:6px 10px;font-size:13px}.tdb .tdok{flex:0 0 44px}.tdmore{width:100%;margin-top:6px}
 .bdt{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.bdt td{padding:8px 4px;border-top:1px solid var(--line,rgba(255,255,255,.08))}.bdt tr:first-child td{border-top:0}.bdt td:last-child{text-align:right;color:var(--hint);white-space:nowrap}.bdt .bdn{font-weight:600}.bdt .bdd{color:var(--hint)}.bdt tr{cursor:pointer}.bdt .bdsoon td:last-child{color:var(--accent,#ffd166);font-weight:600}
@@ -3414,13 +3414,19 @@ function bindMats() {
 function matOpen(id) {
   const m = MATS.find(x => x.id === id); if (!m) return;
   const ov = document.createElement('div'); ov.className = 'addov fcov';
-  ov.innerHTML = '<div class="addbox fcbox matbox"><div class="addh">Памятка</div><h2>' + esc(m.t) + '</h2>' +
+  ov.innerHTML = '<div class="addbox fcbox matbox"><div class="mattop"><div><div class="addh">Памятка</div><h2>' + esc(m.t) + '</h2></div><button class="matx" aria-label="Закрыть">✕</button></div><div class="matbody">' +
     m.body.map(([h, t]) => '<div class="matsec"><b>' + esc(h) + '</b><p>' + esc(t) + '</p></div>').join('') +
-    '<button class="btn" id="matClose" style="margin-top:12px">Закрыть</button></div>';
+    '<button class="btn" id="matClose" style="margin-top:12px">Закрыть</button></div></div>';
   document.body.appendChild(ov);
-  const close = () => ov.remove();
-  ov.onclick = e => { if (e.target === ov) close(); };
-  ov.querySelector('#matClose').onclick = close;
+  const bo = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  const bb = tg && tg.BackButton;
+  let shut = false;
+  const close = () => {
+    if (shut) return; shut = true; ov.remove(); document.body.style.overflow = bo;
+    if (bb) { try { bb.offClick(close); bb.hide(); } catch (e) {} }
+  };
+  if (bb) { try { bb.onClick(close); bb.show(); } catch (e) {} }
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.matx, #matClose')) { e.preventDefault(); close(); } });
 }
 async function taskApi(action, body) {
   const month = TODAY.slice(0, 7);
