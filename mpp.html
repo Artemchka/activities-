@@ -328,7 +328,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .dash{padding:12px;background:linear-gradient(180deg,#153021,#0f1d15);border-color:#2c5c3d;box-shadow:0 6px 22px rgba(0,0,0,.35)}.dash .dsum div,.dash .gbar>div,.dash .row3 div{background:rgba(0,0,0,.28)!important;border:0}.dash-h{justify-content:center!important}.dash-h b{font-size:16px;letter-spacing:.04em}
 .gbar.g3{grid-template-columns:1.25fr 1fr 1fr}.gbar.g4{grid-template-columns:1.3fr 1fr 1fr 1fr}.gbar.g4 .gnc span{font-size:11px}.gnc.pps b{color:#c4b5fd}.gbar.g3 .gnc{flex-direction:column;justify-content:center;gap:4px;margin:0;padding:6px 4px;border-top:0;text-align:center}.gbar.g3 .gnc b{font-size:18px;padding:2px 10px;min-width:40px}.gnc.ld.on b{background:#38bdf8;border-color:#38bdf8;color:#03141c;box-shadow:none}
 .dash{padding:12px}.dash .dsum,.dash .gbar{margin-bottom:8px}.dash .dsum div,.dash .gbar>div{background:var(--card2);border:0}.dash .shares{margin:0}.dash .shares .btn{padding:10px 6px}.dash-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px}button.dash-h{width:100%;border:0;background:none;color:var(--text);padding:0;position:relative}button.dash-h em{position:absolute;right:4px;top:-2px;font-style:normal;color:var(--hint);font-size:16px}.dmini{padding:8px}.dline{display:grid;grid-template-columns:repeat(4,1fr) 14px;align-items:stretch;gap:4px;width:100%;border:0;background:none;color:var(--text);padding:0;margin:0 0 8px;text-align:center}.dline span{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(0,0,0,.28);border-radius:10px;padding:6px 2px;min-width:0}.dline i{font-style:normal;font-size:var(--f1);color:var(--hint);white-space:nowrap}.dline b{font-size:var(--f3);font-weight:800;line-height:1.25;white-space:nowrap}.dline small{font-size:var(--f1);color:var(--hint);white-space:nowrap}.dline .ok b{color:var(--green)}.dline em{font-style:normal;color:var(--hint);align-self:center;font-size:14px}
-.kseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border-radius:12px;padding:4px}.kseg button{border:0;background:transparent;color:var(--hint);border-radius:9px;padding:8px 0;font-size:var(--f2);font-weight:600}.kseg button.on{background:var(--card);color:var(--accent);box-shadow:0 0 0 1.5px var(--accent) inset}.tgroup.idea{color:#c084fc}.rgseg{margin:2px 0 12px}
+.kseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border-radius:12px;padding:4px}.kseg button{border:0;background:transparent;color:var(--hint);border-radius:9px;padding:8px 0;font-size:var(--f2);font-weight:600}.kseg button.on{background:var(--card);color:var(--accent);box-shadow:0 0 0 1.5px var(--accent) inset}.tgroup.idea{color:#c084fc}.ckbig{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:2px 0 10px}.ckbig b{font-size:30px;font-weight:800;letter-spacing:-.5px}.ckbig span{color:var(--hint);font-size:var(--f2)}.ckbig em{flex-basis:100%;font-style:normal;font-size:var(--f2);font-weight:600}.ckbig em.up{color:var(--green)}.ckbig em.down{color:var(--red)}.ck4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}.ck4 div{background:var(--card2);border-radius:10px;padding:6px 4px;text-align:center;border:1px solid transparent}.ck4 div.on{border-color:var(--green)}.ck4 span{display:block;font-size:11px;color:var(--hint)}.ck4 b{display:block;font-size:15px}.ck4 i{display:block;font-style:normal;font-size:10.5px;color:var(--hint)}.rgseg{margin:2px 0 12px}
 /* Выравнивание: во всех плитках подпись сверху, значение под ней на одной высоте */
 .dash .gbar.g4{grid-template-columns:repeat(4,1fr)}
 .dash .gbar.g4>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:7px 4px;margin:0;border-top:0;text-align:center;min-width:0}
@@ -2104,7 +2104,7 @@ function renderReport() {
 
   // порядок: дашборд → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
   h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost hidsh" id="share" style="margin:0 0 10px">Отчёт</button>' +
-    fold('ai', aiCardHtml('group', null)) + fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
+    fold('ai', aiCardHtml('group', null)) + fold('funnel', funnelCard(d, st)) + fold('check', checkCard(d, st)) + fold('rate', ratingCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
   st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
@@ -2296,6 +2296,8 @@ async function leadDel(d, x) {
   catch (e) { toast('Не удалилось: ' + e.message); d._fresh = false; load(d.month, true); }
   finally { busy(-1); safeRender(); }
 }
+// Пакет продажи: видно, кто продаёт Лайт вместо Старта
+const PACKS = ['Лайт', 'Старт', 'Другой'];
 function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — наработка из входящего лида
   const isNew = !x, m = d.mpp.find(y => y.id === id);
   x = x || { company: (opt && opt.company) || '', vol: '', pay: '', due: '', st: 'в работе' };
@@ -2305,12 +2307,14 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     '<div class="fg2"><div><label>Потенциал: объём</label><input data-f="vol" inputmode="decimal" value="' + (num(x.vol) ? fmtIn(x.vol) : '') + '" placeholder="0" autocomplete="off"></div>' +
     '<div><label>Потенциал: оплаты</label><input data-f="pay" inputmode="decimal" value="' + (num(x.pay) ? fmtIn(x.pay) : '') + '" placeholder="0" autocomplete="off"></div></div>' +
     '<label>Дата принятия решения</label><input data-f="due" type="date" value="' + esc(x.due || '') + '">' +
+    '<label>Пакет</label><div class="fst fpk">' + PACKS.map(p => '<button data-pk="' + p + '" class="' + (x.pack === p ? 'on' : '') + '">' + p + '</button>').join('') + '</div>' +
     (isNew ? '' : '<label>Итог</label><div class="fst">' + ['в работе', 'согласие', 'отказ'].map(s => '<button data-s="' + s + '" class="' + (x.st === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>') +
     '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>' +
     (isNew ? '' : '<button class="fdel" data-x="2">Удалить наработку</button>') + '</div>';
   document.body.appendChild(ov);
-  let st = x.st;
-  ov.querySelectorAll('.fst button').forEach(b => b.onclick = () => { st = b.dataset.s; ov.querySelectorAll('.fst button').forEach(y => y.classList.toggle('on', y.dataset.s === st)); });
+  let st = x.st, pack = x.pack || '';
+  ov.querySelectorAll('.fpk button').forEach(b => b.onclick = () => { pack = pack === b.dataset.pk ? '' : b.dataset.pk; ov.querySelectorAll('.fpk button').forEach(y => y.classList.toggle('on', y.dataset.pk === pack)); });
+  ov.querySelectorAll('.fst:not(.fpk) button').forEach(b => b.onclick = () => { st = b.dataset.s; ov.querySelectorAll('.fst:not(.fpk) button').forEach(y => y.classList.toggle('on', y.dataset.s === st)); });
   const close = () => ov.remove();
   ov.onclick = e => { if (e.target === ov) close(); };
   ov.querySelector('[data-x="0"]').onclick = close;
@@ -2320,6 +2324,7 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     const vol = g('vol') === '' ? 0 : parseNum(g('vol')), pay = g('pay') === '' ? 0 : parseNum(g('pay'));
     if (isNaN(vol) || isNaN(pay)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; }
     const fields = { company, vol, pay, due: g('due') };
+    if (pack !== (x.pack || '')) fields.pack = pack;
     close();
     if (!isNew) { if (st !== x.st) fields.st = st; return leadSave(d, x, fields); }
     d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, st: 'в работе', at: '' }, fields)]);
@@ -2576,6 +2581,37 @@ function metric(label, f, p, st, isMoney, target, dl) {
     '<div class="bar"><i style="width:' + w + '%;background:' + c + '"></i>' + (st.isCurrent ? '<em style="left:' + Math.min(100, mark * 100) + '%"></em>' : '') + '</div></div>';
 }
 // Рейтинг МПП: ИК (вес объёма и оплат), конверсия встреч в продажу, дни без результата
+// Средний чек новых продаж: месяц к прошлому, по неделям целевого графика, по МПП и доля Лайта
+function checkWon(dd, ids) {
+  if (!dd) return [];
+  return (dd.leads || []).filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 7) === dd.month && num(x.vol) > 0 && (!ids || ids.includes(x.id)));
+}
+const avgVol = a => a.length ? a.reduce((s1, x) => s1 + num(x.vol), 0) / a.length : null;
+function checkCard(d, st) {
+  const ids = st.rows.map(r => r.id), won = checkWon(d, ids), g = avgVol(won);
+  const pd = D[shiftMonth(d.month, -1)], pg = pd ? avgVol(checkWon(pd)) : null;
+  const delta = g && pg ? (g / pg - 1) : null;
+  const W = weeksOf(d.workdays), ends = W.map(w => w.length ? w[w.length - 1] : null);
+  const wk = [[], [], [], []];
+  won.forEach(x => { const a = x.at.slice(0, 10); let i = ends.findIndex(e => e && a <= e); if (i < 0) i = 3; wk[i].push(x); });
+  const cur = st.isCurrent ? W.findIndex(w => w.length && TODAY <= w[w.length - 1]) : 3;
+  let h = '<div class="card ckc"><div class="mpp"><b>Средний чек</b><span class="hint">новые продажи</span></div>' +
+    '<div class="ckbig"><b>' + (g ? mK(g) : '—') + '</b><span>' + (won.length ? won.length + ' ' + plural(won.length, 'продажа', 'продажи', 'продаж') : 'продаж пока нет') + '</span>' +
+    (delta != null ? '<em class="' + (delta >= 0 ? 'up' : 'down') + '">' + (delta >= 0 ? '+' : '−') + Math.abs(Math.round(delta * 100)) + '% к прошлому месяцу (' + mK(pg) + ')</em>' : pg ? '' : '') + '</div>' +
+    '<div class="ck4">' + wk.map((a, i) => { const v = avgVol(a), fut = cur >= 0 && i > cur;
+      return '<div class="' + (i === cur ? 'on' : '') + '"><span>Неделя ' + (i + 1) + '</span><b>' + (fut ? '—' : v ? mK(v) : '—') + '</b><i>' + (fut ? '&nbsp;' : a.length + ' ' + plural(a.length, 'продажа', 'продажи', 'продаж')) + '</i></div>'; }).join('') + '</div>';
+  const rows = st.rows.map(r => { const a = won.filter(x => x.id === r.id); return { r, a, v: avgVol(a) }; }).filter(o => o.a.length).sort((x, y) => y.v - x.v);
+  const pk = a => { const lt = a.filter(x => x.pack === 'Лайт').length, kn = a.filter(x => x.pack).length; return { lt, kn }; };
+  rows.forEach(o => {
+    const p = pk(o.a);
+    h += '<div class="fres"><div><b class="nm-link" data-card="' + o.r.id + '">' + esc(o.r.name) + '</b><small>' + o.a.length + ' ' + plural(o.a.length, 'продажа', 'продажи', 'продаж') +
+      (p.kn ? ' · Лайт ' + p.lt + ' из ' + o.a.length + (p.kn < o.a.length ? ' (пакет указан в ' + p.kn + ')' : '') : '') + '</small></div><span' + (g && o.v < g * 0.85 ? ' class="ytx"' : '') + '>' + mK(o.v) + '</span></div>';
+  });
+  const P = pk(won);
+  if (won.length) h += '<div class="hint" style="margin-top:8px">' + (P.kn ? 'Пакеты: Лайт ' + P.lt + ' · Старт ' + won.filter(x => x.pack === 'Старт').length + ' · другой ' + won.filter(x => x.pack === 'Другой').length + (P.kn < won.length ? ' · не указан ' + (won.length - P.kn) : '') + '. ' : 'Пакет пока не указан ни в одной продаже: отметьте его в наработке. ') +
+    'Неделя — как в целевом графике. Жёлтым — чек ниже среднего по группе больше чем на 15%.</div>';
+  return h + '</div>';
+}
 function ratingCard(d, st) {
   const upto = st.isCurrent ? TODAY : d.workdays[d.workdays.length - 1] || d.month + '-31';
   const rows = st.rows.filter(r => r.hasPlan).map(r => ({ r, k: ik(r.fact, r.plan, d) })).sort((a, b) => (b.k ?? -1) - (a.k ?? -1));
