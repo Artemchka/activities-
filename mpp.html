@@ -695,7 +695,7 @@ function renderFact() {
   const wd = WD[utc(date).getUTCDay()];
   const sub = (date === TODAY ? 'сегодня, ' : date === shiftDate(TODAY, -1) ? 'вчера, ' : '') + wd;
   let h = '<h1 class="tl c"><small>внесено ' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
-  h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + (date === TODAY ? todoHtml(d) : '') + '<!--sum--><!--hits-->';
+  h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + '<!--sum--><!--hits-->';
   { const np = list.filter(m => !d.plans[m.id]).length;
     if (date === TODAY && np) h += '<div class="card msban" id="msBan"><div><b>' + (np === list.length ? 'Планы на ' + MONTHS[Number(month.slice(5)) - 1].toLowerCase() + ' не заданы' : 'Нет плана на месяц у ' + np + ' МПП') + '</b><br><span>Старт месяца: команда, планы, сводная</span></div><i class="chev">›</i></div>'; }
   if (!list.length) h += noTeam();
@@ -796,7 +796,6 @@ function renderFact() {
       dayLeadsHtml(d, date, list) + dayNewcHtml(d, date, list, dayNc) + shares + '</div>');
   }
   $('#app').innerHTML = h;
-  bindTodo(d);
   bindNav(() => { flushAutoSave(); S.factDate = shiftDate(date, -1); render(); }, () => { flushAutoSave(); S.factDate = shiftDate(date, 1); render(); });
   const dn = $('#dNc'); if (dn) dn.onclick = () => { S.dayNc = !S.dayNc; if (S.dayNc) S.dayLd = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   const dl = $('#dLd'); if (dl) dl.onclick = () => { S.dayLd = !S.dayLd; if (S.dayLd) S.dayNc = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
@@ -3155,7 +3154,7 @@ function taskRow(t, cls) {
       '<label class="tdue ttm' + (t.time ? ' on' : '') + (t.sent ? ' sent' : '') + '">⏰ ' + (t.time ? t.time + (t.sent ? ' · отправлено' : '') : 'время') + '<input type="time" class="ttimein" data-id="' + t.id + '" value="' + (t.time || '') + '"></label></div>') +
     '</div><button class="tdel" data-id="' + t.id + '" aria-label="Удалить">✕</button></div>';
 }
-// ===== «Что сделать сегодня»: правила по данным → конкретные действия с кнопками =====
+// ===== «Что сделать сегодня»: правила по данным (блок на экране убран 19.12; правила передаются ИИ в разбор) =====
 // Каждое правило даёт пункт: что не так, что сделать и кнопку (открыть нужный список или поставить задачу МПП).
 // «✓» прячет пункт до конца дня (в этом браузере).
 const TODO_MAX = 4;
