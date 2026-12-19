@@ -328,7 +328,7 @@ html.typing body{padding-bottom:65vh}html.typing .tabs{display:none}
 .dash{padding:12px;background:linear-gradient(180deg,#153021,#0f1d15);border-color:#2c5c3d;box-shadow:0 6px 22px rgba(0,0,0,.35)}.dash .dsum div,.dash .gbar>div,.dash .row3 div{background:rgba(0,0,0,.28)!important;border:0}.dash-h{justify-content:center!important}.dash-h b{font-size:16px;letter-spacing:.04em}
 .gbar.g3{grid-template-columns:1.25fr 1fr 1fr}.gbar.g4{grid-template-columns:1.3fr 1fr 1fr 1fr}.gbar.g4 .gnc span{font-size:11px}.gnc.pps b{color:#c4b5fd}.gbar.g3 .gnc{flex-direction:column;justify-content:center;gap:4px;margin:0;padding:6px 4px;border-top:0;text-align:center}.gbar.g3 .gnc b{font-size:18px;padding:2px 10px;min-width:40px}.gnc.ld.on b{background:#38bdf8;border-color:#38bdf8;color:#03141c;box-shadow:none}
 .dash{padding:12px}.dash .dsum,.dash .gbar{margin-bottom:8px}.dash .dsum div,.dash .gbar>div{background:var(--card2);border:0}.dash .shares{margin:0}.dash .shares .btn{padding:10px 6px}.dash-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px}button.dash-h{width:100%;border:0;background:none;color:var(--text);padding:0;position:relative}button.dash-h em{position:absolute;right:4px;top:-2px;font-style:normal;color:var(--hint);font-size:16px}.dmini{padding:8px}.dline{display:grid;grid-template-columns:repeat(4,1fr) 14px;align-items:stretch;gap:4px;width:100%;border:0;background:none;color:var(--text);padding:0;margin:0 0 8px;text-align:center}.dline span{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(0,0,0,.28);border-radius:10px;padding:6px 2px;min-width:0}.dline i{font-style:normal;font-size:var(--f1);color:var(--hint);white-space:nowrap}.dline b{font-size:var(--f3);font-weight:800;line-height:1.25;white-space:nowrap}.dline small{font-size:var(--f1);color:var(--hint);white-space:nowrap}.dline .ok b{color:var(--green)}.dline em{font-style:normal;color:var(--hint);align-self:center;font-size:14px}
-.kseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border-radius:12px;padding:4px}.kseg button{border:0;background:transparent;color:var(--hint);border-radius:9px;padding:8px 0;font-size:var(--f2);font-weight:600}.kseg button.on{background:var(--card);color:var(--accent);box-shadow:0 0 0 1.5px var(--accent) inset}.tgroup.idea{color:#c084fc}
+.kseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);border-radius:12px;padding:4px}.kseg button{border:0;background:transparent;color:var(--hint);border-radius:9px;padding:8px 0;font-size:var(--f2);font-weight:600}.kseg button.on{background:var(--card);color:var(--accent);box-shadow:0 0 0 1.5px var(--accent) inset}.tgroup.idea{color:#c084fc}.rgseg{margin:2px 0 12px}
 /* Выравнивание: во всех плитках подпись сверху, значение под ней на одной высоте */
 .dash .gbar.g4{grid-template-columns:repeat(4,1fr)}
 .dash .gbar.g4>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:7px 4px;margin:0;border-top:0;text-align:center;min-width:0}
@@ -2978,6 +2978,15 @@ function dueLabel(due) {
   return 'до ' + dateLabel(due) + ', ' + DOW[utc(due).getUTCDay()];
 }
 let rgShowDone = false, rgEdit = null, rgKind = 'task', rgWho = 'me', rgWhoId = 0;
+let rgSec = 'tasks'; try { rgSec = localStorage.getItem('mppRgSec') || 'tasks'; } catch (e) {}
+function bindRgSeg() {
+  document.querySelectorAll('.rgseg button').forEach(b => b.onclick = () => {
+    if (rgSec === b.dataset.rs) return;
+    rgSec = b.dataset.rs; try { localStorage.setItem('mppRgSec', rgSec); } catch (e) {}
+    try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+    render(); window.scrollTo(0, 0);
+  });
+}
 function renderRg() {
   const month = TODAY.slice(0, 7);
   const d = needData(month); if (!d) return;
@@ -2992,7 +3001,12 @@ function renderRg() {
     ['Дальше', '', open.filter(t => t.due && t.due > TODAY)],
     ['Без срока', '', open.filter(t => !t.due)],
   ];
-  let h = '<h1 class="tl"><span><small>' + open.length + ' ' + plural(open.length, 'задача', 'задачи', 'задач') + '</small></span></h1>';
+  const sec = rgSec === 'mats' ? 'mats' : 'tasks';
+  let h = '<div class="fseg rgseg"><button data-rs="mats" class="' + (sec === 'mats' ? 'on' : '') + '">Полезные материалы</button><button data-rs="tasks" class="' + (sec === 'tasks' ? 'on' : '') + '">Задачи' + (open.length ? ' · ' + open.length : '') + '</button></div>';
+  if (sec === 'mats') {
+    $('#app').innerHTML = h + matsHtml();
+    bindRgSeg(); bindMats(); return;
+  }
   const ki = rgKind === 'idea';
   h += '<div class="card"><div class="kseg"><button data-kind="task" class="' + (ki ? '' : 'on') + '">Задача</button><button data-kind="idea" class="' + (ki ? 'on' : '') + '">Идея</button></div>' +
     '<div class="tadd">' + (ki ? '' : '<div class="whoseg"><span>Кто</span><button data-who="me" class="' + (rgWho === 'me' ? 'on' : '') + '">Я</button><button data-who="mpp" class="' + (rgWho === 'mpp' ? 'on' : '') + '">МПП</button>' +
@@ -3013,10 +3027,9 @@ function renderRg() {
     h += '<button class="tgroup tdonebtn" id="tDoneToggle">Выполнено · ' + done.length + ' ' + (rgShowDone ? '▴' : '▾') + '</button>';
     if (rgShowDone) h += '<div class="card tlist">' + done.sort((a, b) => (b.doneAt || '') < (a.doneAt || '') ? -1 : 1).map(t => taskRow(t, 'done')).join('') + '</div>';
   }
-  h += matsHtml();
   h += tabStatsHtml(d);
   $('#app').innerHTML = h;
-  bindMats();
+  bindRgSeg();
   const tsT = $('#tsTog'); if (tsT) tsT.onclick = () => { S.tstatOpen = !S.tstatOpen; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); };
   const dueIn = $('#tDue');
   document.querySelectorAll('.kseg button').forEach(b => b.onclick = () => { const txt = $('#tText').value; rgKind = b.dataset.kind; render(); $('#tText').value = txt; });
@@ -3355,7 +3368,7 @@ const MATS = [
   ] },
 ];
 function matsHtml() {
-  return '<div data-fk="mats" class="card fk' + (FOLD.mats ? ' folded' : '') + '"><div class="mpp"><b>Полезные материалы</b></div>' +
+  return '<div class="card">' +
     MATS.map(m => '<button class="matrow" data-mat="' + m.id + '"><span><b>' + esc(m.t) + '</b><small>' + esc(m.s) + '</small></span><em>›</em></button>').join('') + '</div>';
 }
 function bindMats() {
