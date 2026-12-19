@@ -410,6 +410,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .tstat .tsr{display:grid;grid-template-columns:1.4fr 1fr 34px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.tstat .tsr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tstat .tsr em{display:block;height:100%;background:var(--green)}.tstat .tsr b{text-align:right}.tstat .tsr small{color:var(--hint);text-align:right}
 .fmini.f5{grid-template-columns:repeat(5,minmax(0,1fr))}.fmini.f5 span{font-size:11px}.fmini.f5 b{font-size:18px}.fmini.f5 i em{font-style:normal;opacity:.7}.fmini .weak b,.fmini .weak i{color:var(--red)}
 .fxtra .fxw{grid-column:1/-1}
+.todo .todoh{width:100%;background:none;border:0;color:var(--text);padding:0;margin-bottom:6px;font:inherit;text-align:left}.tdi{padding:10px 0;border-top:1px solid var(--line)}.todo .todoh+.tdi{border-top:0}.tdt{display:flex;gap:10px;font-size:14px;line-height:1.35}.tdt i{font-style:normal;font-size:18px;line-height:1.2}.tdt .hint{margin-top:3px}.tdb{display:flex;gap:6px;margin:8px 0 0 28px}.tdb .btn{flex:1;min-height:36px;padding:6px 10px;font-size:13px}.tdb .tdok{flex:0 0 44px}.tdmore{width:100%;margin-top:6px}
 .bdt{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.bdt td{padding:8px 4px;border-top:1px solid var(--line,rgba(255,255,255,.08))}.bdt tr:first-child td{border-top:0}.bdt td:last-child{text-align:right;color:var(--hint);white-space:nowrap}.bdt .bdn{font-weight:600}.bdt .bdd{color:var(--hint)}.bdt tr{cursor:pointer}.bdt .bdsoon td:last-child{color:var(--accent,#ffd166);font-weight:600}
 .fxtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.fxtra span{background:var(--card2);border-radius:10px;padding:6px 8px;min-width:0}.fxtra i{display:block;font-style:normal;font-size:10.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxtra span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.fxtra i{font-size:12px}.fxtra b{font-size:14px}
 .fweak{margin-top:8px;font-size:13px;color:var(--red)}.fweak b{color:var(--red)}
@@ -693,7 +694,7 @@ function renderFact() {
   const wd = WD[utc(date).getUTCDay()];
   const sub = (date === TODAY ? 'сегодня, ' : date === shiftDate(TODAY, -1) ? 'вчера, ' : '') + wd;
   let h = '<h1 class="tl c"><small>внесено ' + Object.keys(facts).filter(id => list.some(m => m.id == id)).length + ' из ' + list.length + '</small></h1>';
-  h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + '<!--sum--><!--hits-->';
+  h += navHtml(dateLabel(date), sub, false, date >= TODAY, true) + (date === TODAY ? todoHtml(d) : '') + '<!--sum--><!--hits-->';
   { const np = list.filter(m => !d.plans[m.id]).length;
     if (date === TODAY && np) h += '<div class="card msban" id="msBan"><div><b>' + (np === list.length ? 'Планы на ' + MONTHS[Number(month.slice(5)) - 1].toLowerCase() + ' не заданы' : 'Нет плана на месяц у ' + np + ' МПП') + '</b><br><span>Старт месяца: команда, планы, сводная</span></div><i class="chev">›</i></div>'; }
   if (!list.length) h += noTeam();
@@ -794,6 +795,7 @@ function renderFact() {
       dayLeadsHtml(d, date, list) + dayNewcHtml(d, date, list, dayNc) + shares + '</div>');
   }
   $('#app').innerHTML = h;
+  bindTodo(d);
   bindNav(() => { flushAutoSave(); S.factDate = shiftDate(date, -1); render(); }, () => { flushAutoSave(); S.factDate = shiftDate(date, 1); render(); });
   const dn = $('#dNc'); if (dn) dn.onclick = () => { S.dayNc = !S.dayNc; if (S.dayNc) S.dayLd = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   const dl = $('#dLd'); if (dl) dl.onclick = () => { S.dayLd = !S.dayLd; if (S.dayLd) S.dayNc = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
@@ -3150,6 +3152,104 @@ function taskRow(t, cls) {
     (t.done ? '<div class="tdue">' + (t.kind === 'idea' ? 'идея · ' : '') + lbl + '</div>' : t.kind === 'idea' ? '' : '<div class="tdrow"><label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>' +
       '<label class="tdue ttm' + (t.time ? ' on' : '') + (t.sent ? ' sent' : '') + '">⏰ ' + (t.time ? t.time + (t.sent ? ' · отправлено' : '') : 'время') + '<input type="time" class="ttimein" data-id="' + t.id + '" value="' + (t.time || '') + '"></label></div>') +
     '</div><button class="tdel" data-id="' + t.id + '" aria-label="Удалить">✕</button></div>';
+}
+// ===== «Что сделать сегодня»: правила по данным → конкретные действия с кнопками =====
+// Каждое правило даёт пункт: что не так, что сделать и кнопку (открыть нужный список или поставить задачу МПП).
+// «✓» прячет пункт до конца дня (в этом браузере).
+const TODO_MAX = 4;
+function todoDone() { try { return JSON.parse(localStorage.getItem('todo:' + TODAY) || '[]'); } catch (e) { return []; } }
+function todoMark(k) { try { const a = todoDone(); if (!a.includes(k)) a.push(k); localStorage.setItem('todo:' + TODAY, JSON.stringify(a)); } catch (e) {} }
+function todoItems(d) {
+  const onVac = id => (d.vacations || []).some(v => v.mppId === id && v.from <= TODAY && TODAY <= v.to);
+  const out = [], act = d.mpp.filter(m => m.active && !onVac(m.id)), nm = id => mppFirst((d.mpp.find(m => m.id === id) || {}).name || '#' + id);
+  const wdPast = (d.workdays || []).filter(x => x < TODAY), wdLeft = (d.workdays || []).filter(x => x >= TODAY).length;
+  // 1. Наработки: решение сегодня / просрочено
+  act.forEach(m => {
+    const open = (d.leads || []).filter(x => x.id === m.id && x.st === 'в работе' && x.due);
+    const late = open.filter(x => x.due < TODAY).length, today = open.filter(x => x.due === TODAY).length;
+    if (!late && !today) return;
+    out.push({ k: 'lead:' + m.id, p: 50 + late * 3 + today * 2, ic: '📋',
+      t: '<b>' + esc(nm(m.id)) + '</b>: ' + [today ? today + ' ' + plural(today, 'наработка', 'наработки', 'наработок') + ' с решением сегодня' : '', late ? late + ' ' + plural(late, 'просрочена', 'просрочены', 'просрочено') : ''].filter(Boolean).join(', '),
+      s: 'Пройти по каждой: позвонить клиенту и закрыть в согласие или отказ, а не переносить ещё раз.',
+      b: 'Открыть', go: () => { S.repSeg = 'leads'; S.lbM = m.id; S.lbF = late ? 'late' : 'today'; go('report'); } });
+  });
+  // 2. Входящие лиды ждут действия
+  const inbW = (d.inb || []).filter(x => { const g = inbGroup(x); return g === 'late' || g === 'today'; });
+  const inbNo = (d.inb || []).filter(x => x.st === 'новый' && !x.id);
+  if (inbNo.length) out.push({ k: 'inbno', p: 90, ic: '📥', t: '<b>' + inbNo.length + ' ' + plural(inbNo.length, 'лид', 'лида', 'лидов') + ' без МПП</b>', s: 'Назначьте по очереди: чем быстрее звонок, тем выше шанс встречи.', b: 'Открыть', go: () => { S.repSeg = 'inb'; S.inbF = 'fresh'; S.inbM = 'all'; go('report'); } });
+  if (inbW.length) { const late = inbW.filter(x => inbGroup(x) === 'late').length;
+    out.push({ k: 'inb', p: 60 + late * 4, ic: '📞', t: '<b>Лиды: ' + inbW.length + ' ждут действия</b>' + (late ? ', из них ' + late + ' ' + plural(late, 'просрочен', 'просрочено', 'просрочено') : ''), s: [...new Set(inbW.map(x => x.id))].filter(Boolean).map(nm).join(', ') + ' — позвонить или отметить итог.', b: 'Открыть', go: () => { S.repSeg = 'inb'; S.inbF = late ? 'late' : 'today'; S.inbM = 'all'; go('report'); } }); }
+  // 3. Доходимость за последние 10 рабочих дней (назначено из Dialogic → проведено)
+  const last10 = wdPast.slice(-10).filter(x => x >= NAZ_FROM);
+  const DP = (d.dayPlans || []).filter(x => last10.includes(x.date)), FA = (d.facts || []).filter(x => last10.includes(x.date));
+  const dh = id => { const days = new Set(DP.filter(x => (id == null || x.id === id) && num(x.meet) > 0).map(x => x.id + '|' + x.date));
+    const naz = DP.filter(x => id == null || x.id === id).reduce((a, x) => a + num(x.meet), 0);
+    const held = FA.filter(x => (id == null || x.id === id) && days.has(x.id + '|' + x.date)).reduce((a, x) => a + num(x.meet), 0);
+    return { naz, held, r: naz ? Math.min(1, held / naz) : null }; };
+  const G = dh(null);
+  act.forEach(m => { const x = dh(m.id);
+    if (x.naz >= 5 && x.r != null && G.r != null && x.r < .6 && x.r < G.r - .15)
+      out.push({ k: 'dh:' + m.id, p: 40 + Math.round((G.r - x.r) * 100), ic: '🚪', t: '<b>' + esc(nm(m.id)) + '</b>: проходит ' + Math.round(x.r * 100) + '% назначенных встреч (группа ' + Math.round(G.r * 100) + '%)',
+        s: 'Подтверждать встречу накануне и утром в день встречи, назначать на ближайшие 1–2 дня. Разобрать срывы на 1:1.',
+        b: 'Поставить задачу', task: { who: m.id, text: 'Разобрать срывы встреч: подтверждать накануне и утром, назначать на 1–2 дня вперёд' } }); });
+  // 4. Нет назначенных встреч 2 рабочих дня подряд (только у тех, кто вообще назначает в этом месяце)
+  const last2 = wdPast.slice(-2);
+  if (last2.length === 2 && last2[0] >= NAZ_FROM) act.forEach(m => {
+    const any = (d.dayPlans || []).some(x => x.id === m.id && num(x.meet) > 0); if (!any) return;
+    const n2 = (d.dayPlans || []).filter(x => x.id === m.id && last2.includes(x.date)).reduce((a, x) => a + num(x.meet), 0);
+    if (!n2) out.push({ k: 'naz:' + m.id, p: 70, ic: '⏳', t: '<b>' + esc(nm(m.id)) + '</b>: 0 назначенных встреч за 2 рабочих дня',
+      s: 'Посидеть рядом на горячем часе или послушать звонки: где теряются назначения — дозвон, ЛПР или аргумент.',
+      b: 'Поставить задачу', task: { who: m.id, text: 'ГЧ вместе с РГП: разобрать звонки, цель — 3 назначенные встречи сегодня' } });
+  });
+  // 5. Темп месяца: группа и худшие по оплатам
+  if (d.month === TODAY.slice(0, 7)) {
+    const st = applySvod(stats(d), svTotGet(d.month)), T = st.total;
+    [['pay', 'Оплаты'], ['vol', 'Объём']].forEach(([k, lbl]) => {
+      const p = num(T.plan[k]), f = num(T.fact[k]), tgt = targetNow(d, k); if (!p) return;
+      const r = f / p; if (r >= tgt - .05) return;
+      const need = Math.max(0, p - f), perDay = wdLeft ? need / wdLeft : need;
+      out.push({ k: 'pace:' + k, p: 55 + Math.round((tgt - r) * 100), ic: '📉', t: '<b>' + lbl + ' группы: ' + Math.round(r * 100) + '%</b> при цели на сегодня ' + Math.round(tgt * 100) + '%',
+        s: 'До плана ' + mK(need) + ' — это ' + mK(perDay) + ' в день на ' + wdLeft + ' ' + plural(wdLeft, 'рабочий день', 'рабочих дня', 'рабочих дней') + '. ' + (k === 'pay' ? 'Обзвон клиентов на контроле оплат (КО) и рассрочек с датой в этом месяце.' : 'Дожать наработки с решением на этой неделе и предлагать увеличение при продлениях.'),
+        b: 'Итоги', go: () => { S.repSeg = 'sum'; go('report'); } });
+    });
+    const tp = targetNow(d, 'pay');
+    st.rows.filter(r => act.some(m => m.id === r.id) && num(r.plan.pay) > 0).map(r => ({ r, x: num(r.fact.pay) / num(r.plan.pay) }))
+      .filter(o => o.x < tp * .6).sort((a, b) => a.x - b.x).slice(0, 2).forEach(o => out.push({ k: 'mpay:' + o.r.id, p: 45, ic: '💳',
+        t: '<b>' + esc(nm(o.r.id)) + '</b>: оплаты ' + Math.round(o.x * 100) + '% плана при цели ' + Math.round(tp * 100) + '%',
+        s: 'Разобрать на 1:1 его список: кто должен заплатить в этом месяце, даты и следующий шаг по каждому.',
+        b: 'Поставить задачу', task: { who: o.r.id, text: 'Список оплат месяца: по каждому клиенту дата оплаты и следующий шаг' } }));
+  }
+  const dn = todoDone();
+  return out.filter(x => !dn.includes(x.k)).sort((a, b) => b.p - a.p);
+}
+function todoHtml(d) {
+  let L; try { L = todoItems(d); } catch (e) { console.error(e); return ''; }
+  if (!L.length) return '<div class="card todo"><div class="mpp"><b>✅ Что сделать сегодня</b></div><div class="hint">Срочного нет: наработки, лиды и темп в порядке.</div></div>';
+  const show = S.todoAll ? L : L.slice(0, TODO_MAX);
+  let h = '<div class="card todo"><button class="mpp todoh" id="todoFold"><b>🎯 Что сделать сегодня</b><span class="hint">' + L.length + ' ' + (S.todoFold ? '▾' : '▴') + '</span></button>';
+  if (S.todoFold) return h + '</div>';
+  show.forEach((x, i) => {
+    h += '<div class="tdi"><div class="tdt"><i>' + x.ic + '</i><div><div>' + x.t + '</div><div class="hint">' + esc(x.s) + '</div></div></div>' +
+      '<div class="tdb"><button class="btn ghost" data-todo="' + i + '">' + esc(x.b) + '</button><button class="btn out tdok" data-tdok="' + esc(x.k) + '" aria-label="Сделано">✓</button></div></div>';
+  });
+  if (L.length > TODO_MAX) h += '<button class="btn ghost tdmore" id="todoAll">' + (S.todoAll ? 'Свернуть' : 'Ещё ' + (L.length - TODO_MAX)) + '</button>';
+  S._todo = show;
+  return h + '</div>';
+}
+function bindTodo(d) {
+  const f = $('#todoFold'); if (f) f.onclick = () => { S.todoFold = !S.todoFold; render(); };
+  const a = $('#todoAll'); if (a) a.onclick = () => { S.todoAll = !S.todoAll; render(); };
+  document.querySelectorAll('[data-tdok]').forEach(b => b.onclick = () => { todoMark(b.dataset.tdok); haptic('success'); render(); });
+  document.querySelectorAll('[data-todo]').forEach(b => b.onclick = async () => {
+    const x = (S._todo || [])[Number(b.dataset.todo)]; if (!x) return;
+    if (x.go) { x.go(); return; }
+    if (x.task) {
+      const month = TODAY.slice(0, 7), dd = D[month];
+      if (dd) { dd.tasks = (dd.tasks || []).concat([{ id: -Date.now(), text: x.task.text, due: TODAY, time: '', done: false, kind: 'task', who: x.task.who, created: TODAY }]); cachePut(month, dd); }
+      todoMark(x.k); haptic('success'); toast('Задача поставлена · ' + mppFirst((d.mpp.find(m => m.id === x.task.who) || {}).name || '')); render();
+      await taskApi('taskAdd', { text: x.task.text, due: TODAY, kind: 'task', who: x.task.who, time: '' });
+    }
+  });
 }
 async function taskApi(action, body) {
   const month = TODAY.slice(0, 7);
