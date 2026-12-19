@@ -411,7 +411,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .fmini.f5{grid-template-columns:repeat(5,minmax(0,1fr))}.fmini.f5 span{font-size:11px}.fmini.f5 b{font-size:18px}.fmini.f5 i em{font-style:normal;opacity:.7}.fmini .weak b,.fmini .weak i{color:var(--red)}
 .fxtra .fxw{grid-column:1/-1}
 .matrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--text);text-align:left;font:inherit;cursor:pointer}.matrow i{font-style:normal;font-size:20px}.matrow span{flex:1;min-width:0}.matrow b{display:block;font-size:15px}.matrow small{display:block;font-size:12px;color:var(--hint);margin-top:2px}.matrow em{font-style:normal;color:var(--hint);font-size:20px}.matbox{max-width:440px}.matbox h2{font-size:19px;margin:6px 0 10px}.matsec{padding:10px 0;border-top:1px solid var(--line)}.matsec b{display:block;font-size:14px;margin-bottom:4px;color:var(--accent)}.matsec p{margin:0;white-space:pre-wrap;font-size:14px;line-height:1.45}
-.aitx{white-space:pre-wrap;font-size:14px;line-height:1.45}.aift{margin-top:8px;font-size:12px}.aic .aire{font-size:16px}
+.aitx{font-size:14px;line-height:1.5}.aitx p{margin:0 0 8px}.aitx b{color:var(--accent);font-weight:700}.aitx .aih{font-weight:700;font-size:14px;margin:12px 0 4px;color:var(--text)}.aitx .aih:first-child{margin-top:0}.aitx .aili{position:relative;padding-left:14px;margin:0 0 6px}.aitx .aili::before{content:'';position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--hint)}.aitx .aitip{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--card2);border-left:3px solid var(--accent)}.aitx .aitip span{display:block;font-weight:700;margin-bottom:3px;color:var(--accent)}.aift{margin-top:8px;font-size:12px}.aic .aire{font-size:16px}
 .todo .todoh{width:100%;background:none;border:0;color:var(--text);padding:0;margin-bottom:6px;font:inherit;text-align:left}.tdi{padding:10px 0;border-top:1px solid var(--line)}.todo .todoh+.tdi{border-top:0}.tdt{display:flex;gap:10px;font-size:14px;line-height:1.35}.tdt i{font-style:normal;font-size:18px;line-height:1.2}.tdt .hint{margin-top:3px}.tdb{display:flex;gap:6px;margin:8px 0 0 28px}.tdb .btn{flex:1;min-height:36px;padding:6px 10px;font-size:13px}.tdb .tdok{flex:0 0 44px}.tdmore{width:100%;margin-top:6px}
 .bdt{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.bdt td{padding:8px 4px;border-top:1px solid var(--line,rgba(255,255,255,.08))}.bdt tr:first-child td{border-top:0}.bdt td:last-child{text-align:right;color:var(--hint);white-space:nowrap}.bdt .bdn{font-weight:600}.bdt .bdd{color:var(--hint)}.bdt tr{cursor:pointer}.bdt .bdsoon td:last-child{color:var(--accent,#ffd166);font-weight:600}
 .fxtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.fxtra span{background:var(--card2);border-radius:10px;padding:6px 8px;min-width:0}.fxtra i{display:block;font-style:normal;font-size:10.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxtra span{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.fxtra i{font-size:12px}.fxtra b{font-size:14px}
@@ -3297,13 +3297,27 @@ function aiData(d, id) {
 S.ai = S.ai || {};
 const aiMonth = kind => kind === 'mpp' && S.card ? S.card.month : S.repMonth;
 function aiKey(kind, id) { return kind + ':' + (id || '') + ':' + aiMonth(kind) + ':' + TODAY; }
+// Текст ИИ → абзацы: разделы «1) …» — подзаголовки, «- …» — пункты, «Совет руководителю» — отдельный блок; имена МПП жирным
+function aiFmt(text) {
+  const d = D[S.card ? S.card.month : S.repMonth] || D[TODAY.slice(0, 7)];
+  const names = d ? [...new Set(d.mpp.map(m => mppFirst(m.name)).filter(Boolean))].sort((a, b) => b.length - a.length) : [];
+  const bold = t => names.reduce((x, n) => x.replace(new RegExp('(^|[^А-Яа-яЁё])(' + n + ')(?![А-Яа-яЁё])', 'g'), '$1<b>$2</b>'), t);
+  const inl = t => bold(esc(t).replace(/\*\*(.+?)\*\*/g, '$1'));
+  return String(text || '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    l = l.replace(/^#+\s*/, '');
+    if (/^совет руководителю/i.test(l)) return '<div class="aitip">' + inl(l).replace(/^(Совет руководителю:?)/i, '<span>$1</span>') + '</div>';
+    if (/^\d+[).]\s/.test(l)) { const m = l.match(/^(\d+[).]\s*)([^:—]{2,60}[:—])?\s*(.*)$/); return '<div class="aih">' + inl(m[1] + (m[2] || '')) + '</div>' + (m[3] ? '<p>' + inl(m[3]) + '</p>' : ''); }
+    if (/^[-•–*]\s/.test(l)) return '<div class="aili">' + inl(l.replace(/^[-•–*]\s+/, '')) + '</div>';
+    return '<p>' + inl(l) + '</p>';
+  }).join('');
+}
 function aiCardHtml(kind, id) {
   const k = aiKey(kind, id); let a = S.ai[k];
   if (!a) { try { const v = localStorage.getItem('ai:' + k); if (v) a = S.ai[k] = { text: v }; } catch (e) {} }
-  const ttl = kind === 'mpp' ? '🤖 Справка к 1:1' : '🤖 Разбор от ИИ';
+  const ttl = kind === 'mpp' ? 'Справка к 1:1' : 'Разбор от ИИ';
   let h = '<div class="card aic"><div class="mpp"><b>' + ttl + '</b>' + (a && a.text ? '<button class="fold aire" data-ai="' + kind + '" data-aid="' + (id || '') + '" data-fresh="1">↻</button>' : '') + '</div>';
   if (a && a.busy) h += '<div class="hint">Думаю… это 5–15 секунд</div>';
-  else if (a && a.text) h += '<div class="aitx">' + esc(a.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div><div class="hint aift">ИИ видит только цифры, без клиентов. Это подсказка — решение за вами.</div>';
+  else if (a && a.text) h += '<div class="aitx">' + aiFmt(a.text) + '</div><div class="hint aift">ИИ видит только цифры, без клиентов. Это подсказка — решение за вами.</div>';
   else h += (a && a.err ? '<div class="hint" style="color:var(--red)">' + esc(a.err) + '</div>' : '<div class="hint">' + (kind === 'mpp' ? 'Сильные стороны, узкое место, вопросы и договорённости на неделю.' : 'Что идёт хорошо, где просадка и что сделать завтра.') + '</div>') +
     '<button class="btn ghost" style="width:100%;margin-top:8px" data-ai="' + kind + '" data-aid="' + (id || '') + '">' + (kind === 'mpp' ? 'Подготовить справку' : 'Сделать разбор') + '</button>';
   return h + '</div>';
@@ -3338,8 +3352,8 @@ const MATS = [
   ] },
 ];
 function matsHtml() {
-  return '<div data-fk="mats" class="card fk' + (FOLD.mats ? ' folded' : '') + '"><div class="mpp"><b>📚 Полезные материалы</b></div>' +
-    MATS.map(m => '<button class="matrow" data-mat="' + m.id + '"><i>' + m.ic + '</i><span><b>' + esc(m.t) + '</b><small>' + esc(m.s) + '</small></span><em>›</em></button>').join('') + '</div>';
+  return '<div data-fk="mats" class="card fk' + (FOLD.mats ? ' folded' : '') + '"><div class="mpp"><b>Полезные материалы</b></div>' +
+    MATS.map(m => '<button class="matrow" data-mat="' + m.id + '"><span><b>' + esc(m.t) + '</b><small>' + esc(m.s) + '</small></span><em>›</em></button>').join('') + '</div>';
 }
 function bindMats() {
   bindFold();
@@ -3348,7 +3362,7 @@ function bindMats() {
 function matOpen(id) {
   const m = MATS.find(x => x.id === id); if (!m) return;
   const ov = document.createElement('div'); ov.className = 'addov fcov';
-  ov.innerHTML = '<div class="addbox fcbox matbox"><div class="addh">Памятка</div><h2>' + m.ic + ' ' + esc(m.t) + '</h2>' +
+  ov.innerHTML = '<div class="addbox fcbox matbox"><div class="addh">Памятка</div><h2>' + esc(m.t) + '</h2>' +
     m.body.map(([h, t]) => '<div class="matsec"><b>' + esc(h) + '</b><p>' + esc(t) + '</p></div>').join('') +
     '<button class="btn" id="matClose" style="margin-top:12px">Закрыть</button></div>';
   document.body.appendChild(ov);
