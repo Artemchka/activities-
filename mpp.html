@@ -1356,7 +1356,7 @@ function drawMppDay(o) {
   }
   y += MH + 10;
   // группы: наработки, продления, оплаты, лиды, задачи
-  if (!o.groups.length) { y += 26; c.fillStyle = HN; c.font = F(500, 14); c.fillText('Клиентов и задач на сегодня нет', X, y); y += 14; }
+  if (!o.groups.length) { y += 26; c.fillStyle = HN; c.font = F(500, 14); c.fillText('Клиентов и задач на этот день в боте нет', X, y); y += 14; }
   o.groups.forEach(g => {
     y += 30; c.fillStyle = T; c.font = F(800, 14); c.fillText(g.t.toUpperCase(), X, y);
     const w0 = c.measureText(g.t.toUpperCase()).width; c.fillStyle = HN; c.font = F(600, 13); c.fillText('  ·  ' + g.items.length, X + w0, y);
@@ -1416,8 +1416,9 @@ async function shareMppDays(I) {
   const b = $('#shMpp'), d = D[I.date.slice(0, 7)]; if (!d) return;
   if (Object.keys(drafts.fact[I.date] || {}).length || Object.keys(drafts.dplan[I.date] || {}).length) { toast('Сначала сохраните изменения'); return; }
   try { const R = await renewLoad(); I.dueRenew = (R.rows || []).filter(r => r.date && r.date <= I.date); } catch (e) { I.dueRenew = []; }
-  const list = I.rows.map(r => ({ r, o: mppDayData(d, r, I) })).filter(({ r, o }) => o.groups.length || (!r.vac && (num(o.plan.vol) || num(o.plan.pay) || num(o.plan.meet))));
-  if (!list.length) { toast('На этот день ни у кого нет плана и клиентов'); return; }
+  // картинку получает каждый активный МПП, кроме тех, кто в отпуске (у них — только если есть клиенты)
+  const list = I.rows.map(r => ({ r, o: mppDayData(d, r, I) })).filter(({ r, o }) => !r.vac || o.groups.length);
+  if (!list.length) { toast('В команде нет активных МПП'); return; }
   if (b) b.disabled = true;
   // «Фокус дня»: один запрос к ИИ на всех; без названий клиентов, имена — «МПП N»
   try {
