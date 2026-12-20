@@ -734,7 +734,7 @@ function renderFact() {
     if (miss) misses.push(m.name);
     const poRec = (d.po || []).find(x => x.date === date && x.id === m.id), poOn = !!poRec;
     const nc = newcOf(d, date, m.id);
-    dayRows.push({ name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !onVac && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn, vac: onVac });
+    dayRows.push({ id: m.id, name: m.name, dp, f, hit: dayHit, miss: late && !dayHit && !onVac && !!dp && (dp.vol > 0 || dp.pay > 0), nc, po: poOn, vac: onVac });
     // Строка таблицы: имя + встречи из Dialogic, два поля (объём, оплаты) выбранного режима
     const open = S.open === m.id, kd = isPlan ? 'dplan' : 'fact', val = isPlan ? pv : v;
     const meetTxt = 'назн ' + fmt(dp.meet) + ' · пров ' + (f ? fmt(f.meet) : '0') + (num(dp.pps) || (f && num(f.pps)) ? ' · ППС ' + (f ? fmt(f.pps) : '0') : '');
@@ -781,7 +781,7 @@ function renderFact() {
     // ППС из Dialogic: проведено (факт) из назначенных (план дня)
     const dayPpsP = (d.dayPlans || []).filter(x => x.date === date && list.some(m => m.id === x.id)).reduce((a, x) => a + num(x.pps), 0);
     // Дашборд дня: по умолчанию свёрнут в одну строку итогов, по нажатию раскрывается полностью
-    const shares = '<div class="shares' + (date === TODAY ? ' s1' : ' s0') + '"><button class="btn hidsh" id="shPlan">План</button><button class="btn hidsh" id="shFact">Факт</button>' +
+    const shares = '<div class="shares' + (date === TODAY ? ' s1' : ' s0') + '"><button class="btn hidsh" id="shPlan">План</button><button class="btn hidsh" id="shMpp">План по МПП</button><button class="btn hidsh" id="shFact">Факт</button>' +
       (date === TODAY ? '<button class="btn dlg" id="dlgSync">↻ Встречи</button>' : '') + '</div>';
     if (!S.dashOpen) {
       const sc = (l, f, p2, m) => '<span class="' + (p2 > 0 && f >= p2 ? 'ok' : '') + '"><i>' + l + '</i><b>' + (m ? mM(f) : fmt(f)) + '</b><small>из ' + (m ? mM(p2) : fmtMeet(p2)) + '</small></span>';
@@ -838,6 +838,7 @@ function renderFact() {
   if ($('#dOpen')) $('#dOpen').onclick = () => { S.dashOpen = true; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} render(); };
   if ($('#dFold')) $('#dFold').onclick = () => { S.dashOpen = false; try { tg.HapticFeedback.selectionChanged(); } catch (x) {} flushAutoSave(); render(); };
   if ($('#shPlan')) $('#shPlan').onclick = () => shareDay('plan', dayInfo);
+  if ($('#shMpp')) $('#shMpp').onclick = () => shareMppDays(dayInfo);
   if ($('#dlgSync')) $('#dlgSync').onclick = () => dlgSync(date);
   if ($('#shFact')) $('#shFact').onclick = () => shareDay('fact', dayInfo);
   document.querySelectorAll('.po').forEach(b => b.onclick = () => togglePo(d, date, Number(b.dataset.id)));
@@ -1301,6 +1302,122 @@ function drawDay(mode, I) {
     y += Math.ceil(b.all.length / NC) * (TH + TG) + 22;
   });
   return cv;
+}
+// ===== «План по МПП»: картинка на каждого — план дня, месяц, средний чек и его клиенты на сегодня; для пересылки в личку =====
+// o = { name, date, plan:{meet,vol,pay}, month:{vol,pay,tv,tp,needVol,needPay,left}, groups:[{t, items:[{t, s, tag, col}]}] }
+function drawMppDay(o) {
+  const S2 = 2, W = 540, P = 20, X = P + 14, IW = W - 2 * X;
+  const F = (w, s) => w + ' ' + s + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  const G = '#22c55e', R = '#d9776c', T = '#eef5ef', HN = '#7f8f84', Y = '#facc15', CARD = '#18211b', LINE = '#223028';
+  // высота: шапка + кубики + месяц + группы
+  const meas = document.createElement('canvas').getContext('2d');
+  const wrap = (t, w, font, max) => { meas.font = font; const out = []; let line = ''; String(t || '').split(/\s+/).forEach(wd => { const t2 = line ? line + ' ' + wd : wd; if (meas.measureText(t2).width > w && line) { out.push(line); line = wd; } else line = t2; }); if (line) out.push(line); if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out; };
+  let H = 66 + 92 + 14 + (o.check ? 98 : 76) + 10;
+  const RW = IW - 24;
+  o.groups.forEach(g => { H += 40; g.items.forEach(it => { it._t = wrap(it.t, RW - 90, F(700, 15), 2); it._s = wrap(it.s, RW - 10, F(400, 13), 2); H += 14 + it._t.length * 19 + it._s.length * 17 + 8; }); H += 6; });
+  if (!o.groups.length) H += 40;
+  H += 34;
+  const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
+  const c = cv.getContext('2d'); c.scale(S2, S2);
+  if (!c.roundRect) c.roundRect = function (x, y, w, hh) { this.rect(x, y, w, hh); };
+  c.fillStyle = '#070a08'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#111814'; c.beginPath(); c.roundRect(10, 10, W - 20, H - 20, 18); c.fill();
+  // шапка
+  c.fillStyle = T; c.font = F(800, 26); c.fillText(o.name, X, 52);
+  c.fillStyle = HN; c.font = F(500, 13); c.textAlign = 'right'; c.fillText('План на ' + o.dateLabel, W - X, 50); c.textAlign = 'left';
+  // кубики: план дня
+  let y = 66; const tw = (IW - 16) / 3;
+  [['Встречи', o.plan.meet, String(o.plan.meet || 0)], ['Объём', o.plan.vol, o.plan.vol ? o.mK(o.plan.vol) : '—'], ['Оплаты', o.plan.pay, o.plan.pay ? o.mK(o.plan.pay) : '—']].forEach(([l, v, txt], i) => {
+    const x = X + i * (tw + 8);
+    c.fillStyle = CARD; c.beginPath(); c.roundRect(x, y, tw, 80, 12); c.fill();
+    c.fillStyle = HN; c.font = F(600, 11); c.fillText(l.toUpperCase(), x + 12, y + 22);
+    c.fillStyle = T; c.font = F(800, 26); c.fillText(txt, x + 12, y + 56);
+    c.fillStyle = HN; c.font = F(500, 11); c.fillText(i === 0 ? 'назначено' : 'план дня', x + 12, y + 72);
+  });
+  y += 92 + 14;
+  // месяц: как идёт и сколько нужно в день
+  const m = o.month, pc = x => Math.round((x || 0) * 100) + '%';
+  const MH = o.check ? 98 : 76;
+  c.fillStyle = CARD; c.beginPath(); c.roundRect(X, y, IW, MH, 12); c.fill();
+  c.fillStyle = HN; c.font = F(600, 11); c.fillText('МЕСЯЦ', X + 12, y + 20);
+  const seg = (yy, lbl, v, t, need) => {
+    c.font = F(600, 14); c.fillStyle = T; c.fillText(lbl, X + 12, yy);
+    c.font = F(800, 14); c.fillStyle = v >= t ? G : v >= t * .75 ? Y : R; c.fillText(pc(v), X + 82, yy);
+    const w1 = c.measureText(pc(v)).width; c.font = F(500, 13); c.fillStyle = HN; c.fillText('  цель ' + pc(t) + (need > 0 ? '  ·  нужно ' + o.mK(need) + ' в день' : '  ·  план сделан'), X + 82 + w1, yy);
+  };
+  seg(y + 42, 'Объём', m.vol, m.tv, m.needVol);
+  seg(y + 64, 'Оплаты', m.pay, m.tp, m.needPay);
+  if (o.check) {
+    const k = o.check; c.font = F(600, 14); c.fillStyle = T; c.fillText('Ср. чек', X + 12, y + 86);
+    c.font = F(800, 14); c.fillStyle = k.v == null ? HN : k.g && k.v < k.g * .85 ? Y : T; const t0 = k.v == null ? 'продаж нет' : o.mK(k.v); c.fillText(t0, X + 82, y + 86);
+    const w0 = c.measureText(t0).width; c.font = F(500, 13); c.fillStyle = HN;
+    c.fillText((k.g ? '  группа ' + o.mK(k.g) : '') + (k.n ? '  ·  продаж ' + k.n + (k.light ? ', из них Лайт ' + k.light : '') : ''), X + 82 + w0, y + 86);
+  }
+  y += MH + 10;
+  // группы: наработки, продления, оплаты, лиды, задачи
+  if (!o.groups.length) { y += 26; c.fillStyle = HN; c.font = F(500, 14); c.fillText('Клиентов и задач на сегодня нет', X, y); y += 14; }
+  o.groups.forEach(g => {
+    y += 30; c.fillStyle = T; c.font = F(800, 14); c.fillText(g.t.toUpperCase(), X, y);
+    const w0 = c.measureText(g.t.toUpperCase()).width; c.fillStyle = HN; c.font = F(600, 13); c.fillText('  ·  ' + g.items.length, X + w0, y);
+    y += 10;
+    g.items.forEach(it => {
+      const h = 14 + it._t.length * 19 + it._s.length * 17;
+      c.fillStyle = CARD; c.beginPath(); c.roundRect(X, y, IW, h, 10); c.fill();
+      c.fillStyle = it.late ? R : '#3a4d40'; c.beginPath(); c.roundRect(X, y, 4, h, [10, 0, 0, 10]); c.fill();
+      let yy = y + 22;
+      c.font = F(700, 15); c.fillStyle = T; it._t.forEach(ln => { c.fillText(ln, X + 16, yy); yy += 19; });
+      c.font = F(700, 12); c.fillStyle = it.late ? R : T; c.textAlign = 'right'; c.fillText(it.tag, W - X - 12, y + 22); c.textAlign = 'left';
+      c.font = F(400, 13); c.fillStyle = HN; it._s.forEach(ln => { c.fillText(ln, X + 16, yy - 2); yy += 17; });
+      y += h + 8;
+    });
+    y += 6;
+  });
+  c.fillStyle = HN; c.font = F(400, 11); c.fillText('Красным — просрочено. Остальное — на сегодня.', X, H - 26);
+  return cv;
+}
+
+function mppDayData(d, r, I) {
+  const id = r.id, date = I.date, nm = mppFirst(r.name), sameM = x => mppFirst(x || '').toLowerCase() === nm.toLowerCase();
+  const st = applySvod(stats(d), svTotGet(d.month)), row = st.rows.find(x => x.id === id) || { plan: zero(), fact: zero() };
+  const left = Math.max(1, (d.workdays || []).filter(x => x >= date).length);
+  const need = k => Math.max(0, num(row.plan[k]) - num(row.fact[k])) / left;
+  const won = checkWon(d, [id]), gw = checkWon(d, st.rows.map(x => x.id));
+  const late = dt => dt && dt < date, tagOf = (dt, t) => late(dt) ? 'просрочено с ' + shortDate(dt) : t;
+  const G = [];
+  const push = (t, items) => { if (items.length) G.push({ t, items: items.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0)) }); };
+  push('Наработки', (d.leads || []).filter(x => x.id === id && x.st === 'в работе' && x.due && x.due <= date).map(x => ({ t: x.company,
+    s: 'решение клиента' + (num(x.vol) ? ' · потенциал ' + mK(num(x.vol)) : '') + ((x.moved || []).length ? ' · перенос ×' + x.moved.length : ''), late: late(x.due), tag: tagOf(x.due, 'решение') })));
+  push('Продления', (I.dueRenew || []).filter(x => sameM(x.mpp)).map(x => ({ t: x.firm,
+    s: (x.ko ? 'КО — продлил, ждём оплату' : 'клиент думает') + (num(x.vol) ? ' · ' + mK(num(x.vol)) : ''), late: late(x.date), tag: tagOf(x.date, x.ko ? 'оплата' : 'решение') })));
+  const lp = []; (d.leads || []).filter(x => x.id === id && x.st === 'согласие').forEach(x => paysOf(d, x.lid).forEach(p => { if (p.st !== 'оплачено' && p.date && p.date <= date) lp.push({ t: x.company, s: 'оплата по графику · ' + mK(num(p.amt)), late: late(p.date), tag: tagOf(p.date, 'оплата') }); }));
+  push('Оплаты по наработкам', lp);
+  push('Лиды', (d.inb || []).filter(x => x.id === id && INB_OPEN.includes(x.st) && !inbHandled(x) && (!x.next || x.next <= date)).map(x => {
+    const step = x.st === 'новый' ? 'позвонить' : x.st === 'ндз' ? 'перезвонить' + (x.tries ? ', попытка ' + (x.tries + 1) : '') : x.st === 'встреча' ? (late(x.next) ? 'отметить итог встречи' : 'встреча сегодня') : 'наработка или продажа';
+    const ds = String(x.desc || '').replace(/\s+/g, ' ').trim();
+    return { t: x.company || 'Лид', s: [x.contact, x.phone ? fmtPhone(x.phone) : '', late(x.next) || x.st === 'ндз' ? step : '', ds.length > 60 ? ds.slice(0, 58) + '…' : ds].filter(Boolean).join(' · '), late: late(x.next), tag: tagOf(x.next, x.st === 'новый' ? 'позвонить' : x.st === 'ндз' ? 'перезвонить' : x.st === 'встреча' ? 'встреча' : 'итог') };
+  }));
+  push('Задачи', (d.tasks || []).filter(t => (t.who === id || t.who === -1) && !t.done && t.kind !== 'idea' && t.id > 0 && t.due && t.due <= date).map(t => ({ t: t.text, s: t.who === -1 ? 'для всей группы' : 'от РГП', late: late(t.due), tag: tagOf(t.due, 'сегодня') })));
+  return { name: nm, dateLabel: dateLabel(date) + ', ' + WD[utc(date).getUTCDay()], mK, plan: r.dp || { meet: 0, vol: 0, pay: 0 },
+    month: { vol: ratio(row.fact.vol, row.plan.vol) || 0, pay: ratio(row.fact.pay, row.plan.pay) || 0, tv: targetNow(d, 'vol'), tp: targetNow(d, 'pay'), needVol: need('vol'), needPay: need('pay') },
+    check: AI_BASE_ONLY.includes(nm) ? null : { v: avgVol(won), g: avgVol(gw), n: won.length, light: won.filter(x => x.pack === 'Лайт').length }, groups: G };
+}
+async function shareMppDays(I) {
+  const b = $('#shMpp'), d = D[I.date.slice(0, 7)]; if (!d) return;
+  if (Object.keys(drafts.fact[I.date] || {}).length || Object.keys(drafts.dplan[I.date] || {}).length) { toast('Сначала сохраните изменения'); return; }
+  try { const R = await renewLoad(); I.dueRenew = (R.rows || []).filter(r => r.date && r.date <= I.date); } catch (e) { I.dueRenew = []; }
+  const list = I.rows.map(r => ({ r, o: mppDayData(d, r, I) })).filter(({ r, o }) => o.groups.length || (!r.vac && (num(o.plan.vol) || num(o.plan.pay) || num(o.plan.meet))));
+  if (!list.length) { toast('На этот день ни у кого нет плана и клиентов'); return; }
+  if (b) b.disabled = true;
+  let n = 0;
+  try {
+    for (const { o } of list) {
+      toast('Отправляю ' + (n + 1) + ' из ' + list.length + '…');
+      await api('shareImage', { png: drawMppDay(o).toDataURL('image/png'), caption: 'План на ' + dateLabel(I.date) + ' · ' + o.name });
+      n++;
+    }
+    haptic('success'); toast('В чате ' + n + ' ' + plural(n, 'картинка', 'картинки', 'картинок') + ' — перешлите каждому');
+  } catch (e) { haptic('error'); toast('Отправлено ' + n + ' из ' + list.length + ': ' + e.message); }
+  finally { if (b) b.disabled = false; }
 }
 async function shareDay(mode, I) {
   const b = $(mode === 'plan' ? '#shPlan' : '#shFact'), lbl = b.textContent;
@@ -3612,7 +3729,7 @@ function setSave(label, fn) {
 if (useMain) tg.MainButton.onClick(() => { if (document.activeElement) document.activeElement.blur(); saveFn && saveFn(); });
 $('#save').onclick = () => saveFn && saveFn();
 // Одна кнопка «В бот»: смотрит, какие картинки можно отправить с текущего экрана (прежние кнопки скрыты), и отправляет выбранную
-const FAB_SRC = [['#shPlan', () => 'План дня'], ['#shFact', () => 'Факт дня'], ['#share', () => 'Итоги группы'], ['#shFunnel', () => 'Воронка'],
+const FAB_SRC = [['#shPlan', () => 'План дня'], ['#shMpp', () => 'План по МПП — картинка на каждого'], ['#shFact', () => 'Факт дня'], ['#share', () => 'Итоги группы'], ['#shFunnel', () => 'Воронка'],
   ['#lbShare', b => 'Наработки · ' + b.textContent.replace(/^Отправить в бот · /, '')], ['#inbListShare', b => 'Лиды · ' + b.textContent.replace(/^Отправить список в бот · /, '')], ['#inbShare', () => 'Воронка лидов за месяц']];
 function fabOpts() { return FAB_SRC.map(([q, lbl]) => { const b = document.querySelector('#app ' + q); return b ? { b, t: lbl(b) } : null; }).filter(Boolean); }
 function fabSync() {
