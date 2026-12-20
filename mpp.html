@@ -623,9 +623,24 @@ function render() {
   try { tabStat(); } catch (e) {}
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab || (b.dataset.t === 'month' && (S.tab === 'plan' || S.tab === 'team'))));
   { const fb = document.querySelector('.tabs button[data-t=fact]'), a = ymd(TODAY); if (fb) fb.textContent = a[2] + '.' + String(a[1]).padStart(2, '0'); }   // кнопка «День» = сегодняшняя дата
-  if (S.card) return renderCard();
+  if (S.card) { renderCard(); autoFold(); return; }
   ({ fact: renderFact, report: renderReport, plan: renderPlan, team: renderTeam, rg: renderRg })[S.tab]();
   if (S.tab === 'plan' || S.tab === 'team') monthSeg();
+  autoFold();
+}
+// Любой блок с заголовком сворачивается нажатием на заголовок (кроме таблиц ввода, карточек планов и списков); состояние запоминается
+function autoFold() {
+  try {
+    const sc = S.card ? 'card' : S.tab + (S.tab === 'report' ? ':' + (S.repSeg || 'sum') : '');
+    let any = false;
+    document.querySelectorAll('#app .card:not([data-fk])').forEach(c => {
+      const f = c.firstElementChild;
+      if (!f || c.children.length < 2 || c.classList.contains('pcard') || !(f.matches('div.mpp') || f.matches('b') || f.matches('.dash-h') || f.matches('.psum'))) return;
+      const t = ((f.matches('b') ? f : f.querySelector('b,span')) || f).textContent.trim().slice(0, 30); if (!t) return;
+      const k = 'a:' + sc + ':' + t; c.dataset.fk = k; c.classList.add('fk'); if (isFolded(k)) c.classList.add('folded'); any = true;
+    });
+    if (any) bindFold();
+  } catch (e) {}
 }
 
 function monthSeg() {
