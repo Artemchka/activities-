@@ -2101,7 +2101,7 @@ function renderReport() {
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
   // «Анализ»: всё от ИИ — разбор группы и свободный вопрос
-  if (S.repSeg === 'ai') { $('#app').innerHTML = h + (st.rows.length ? aiCardHtml('group', null) + askCardHtml() : noTeam()); bindNav(prevM, nextM); bindSeg(); return; }
+  if (S.repSeg === 'ai') { $('#app').innerHTML = h + (st.rows.length ? askCardHtml() + fold('ai', aiCardHtml('group', null)) : noTeam()); bindNav(prevM, nextM); bindSeg(); bindFold(); return; }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
   // порядок: дашборд → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
