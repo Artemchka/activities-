@@ -414,6 +414,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .fweak{margin-top:8px;font-size:13px;color:var(--red)}.fweak b{color:var(--red)}
 .frw.f6{grid-template-columns:1.3fr repeat(5,minmax(0,.8fr))}.frw .weak b,.frw .weak i{color:var(--red)}
 .mdates{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:-2px 2px 10px;font-size:13px;color:var(--hint)}.mdates .fold{margin-left:auto;padding:2px 8px}.mdsoon{color:var(--yellow)}
+.rgseg{margin:2px 0 12px}.ndg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px}.ndg div{background:var(--card2);border-radius:10px;padding:8px 10px}.ndg span{display:block;font-size:11px;color:var(--hint)}.ndg b{display:block;font-size:18px;font-weight:800}.ndg b.ok{color:var(--green)}.ndg i{display:block;font-style:normal;font-size:11.5px;color:var(--hint)}.ndc .fres em{font-style:normal;font-size:12.5px;font-weight:700;white-space:nowrap}.ndc em.g{color:var(--green)}.ndc em.y{color:var(--yellow)}.ndc em.r{color:var(--red)}.matrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--text);text-align:left;font:inherit;cursor:pointer}.matrow i{font-style:normal;font-size:20px}.matrow span{flex:1;min-width:0}.matrow b{display:block;font-size:15px}.matrow small{display:block;font-size:12px;color:var(--hint);margin-top:2px}.matrow em{font-style:normal;color:var(--hint);font-size:20px}.matbox{max-width:440px}.matbox h2{font-size:19px;margin:6px 0 10px}.matbox{display:flex;flex-direction:column;max-height:calc(100vh - 8vh - 48px);overflow:hidden;padding-bottom:0;margin-bottom:0}.mattop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex:none;padding-bottom:6px;border-bottom:1px solid var(--line)}.mattop h2{margin:4px 0 0}.matbody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:18px;flex:1;min-height:0}.matbody .matsec:first-child{border-top:0}.matx{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;line-height:1;padding:0;cursor:pointer}.matsec{padding:10px 0;border-top:1px solid var(--line)}.matsec b{display:block;font-size:14px;margin-bottom:4px;color:var(--accent)}.matsec p{margin:0;white-space:pre-wrap;font-size:14px;line-height:1.45}.aitx{font-size:14px;line-height:1.5}.aitx p{margin:0 0 8px}.aitx b{color:var(--accent);font-weight:700}.aitx .aih{font-weight:700;font-size:14px;margin:12px 0 4px;color:var(--text)}.aitx .aih:first-child{margin-top:0}.aitx .aili{position:relative;padding-left:14px;margin:0 0 6px}.aitx .aili::before{content:'';position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--hint)}.aitx .aitip{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--card2);border-left:3px solid var(--accent)}.aitx .aitip span{display:block;font-weight:700;margin-bottom:3px;color:var(--accent)}.aift{margin-top:8px;font-size:12px}.aic .aire{font-size:16px}.askc textarea{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:16px;resize:vertical;outline:none;min-height:64px}.askc textarea:focus{border-color:var(--accent)}.askex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.askex button{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:999px;padding:6px 11px;font-size:12.5px;text-align:left}.askqa{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.askq{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;margin-bottom:8px;color:var(--hint)}.askdel{flex:none;border:0;background:none;color:var(--hint);font-size:14px;padding:0 2px}.rseg button.r6{grid-column:span 6}
 </style>
 </head>
 <body>
@@ -1135,7 +1136,7 @@ async function saveFacts() {
 }
 
 // --- Целевой график месяца (нарастающим итогом к концу недели) ---
-const TARGET = { vol: [.40, .65, .85, 1], pay: [.20, .50, .75, 1] };
+const TARGET = { vol: [.40, .60, .85, 1], pay: [.15, .30, .60, 1] };
 // Недели календарные (Пн–Пт): цель недели делится только на её будни; 4-я и следующие недели — «последняя»,
 // неполная неделя из 1–2 дней в начале месяца присоединяется к следующей
 const WEEK_NAME = ['1 неделя', '2 неделя', '3 неделя', 'Последняя неделя'];
@@ -2108,7 +2109,7 @@ function renderReport() {
   const pmk = shiftMonth(month, -1); if (!D[pmk] && !loading[pmk]) { const c0 = cacheGet(pmk); if (c0) D[pmk] = c0; else load(pmk); }
   let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
-  h += '<div class="fseg rseg">' + [['sum', 'Итоги'], ['leads', 'Наработки'], ['inb', 'Лиды'], ['renew', 'Продления'], ['inst', 'Рассрочки'], ['pps3', 'ППС3']].map(([k, t]) => '<button data-rseg="' + k + '" class="' + ((k === 'sum' ? ['leads', 'inb', 'renew', 'inst', 'pps3'].indexOf(S.repSeg) < 0 : S.repSeg === k) ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  h += '<div class="fseg rseg">' + [['sum', 'Итоги'], ['leads', 'Наработки'], ['inb', 'Лиды'], ['renew', 'Продления'], ['inst', 'Рассрочки'], ['pps3', 'ППС3'], ['ai', 'Анализ']].map(([k, t]) => '<button data-rseg="' + k + '" class="' + (k === 'ai' ? 'r6 ' : '') + ((k === 'sum' ? ['leads', 'inb', 'renew', 'inst', 'pps3', 'ai'].indexOf(S.repSeg) < 0 : S.repSeg === k) ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   // Рассрочки — из файла планирования (сервер: action 'inst')
   if (S.repSeg === 'inst' || S.repSeg === 'pps3') {
@@ -2118,11 +2119,13 @@ function renderReport() {
   if (S.repSeg === 'renew') { $('#app').innerHTML = h + renewBoardHtml(); bindNav(prevM, nextM); bindSeg(); bindRenew(); return; }
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
+  // «Анализ»: всё от ИИ — свободный вопрос и разбор группы
+  if (S.repSeg === 'ai') { $('#app').innerHTML = h + (st.rows.length ? askCardHtml() + fold('ai', aiCardHtml('group', null)) : noTeam()); bindNav(prevM, nextM); bindSeg(); bindFold(); return; }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
   // порядок: дашборд → календарь оплат → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
   h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost hidsh" id="share" style="margin:0 0 10px">Отчёт</button>' +
-    fold('pcal', payCalHtml(d)) + fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
+    (st.isCurrent ? fold('need', needCard(d, st)) : '') + fold('pcal', payCalHtml(d)) + fold('funnel', funnelCard(d, st)) + fold('rate', ratingCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
   st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
@@ -2780,6 +2783,7 @@ function renderCard() {
     (S.agrOpen ? '<textarea id="agrText" rows="5" maxlength="3000" placeholder="Каждый пункт с новой строки. Например:\n— 15 встреч в неделю\n— разбор отказов по пятницам">' + esc(agr) + '</textarea><button class="btn" id="agrSave" style="margin-top:8px">Сохранить</button>' : '') + '</div>';
   const nr = isCur ? noResultDays(d, id, TODAY) : 0;
   h += funnelMini(d, st, r);
+  h += fold('aimpp', aiCardHtml('mpp', id));
   const vac = vacOf(d, id);
   h += leadsCardHtml(d, id, r);
   const p = d.plans[id];
@@ -2795,6 +2799,7 @@ function renderCard() {
   h += histCardHtml(id, month);
   $('#app').innerHTML = h;
   $('#cardBack').onclick = closeCard;
+  bindFold();
   const mdE = $('#mdEdit'); if (mdE) mdE.onclick = () => mppDatesForm(d, id);
   bindCardNav(); bindHist();
   bindMonthEdit(d, st);
@@ -3050,7 +3055,7 @@ function funnelCard(d, st) {
   const line = (name, x, cls, id) => {
     const S = funnelSteps(x), w = id ? funnelWeak(x, g) : null;
     return '<div class="frw f6' + (cls ? ' ' + cls : '') + '"><span>' + (id ? '<b class="nm-link" data-card="' + id + '">' + esc(mppFirst(name)) + '</b>' : '<b>' + name + '</b>') +
-      '<i class="fper">' + [x.cycle != null ? fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : '', x.inbN ? 'лиды ' + x.inbN + '→' + x.inbSale : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
+      '<i class="fper">' + [x.check ? 'чек ' + mK(x.check) : '', x.nc ? fmtMeet(x.meet / x.nc) + ' встр. на продажу' : ''].filter(Boolean).join(' · ') + '&nbsp;</i></span>' +
       S.map((s, i) => '<span class="' + (w && w.i === i ? 'weak' : '') + '"><b>' + fmt(s[1]) + '</b><i>' + (s[2] == null ? '&nbsp;' : fPct(s[2])) + '</i></span>').join('') + '</div>';
   };
   h += '<div class="frw f6 fh"><span></span><span>Звонки</span><span>Назн.</span><span>Пров.</span><span>Нараб.</span><span>Прод.</span></div>';
@@ -3472,6 +3477,15 @@ function dueLabel(due) {
   return 'до ' + dateLabel(due) + ', ' + DOW[utc(due).getUTCDay()];
 }
 let rgShowDone = false, rgEdit = null, rgKind = 'task', rgWho = 'me', rgWhoId = 0;
+let rgSec = 'tasks'; try { rgSec = localStorage.getItem('mppRgSec') || 'tasks'; } catch (e) {}
+function bindRgSeg() {
+  document.querySelectorAll('.rgseg button').forEach(b => b.onclick = () => {
+    if (rgSec === b.dataset.rs) return;
+    rgSec = b.dataset.rs; try { localStorage.setItem('mppRgSec', rgSec); } catch (e) {}
+    try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+    render(); window.scrollTo(0, 0);
+  });
+}
 function renderRg() {
   const month = TODAY.slice(0, 7);
   const d = needData(month); if (!d) return;
@@ -3488,6 +3502,10 @@ function renderRg() {
   ];
   const paused = !!d.paused;
   let h = '<h1 class="tl"><span><small>' + open.length + ' ' + plural(open.length, 'задача', 'задачи', 'задач') + '</small></span><label class="thsw"><span>Отпуск</span><button class="sw psw' + (paused ? ' on' : '') + '" id="pauseSw" aria-label="Отпуск: не присылать автоотчёты"></button></label></h1>';
+  const sec = rgSec === 'mats' ? 'mats' : 'tasks';
+  const seg = '<div class="fseg rgseg"><button data-rs="mats" class="' + (sec === 'mats' ? 'on' : '') + '">Полезные материалы</button><button data-rs="tasks" class="' + (sec === 'tasks' ? 'on' : '') + '">Задачи' + (open.length ? ' · ' + open.length : '') + '</button></div>';
+  if (sec === 'mats') { $('#app').innerHTML = seg + matsHtml(); bindRgSeg(); bindMats(); return; }
+  h = seg + h;
   if (paused) h += '<div class="card pausebar"><b>Вы в отпуске</b><div class="hint">Картинки в 10:00, 18:20 и итоги недели не присылаются. Резервная копия таблицы продолжает сохраняться. Выключите переключатель, когда вернётесь.</div></div>';
   const ki = rgKind === 'idea';
   h += '<div class="card"><div class="kseg"><button data-kind="task" class="' + (ki ? '' : 'on') + '">Задача</button><button data-kind="idea" class="' + (ki ? 'on' : '') + '">Идея</button></div>' +
@@ -3510,6 +3528,7 @@ function renderRg() {
     if (rgShowDone) h += '<div class="card tlist">' + done.sort((a, b) => (b.doneAt || '') < (a.doneAt || '') ? -1 : 1).map(t => taskRow(t, 'done')).join('') + '</div>';
   }
   $('#app').innerHTML = h;
+  bindRgSeg();
   $('#pauseSw').onclick = () => {
     const on = !paused;
     const go = async ok => {
@@ -3662,6 +3681,209 @@ function taskRow(t, cls) {
     (t.done ? '<div class="tdue">' + (t.kind === 'idea' ? 'идея · ' : '') + lbl + '</div>' : t.kind === 'idea' ? '' : '<div class="tdrow"><label class="tdue">' + (lbl || 'без срока') + ' ✎<input type="date" class="tduein" data-id="' + t.id + '" value="' + (t.due || '') + '"></label>' +
       '<label class="tdue ttm' + (t.time ? ' on' : '') + (t.sent ? ' sent' : '') + '">⏰ ' + (t.time ? t.time + (t.sent ? ' · отправлено' : '') : 'время') + '<input type="time" class="ttimein" data-id="' + t.id + '" value="' + (t.time || '') + '"></label></div>') +
     '</div><button class="tdel" data-id="' + t.id + '" aria-label="Удалить">✕</button></div>';
+}
+// ===== «Что нужно для плана»: сколько делать в день до конца месяца и успевает ли каждый МПП в своём темпе =====
+function needCard(d, st) {
+  const wd = d.workdays || [], left = wd.filter(x => x >= TODAY).length, gone = wd.filter(x => x < TODAY).length;
+  if (!left) return '';
+  const T = st.total, need = k => Math.max(0, T.plan[k] - T.fact[k]);
+  let h = '<div class="card ndc"><div class="mpp"><b>Что нужно для плана</b><span class="hint">ещё ' + left + ' раб. ' + plural(left, 'день', 'дня', 'дней') + '</span></div>';
+  h += '<div class="ndg">' + [['vol', 'Объём'], ['pay', 'Оплаты']].map(([k, t]) => {
+    const n = need(k), pace = gone ? T.fact[k] / gone : 0, per = n / left;
+    return '<div><span>' + t + '</span>' + (n > 0 ? '<b>' + mK(per) + ' в день</b><i>осталось ' + mK(n) + (gone ? ' · сейчас ' + mK(pace) + ' в день' : '') + '</i>' : '<b class="ok">план сделан</b><i>&nbsp;</i>') + '</div>';
+  }).join('') + '</div>';
+  // по МПП: сколько нужно в день против его собственного темпа
+  const rows = st.rows.filter(r => r.hasPlan && (r.plan.vol > 0 || r.plan.pay > 0)).map(r => {
+    const one = k => { const n = Math.max(0, r.plan[k] - r.fact[k]); if (!r.plan[k]) return null; const per = n / left, pace = gone ? r.fact[k] / gone : 0; return { n, per, pace, k: n <= 0 ? 2 : pace >= per ? 1 : pace >= per * 0.7 ? 0 : -1 }; };
+    const v = one('vol'), p = one('pay'), worst = Math.min(v ? v.k : 2, p ? p.k : 2);
+    return { r, v, p, worst };
+  });
+  const part = (x, t) => !x ? '' : x.n <= 0 ? t + ': сделан' : t + ': нужно ' + mK(x.per) + ' в день, темп ' + mK(x.pace);
+  rows.forEach(o => {
+    h += '<div class="fres"><div><b class="nm-link" data-card="' + o.r.id + '">' + esc(o.r.name) + '</b><small>' + [part(o.v, 'объём'), part(o.p, 'оплаты')].filter(Boolean).join(' · ') + '</small></div></div>';
+  });
+  return h + '<div class="hint" style="margin-top:8px">Нужно — сколько делать в день до конца месяца. Темп — сколько МПП в среднем делал за рабочий день в этом месяце.</div></div>';
+}
+// ===== ИИ: разбор группы (Итоги) и справка к 1:1 (карточка МПП) =====
+// В GPT уходят только цифры по МПП: без названий клиентов, телефонов и описаний.
+// Имена МПП в GPT не уходят: вместо них «МПП 1», «МПП 2»…; в ответе бот подставляет имена обратно.
+const AI_BASE_ONLY = [];   // работают только с текущей базой — план по новым на них не считается
+function aiAlias(d) {
+  const ids = d.mpp.map(m => m.id).sort((a, b) => a - b), to = {}, back = {};
+  ids.forEach((id, i) => { const a = 'МПП ' + (i + 1), nm = mppFirst((d.mpp.find(m => m.id === id) || {}).name || ''); to[id] = a; back[a] = nm; });
+  return { to, back, names: d.mpp.map(m => ({ id: m.id, nm: mppFirst(m.name) })) };
+}
+function aiUnalias(text, back) { return String(text || '').replace(/МПП\s?(\d+)/g, (s, n) => back['МПП ' + n] || s); }
+function aiData(d, id) {
+  const st = stats(d), F = funnelCalc(d, st), wd = d.workdays || [], AL = aiAlias(d);
+  const pct = (f, p) => p ? Math.round(f / p * 100) : null;
+  const hide = t => AL.names.reduce((x, o) => o.nm ? x.split(o.nm).join(AL.to[o.id]) : x, String(t));
+  const one = r => {
+    const f = F([r.id]), L = (d.leads || []).filter(x => x.id === r.id);
+    const open = L.filter(x => x.st === 'в работе');
+    const mm = d.mpp.find(m => m.id === r.id), ten = mm && mm.hired ? Math.max(0, Math.round((utc(TODAY) - utc(mm.hired)) / 864e5 / 30.4)) : null;
+    return { name: AL.to[r.id] || 'Группа', tenure_months: ten, meet_plan: r.plan.meet, meet: r.fact.meet,
+      vol_plan: Math.round(r.plan.vol), vol_fact: Math.round(r.fact.vol), vol_pct: pct(r.fact.vol, r.plan.vol),
+      pay_plan: Math.round(r.plan.pay), pay_fact: Math.round(r.fact.pay), pay_pct: pct(r.fact.pay, r.plan.pay),
+      po: r.po, new_clients: r.newc, calls_gch: f.calls, naz: f.naz, held_of_naz: f.held,
+      narabotki_made: f.made, agree: f.yes, refuse_month: L.filter(x => x.st === 'отказ' && x.at && x.at.slice(0, 7) === d.month).length,
+      narabotki_open: open.length, open_overdue: open.filter(x => x.due && x.due < TODAY).length, open_moved: open.filter(x => (x.moved || []).length).length,
+      open_potential_vol: Math.round(open.reduce((a, x) => a + num(x.vol), 0)), avg_check_new: f.check ? Math.round(f.check) : null,
+      deal_cycle_days: f.cycle != null ? Math.round(f.cycle * 10) / 10 : null, inbound_leads: f.inbN, inbound_sales: f.inbSale,
+      ...(() => { const w = L.filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 7) === d.month && x.pack); return w.length ? { sales_with_pack: w.length, sales_light: w.filter(x => x.pack === 'Лайт').length } : {}; })() };
+  };
+  const rows = st.rows.filter(r => r.hasPlan || r.fact.meet || r.fact.vol || r.fact.pay);
+  const out = { month: d.month, today: TODAY, workdays_total: wd.length, workdays_passed: wd.filter(x => x < TODAY).length,
+    target_now_pct: { vol: Math.round(targetNow(d, 'vol') * 100), pay: Math.round(targetNow(d, 'pay') * 100) },
+    notes: d.mpp.filter(m => AI_BASE_ONLY.includes(mppFirst(m.name))).map(m => AL.to[m.id] + ' работает только с текущей базой (продления, оплаты), план по новым продажам на него не считается.').join(' '),
+    group: Object.assign(one(Object.assign({}, st.total, { id: -1, name: 'Группа' })), (() => { const f = F(st.rows.map(r => r.id)); return { calls_gch: f.calls, naz: f.naz, held_of_naz: f.held, narabotki_made: f.made, agree: f.yes, new_clients: f.nc, avg_check_new: f.check ? Math.round(f.check) : null }; })()) };
+  delete out.group.name; delete out.group.tenure_months;
+  { const all = rows.map(one); ['po', 'refuse_month', 'narabotki_open', 'open_overdue', 'open_moved', 'open_potential_vol', 'inbound_leads', 'inbound_sales'].forEach(k => out.group[k] = all.reduce((x, o) => x + num(o[k]), 0)); }
+  if (id == null) { out.mpp = rows.map(one); try { out.rules_today = todoItems(d).map(x => hide(x.t.replace(/<[^>]+>/g, ''))); } catch (e) {} }
+  else { const r = rows.find(x => x.id === id) || st.rows.find(x => x.id === id); if (r) out.mpp = one(r); out.group_avg_per_mpp = { meet: Math.round(st.total.fact.meet / Math.max(1, rows.length)), held_rate_pct: (() => { const g = F(st.rows.map(r => r.id)); return g.naz ? Math.round(g.held / g.naz * 100) : null; })() }; }
+  return out;
+}
+S.ai = S.ai || {};
+const aiMonth = kind => kind === 'mpp' && S.card ? S.card.month : S.repMonth;
+function aiKey(kind, id) { return kind + ':' + (id || '') + ':' + aiMonth(kind) + ':' + TODAY; }
+// Текст ИИ → абзацы: разделы «1) …» — подзаголовки, «- …» — пункты, «Совет руководителю» — отдельный блок; имена МПП жирным
+function aiFmt(text, kind) {
+  const d = D[S.card ? S.card.month : S.repMonth] || D[TODAY.slice(0, 7)];
+  const names = d ? [...new Set(d.mpp.map(m => mppFirst(m.name)).filter(Boolean))].sort((a, b) => b.length - a.length) : [];
+  const bold = t => names.reduce((x, n) => x.replace(new RegExp('(^|[^А-Яа-яЁё])(' + n + ')(?![А-Яа-яЁё])', 'g'), '$1<b>$2</b>'), t);
+  const inl = t => bold(esc(t).replace(/\*\*(.+?)\*\*/g, '$1'));
+  const lead = kind === 'mpp' && names.length ? new RegExp('^((?:[-•–*]|\\d+[).])\\s+)?(?:\\*\\*)?(?:' + names.join('|') + '|МПП\\s?\\d+)(?:\\*\\*)?\\s*[:—–,-]\\s*') : null;
+  return String(text || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    l = l.replace(/^#+\s*/, '');
+    if (lead) l = l.replace(lead, (s0, p1) => p1 || '');
+    if (/^совет руководителю/i.test(l)) return '<div class="aitip">' + inl(l).replace(/^(Совет руководителю:?)/i, '<span>$1</span>') + '</div>';
+    if (/^\d+[).]\s/.test(l) && l.length <= 70 && !/[:—]\s*\S/.test(l)) return '<div class="aih">' + inl(l) + '</div>';
+    if (/^\d+[).]\s/.test(l)) { const m = l.match(/^(\d+[).]\s*)([^:—]{2,60}[:—])?\s*(.*)$/); return '<div class="aih">' + inl(m[1] + (m[2] || '')) + '</div>' + (m[3] ? '<p>' + inl(m[3]) + '</p>' : ''); }
+    if (/^[-•–*]\s/.test(l)) return '<div class="aili">' + inl(l.replace(/^[-•–*]\s+/, '')) + '</div>';
+    return '<p>' + inl(l) + '</p>';
+  }).join('');
+}
+function aiCardHtml(kind, id) {
+  const k = aiKey(kind, id); let a = S.ai[k];
+  if (!a) { try { const v = localStorage.getItem('ai:' + k); if (v) a = S.ai[k] = { text: v }; } catch (e) {} }
+  const ttl = kind === 'mpp' ? 'Справка к 1:1' : 'Разбор от ИИ';
+  let h = '<div class="card aic"><div class="mpp"><b>' + ttl + '</b>' + (a && a.text ? '<button class="fold aire" data-ai="' + kind + '" data-aid="' + (id || '') + '" data-fresh="1">↻</button>' : '') + '</div>';
+  if (a && a.busy) h += '<div class="hint">Думаю… это 5–15 секунд</div>';
+  else if (a && a.text) h += '<div class="aitx">' + aiFmt(a.text, kind) + '</div><div class="hint aift">ИИ видит только цифры, без клиентов. Это подсказка — решение за вами.' + aiCostLine(a) + '</div>';
+  else h += (a && a.err ? '<div class="hint" style="color:var(--red)">' + esc(a.err) + '</div>' : '<div class="hint">' + (kind === 'mpp' ? 'Сильные стороны, узкое место, вопросы и договорённости на неделю.' : 'Что идёт хорошо, где просадка и что сделать завтра.') + '</div>') +
+    '<button class="btn ghost" style="width:100%;margin-top:8px" data-ai="' + kind + '" data-aid="' + (id || '') + '">' + (kind === 'mpp' ? 'Подготовить справку' : 'Сделать разбор') + '</button>';
+  return h + '</div>';
+}
+async function aiRun(kind, id, fresh) {
+  const d = D[aiMonth(kind)]; if (!d) return;
+  const k = aiKey(kind, id); S.ai[k] = { busy: 1 }; safeRender();
+  try {
+    const j = await api('ai', { kind, data: JSON.stringify(aiData(d, id)), fresh: fresh ? 1 : 0 });
+    if (!j.ok) throw new Error(j.error || 'ошибка');
+    const txt = aiUnalias(j.text, aiAlias(d).back);
+    S.ai[k] = { text: txt, cost: j.cost, spend: j.month_spend }; try { localStorage.setItem('ai:' + k, txt); } catch (e) {}
+    haptic('success');
+  } catch (e) { S.ai[k] = { err: 'Не получилось: ' + e.message }; haptic('error'); }
+  safeRender();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-ai]'); if (!b) return; e.preventDefault(); aiRun(b.dataset.ai, b.dataset.aid ? Number(b.dataset.aid) : null, !!b.dataset.fresh); });
+// Стоимость ответа и расход ИИ за месяц (сервер считает по токенам)
+function aiMoney(v) { const c = v * 100; return c < 0.1 ? 'меньше 0,1 ¢' : c < 100 ? String(Math.round(c * 10) / 10).replace('.', ',') + ' ¢' : '$' + String(Math.round(v * 100) / 100).replace('.', ','); }
+function aiCostLine(a) {
+  if (!a || a.cost == null) return '';
+  return '<br>Ответ стоил ' + aiMoney(a.cost) + (a.spend != null ? ' · за месяц на ИИ ' + aiMoney(a.spend) : '') + (a.left != null ? ' · вопросов на сегодня осталось ' + a.left : '');
+}
+// ===== «Спросить ИИ»: свободный вопрос по цифрам группы за месяц =====
+const ASK_EX = ['Кто отстаёт от графика и что с ним сделать?', 'Составь план планёрки на понедельник', 'Кому из МПП нужно полевое обучение?', 'Как поднять средний чек в этом месяце?'];
+S.ask = S.ask || {};
+function askState() {
+  const m = S.repMonth, a = S.ask[m] || (S.ask[m] = { q: '', list: [] });
+  if (!a.loaded) { a.loaded = 1; try { a.list = JSON.parse(localStorage.getItem('aiask:' + m) || '[]'); } catch (e) {} }
+  return a;
+}
+// Имена в вопросе → «МПП N», в любом падеже: «Дарын», «Дарыном», «Аймаре», «Аймарой»
+function aiHide(d, t) {
+  const AL = aiAlias(d);
+  return AL.names.slice().sort((x, y) => y.nm.length - x.nm.length).reduce((x, o) => {
+    if (!o.nm) return x;
+    const stem = o.nm.length > 3 && /[аяеоуиыйь]$/i.test(o.nm) ? o.nm.slice(0, -1) : o.nm;
+    return x.replace(new RegExp('(^|[^А-Яа-яЁё])' + stem + '[а-яё]{0,3}(?![А-Яа-яЁё])', 'gi'), '$1' + AL.to[o.id]);
+  }, String(t));
+}
+function askCardHtml() {
+  const a = askState();
+  let h = '<div class="card aic askc"><div class="mpp"><b>Спросить ИИ</b><span class="hint">по цифрам месяца</span></div>' +
+    '<textarea id="askQ" rows="2" maxlength="600" placeholder="Например: кто отстаёт по оплатам и что делать?"' + (a.busy ? ' disabled' : '') + '>' + esc(a.q || '') + '</textarea>' +
+    (a.list.length || a.busy ? '' : '<div class="askex">' + ASK_EX.map(q => '<button data-askex="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>') +
+    '<button class="btn ghost" id="askGo" style="width:100%;margin-top:8px"' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? 'Думаю… 5–15 секунд' : 'Спросить') + '</button>';
+  if (a.err) h += '<div class="hint" style="color:var(--red);margin-top:8px">' + esc(a.err) + '</div>';
+  a.list.forEach((x, i) => {
+    h += '<div class="askqa"><div class="askq">' + esc(x.q) + '<button class="askdel" data-askdel="' + i + '" aria-label="Убрать">✕</button></div><div class="aitx">' + aiFmt(x.text, 'group') + '</div>' +
+      (x.cost != null ? '<div class="hint aift">' + aiCostLine(x).replace('<br>', '') + '</div>' : '') + '</div>';
+  });
+  return h + '<div class="hint aift">ИИ видит только цифры по МПП, без клиентов; имена заменяются на «МПП 1, 2…». Не больше 30 вопросов в день.</div></div>';
+}
+async function askRun(q) {
+  const m = S.repMonth, d = D[m], a = askState(); if (!d || a.busy) return;
+  q = String(q || '').trim(); if (q.length < 3) { toast('Напишите вопрос'); return; }
+  a.q = q; a.busy = 1; a.err = ''; safeRender();
+  try {
+    const j = await api('ai', { kind: 'ask', q: aiHide(d, q), data: JSON.stringify(aiData(d, null)) });
+    if (!j.ok) throw new Error(j.error || 'ошибка');
+    a.list.unshift({ q, text: aiUnalias(j.text, aiAlias(d).back), cost: j.cost, spend: j.month_spend, left: j.left });
+    a.list = a.list.slice(0, 5); a.q = '';
+    try { localStorage.setItem('aiask:' + m, JSON.stringify(a.list)); } catch (e) {}
+    haptic('success');
+  } catch (e) { a.err = String(e.message || e).indexOf('Лимит') === 0 ? e.message : 'Не получилось: ' + e.message; haptic('error'); }
+  a.busy = 0; safeRender();
+}
+document.addEventListener('input', e => { if (e.target.id === 'askQ') askState().q = e.target.value; });
+document.addEventListener('click', e => {
+  const ex = e.target.closest('[data-askex]'); if (ex) { e.preventDefault(); askRun(ex.dataset.askex); return; }
+  if (e.target.closest('#askGo')) { e.preventDefault(); const t = document.getElementById('askQ'); askRun(t ? t.value : askState().q); return; }
+  const dl = e.target.closest('[data-askdel]');
+  if (dl) { e.preventDefault(); const a = askState(); a.list.splice(Number(dl.dataset.askdel), 1); try { localStorage.setItem('aiask:' + S.repMonth, JSON.stringify(a.list)); } catch (x) {} render(); }
+});
+// ===== РГ → «Полезные материалы»: памятки для руководителя (открываются поверх экрана) =====
+const MATS = [
+  { id: 'pipeline', ic: '🔎', t: 'Пайплайн-ревью', s: 'Разбор открытых сделок с МПП: вопросы по каждой наработке', body: [
+    ['Что это', 'Регулярный разбор всех открытых наработок с каждым МПП. По каждой сделке проверяете: где она сейчас, какой следующий шаг и реально ли она закроется в срок. Это разговор о конкретных клиентах, а не отчёт по цифрам.'],
+    ['Как проводить', '• Раз в неделю (например, в понедельник), 15–20 минут на МПП.\n• Открыть его наработки в боте: Итоги → Наработки → фильтр по МПП.\n• Пройти каждую сделку по вопросам ниже.\n• Итог по каждой: следующий шаг с датой, или честно — отказ / перенос на следующий месяц.'],
+    ['3 главных вопроса', '1. Кто принимает решение?\n2. Какой следующий шаг и когда именно?\n3. Почему клиент купит именно сейчас?\nЕсли на один из них нет ответа — сделка не готова и в прогноз не идёт.'],
+    ['1. Кто решает', '• С кем ты общался — с собственником или с тем, кто решает? Если нет — когда выйдешь на ЛПР?\n• Кто ещё влияет на решение (партнёр, бухгалтер, маркетолог)?'],
+    ['2. Потребность и ценность', '• Зачем клиенту реклама в 2ГИС? Что «болит»: мало звонков, конкуренты выше в поиске, новая точка?\n• Какой результат он хочет увидеть? Как ты это ему посчитал?\n• Почему сейчас, а не через полгода?'],
+    ['3. Деньги', '• Клиент знает сумму? Как отреагировал?\n• Какой пакет предложил? Если Лайт — почему не Старт?\n• Готов платить сразу или нужна рассрочка?'],
+    ['4. Следующий шаг', '• Какой следующий шаг и когда? Это договорённость с клиентом или твоё намерение?\n• Что должно произойти, чтобы клиент сказал «да»?'],
+    ['5. Риски', '• Что может сорвать сделку?\n• Какие возражения он уже озвучил и как ты их отработал?\n• Дата решения переносилась? Почему? Что изменится в этот раз?'],
+    ['6. Реальность', '• От 1 до 10 — насколько уверен, что закроется в этом месяце? Почему не 10?\n• Если бы это были твои деньги, ты бы на эту сделку поставил?\n• Чем я могу помочь: выехать на встречу, позвонить клиенту, согласовать условия?'],
+    ['Правило', 'У каждой открытой наработки есть дата и конкретный следующий шаг. Нет следующего шага — это уже не сделка, а надежда.'],
+    ['Совет', 'Не исправляйте МПП сразу. Задавайте вопросы — пусть сам найдёт, чего не хватает. Так он учится и в следующий раз готовится к ревью заранее.'],
+  ] },
+];
+function matsHtml() {
+  return '<div class="card">' +
+    MATS.map(m => '<button class="matrow" data-mat="' + m.id + '"><span><b>' + esc(m.t) + '</b><small>' + esc(m.s) + '</small></span><em>›</em></button>').join('') + '</div>';
+}
+function bindMats() {
+  bindFold();
+  document.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => matOpen(b.dataset.mat));
+}
+function matOpen(id) {
+  const m = MATS.find(x => x.id === id); if (!m) return;
+  const ov = document.createElement('div'); ov.className = 'addov fcov';
+  ov.innerHTML = '<div class="addbox fcbox matbox"><div class="mattop"><div><div class="addh">Памятка</div><h2>' + esc(m.t) + '</h2></div><button class="matx" aria-label="Закрыть">✕</button></div><div class="matbody">' +
+    m.body.map(([h, t]) => '<div class="matsec"><b>' + esc(h) + '</b><p>' + esc(t) + '</p></div>').join('') +
+    '<button class="btn" id="matClose" style="margin-top:12px">Закрыть</button></div></div>';
+  document.body.appendChild(ov);
+  const bo = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  const bb = tg && tg.BackButton;
+  let shut = false;
+  const close = () => {
+    if (shut) return; shut = true; ov.remove(); document.body.style.overflow = bo;
+    if (bb) { try { bb.offClick(close); bb.hide(); } catch (e) {} }
+  };
+  if (bb) { try { bb.onClick(close); bb.show(); } catch (e) {} }
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.matx, #matClose')) { e.preventDefault(); close(); } });
 }
 async function taskApi(action, body) {
   const month = TODAY.slice(0, 7);
