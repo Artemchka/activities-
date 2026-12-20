@@ -390,7 +390,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .lmvo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}.lmvo .btn{min-height:0;padding:10px 4px;font-size:14px;display:flex;flex-direction:column;gap:2px}.lmvo .btn small{color:var(--hint);font-size:12px;font-weight:400}.lmvo.lmp{grid-template-columns:1fr 1fr}
 .lbshare{width:100%;margin:-2px 0 12px}
 .rseg.two{grid-template-columns:1fr 1fr}.rseg.two button{grid-column:auto}.svsrc{margin-top:8px;font-size:12px}
-.rseg.three{grid-template-columns:1fr 1fr 1fr}.rseg.three button{grid-column:auto}
+.rseg.three{grid-template-columns:1fr 1fr 1fr}.rseg.three button{grid-column:auto}.rseg.four{grid-template-columns:.9fr 1.15fr .8fr 1fr;gap:4px}.rseg.four button{grid-column:auto;padding-left:2px;padding-right:2px;font-size:14px}
 .ifun{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ifun>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;min-width:0}.ifun span{font-size:12px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ifun b{font-size:24px;line-height:30px}.ifun i{font-style:normal;font-size:11px;color:var(--hint)}.ifun .ok b{color:var(--green)}
 .irow{display:grid;grid-template-columns:1.7fr repeat(4,1fr);padding:9px 0;border-top:1px solid var(--line);text-align:center;align-items:center}.irow span:first-child{text-align:left;font-weight:600}.irow.ih{font-size:12px;color:var(--hint);border-top:0;padding-top:2px}.irow .g{color:var(--green);font-weight:700}
 .lead.inb{cursor:default}.idesc{font-size:13px;color:var(--hint);margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -2095,17 +2095,19 @@ function renderReport() {
   const pmk = shiftMonth(month, -1); if (!D[pmk] && !loading[pmk]) { const c0 = cacheGet(pmk); if (c0) D[pmk] = c0; else load(pmk); }
   let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
-  if (S.repSeg !== 'leads' && S.repSeg !== 'inb') S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
-  h += '<div class="fseg rseg three">' + [['sum', 'Итоги'], ['leads', 'Наработки'], ['inb', 'Лиды']].map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  if (!['leads', 'inb', 'ai'].includes(S.repSeg)) S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
+  h += '<div class="fseg rseg four">' + [['sum', 'Итоги'], ['leads', 'Наработки'], ['inb', 'Лиды'], ['ai', 'Анализ']].map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
+  // «Анализ»: всё от ИИ — разбор группы и свободный вопрос
+  if (S.repSeg === 'ai') { $('#app').innerHTML = h + (st.rows.length ? aiCardHtml('group', null) + askCardHtml() : noTeam()); bindNav(prevM, nextM); bindSeg(); return; }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
   // порядок: дашборд → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
   h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost hidsh" id="share" style="margin:0 0 10px">Отчёт</button>' +
     (st.isCurrent ? fold('need', needCard(d, st)) + fold('alert', alertCard(d, st)) : '') +
-    fold('ai', aiCardHtml('group', null)) + fold('ask', askCardHtml()) + fold('funnel', funnelCard(d, st)) + fold('check', checkCard(d, st)) + fold('rate', ratingCard(d, st));
+    fold('funnel', funnelCard(d, st)) + fold('check', checkCard(d, st)) + fold('rate', ratingCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
   st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
@@ -2597,13 +2599,12 @@ function needCard(d, st) {
     const one = k => { const n = Math.max(0, r.plan[k] - r.fact[k]); if (!r.plan[k]) return null; const per = n / left, pace = gone ? r.fact[k] / gone : 0; return { n, per, pace, k: n <= 0 ? 2 : pace >= per ? 1 : pace >= per * 0.7 ? 0 : -1 }; };
     const v = one('vol'), p = one('pay'), worst = Math.min(v ? v.k : 2, p ? p.k : 2);
     return { r, v, p, worst };
-  }).sort((a, b) => a.worst - b.worst);
-  const ic = k => k === 2 ? '<em class="g">✓ сделан</em>' : k === 1 ? '<em class="g">✓ успевает</em>' : k === 0 ? '<em class="y">⚠ на грани</em>' : '<em class="r">✗ не успевает</em>';
-  const part = (x, t) => !x ? '' : x.n <= 0 ? t + ': сделан' : t + ': ' + mK(x.per) + '/день, темп ' + mK(x.pace);
-  rows.forEach(o => {
-    h += '<div class="fres"><div><b class="nm-link" data-card="' + o.r.id + '">' + esc(o.r.name) + '</b><small>' + [part(o.v, 'объём'), part(o.p, 'оплаты')].filter(Boolean).join(' · ') + '</small></div>' + ic(o.worst) + '</div>';
   });
-  return h + '<div class="hint" style="margin-top:8px">Темп — сколько МПП в среднем делает за рабочий день в этом месяце. «На грани» — темп ниже нужного, но не больше чем на 30%.</div></div>';
+  const part = (x, t) => !x ? '' : x.n <= 0 ? t + ': сделан' : t + ': нужно ' + mK(x.per) + ' в день, темп ' + mK(x.pace);
+  rows.forEach(o => {
+    h += '<div class="fres"><div><b class="nm-link" data-card="' + o.r.id + '">' + esc(o.r.name) + '</b><small>' + [part(o.v, 'объём'), part(o.p, 'оплаты')].filter(Boolean).join(' · ') + '</small></div></div>';
+  });
+  return h + '<div class="hint" style="margin-top:8px">Нужно — сколько делать в день до конца месяца. Темп — сколько МПП в среднем делал за рабочий день в этом месяце.</div></div>';
 }
 // ===== «Требует внимания»: тревоги с действием — встречи, наработки, доходимость =====
 function alertItems(d, st) {
