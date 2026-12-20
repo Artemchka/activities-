@@ -1316,6 +1316,7 @@ function drawMppDay(o) {
   const RW = IW - 24;
   o.groups.forEach(g => { H += 40; g.items.forEach(it => { it._t = wrap(it.t, RW - 90, F(700, 15), 2); it._s = wrap(it.s, RW - 10, F(400, 13), 2); H += 14 + it._t.length * 19 + it._s.length * 17 + 8; }); H += 6; });
   if (!o.groups.length) H += 40;
+  if (o.tip) { o._tip = wrap(o.tip, IW - 32, F(500, 14), 5); H += 62 + o._tip.length * 20; }
   H += 34;
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
@@ -1372,6 +1373,13 @@ function drawMppDay(o) {
     });
     y += 6;
   });
+  if (o.tip) {
+    y += 12; const th = 34 + o._tip.length * 20;
+    c.fillStyle = '#10291a'; c.beginPath(); c.roundRect(X, y, IW, th, 12); c.fill();
+    c.fillStyle = G; c.beginPath(); c.roundRect(X, y, 4, th, [12, 0, 0, 12]); c.fill();
+    c.fillStyle = G; c.font = F(800, 12); c.fillText('ФОКУС ДНЯ', X + 16, y + 22);
+    c.fillStyle = T; c.font = F(500, 14); o._tip.forEach((ln, i) => c.fillText(ln, X + 16, y + 44 + i * 20));
+  }
   c.fillStyle = HN; c.font = F(400, 11); c.fillText('Красным — просрочено. Остальное — на сегодня.', X, H - 26);
   return cv;
 }
@@ -1385,21 +1393,24 @@ function mppDayData(d, r, I) {
   const late = dt => dt && dt < date, tagOf = (dt, t) => late(dt) ? 'просрочено с ' + shortDate(dt) : t;
   const G = [];
   const push = (t, items) => { if (items.length) G.push({ t, items: items.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0)) }); };
+  const AIi = [];   // для «Фокуса дня»: только тип, сумма, просрочка — без названий клиентов и телефонов
   push('Наработки', (d.leads || []).filter(x => x.id === id && x.st === 'в работе' && x.due && x.due <= date).map(x => ({ t: x.company,
-    s: 'решение клиента' + (num(x.vol) ? ' · потенциал ' + mK(num(x.vol)) : '') + ((x.moved || []).length ? ' · перенос ×' + x.moved.length : ''), late: late(x.due), tag: tagOf(x.due, 'решение') })));
+    s: 'решение клиента' + (num(x.vol) ? ' · потенциал ' + mK(num(x.vol)) : '') + ((x.moved || []).length ? ' · перенос ×' + x.moved.length : ''), late: late(x.due), tag: tagOf(x.due, 'решение'), _ai: AIi.push({ type: 'наработка: решение клиента', sum: num(x.vol), overdue: !!late(x.due), moved: (x.moved || []).length }) })));
   push('Продления', (I.dueRenew || []).filter(x => sameM(x.mpp)).map(x => ({ t: x.firm,
-    s: (x.ko ? 'КО — продлил, ждём оплату' : 'клиент думает') + (num(x.vol) ? ' · ' + mK(num(x.vol)) : ''), late: late(x.date), tag: tagOf(x.date, x.ko ? 'оплата' : 'решение') })));
-  const lp = []; (d.leads || []).filter(x => x.id === id && x.st === 'согласие').forEach(x => paysOf(d, x.lid).forEach(p => { if (p.st !== 'оплачено' && p.date && p.date <= date) lp.push({ t: x.company, s: 'оплата по графику · ' + mK(num(p.amt)), late: late(p.date), tag: tagOf(p.date, 'оплата') }); }));
+    s: (x.ko ? 'КО — продлил, ждём оплату' : 'клиент думает') + (num(x.vol) ? ' · ' + mK(num(x.vol)) : ''), late: late(x.date), tag: tagOf(x.date, x.ko ? 'оплата' : 'решение'), _ai: AIi.push({ type: x.ko ? 'продление: КО, ждём оплату' : 'продление: клиент думает', sum: num(x.vol), overdue: !!late(x.date) }) })));
+  const lp = []; (d.leads || []).filter(x => x.id === id && x.st === 'согласие').forEach(x => paysOf(d, x.lid).forEach(p => { if (p.st !== 'оплачено' && p.date && p.date <= date) lp.push({ t: x.company, s: 'оплата по графику · ' + mK(num(p.amt)), late: late(p.date), tag: tagOf(p.date, 'оплата') }); AIi.push({ type: 'оплата по наработке', sum: num(p.amt), overdue: !!late(p.date) }); }));
   push('Оплаты по наработкам', lp);
   push('Лиды', (d.inb || []).filter(x => x.id === id && INB_OPEN.includes(x.st) && !inbHandled(x) && (!x.next || x.next <= date)).map(x => {
     const step = x.st === 'новый' ? 'позвонить' : x.st === 'ндз' ? 'перезвонить' + (x.tries ? ', попытка ' + (x.tries + 1) : '') : x.st === 'встреча' ? (late(x.next) ? 'отметить итог встречи' : 'встреча сегодня') : 'наработка или продажа';
     const ds = String(x.desc || '').replace(/\s+/g, ' ').trim();
+    AIi.push({ type: 'лид: ' + step, overdue: !!late(x.next) });
     return { t: x.company || 'Лид', s: [x.contact, x.phone ? fmtPhone(x.phone) : '', late(x.next) || x.st === 'ндз' ? step : '', ds.length > 60 ? ds.slice(0, 58) + '…' : ds].filter(Boolean).join(' · '), late: late(x.next), tag: tagOf(x.next, x.st === 'новый' ? 'позвонить' : x.st === 'ндз' ? 'перезвонить' : x.st === 'встреча' ? 'встреча' : 'итог') };
   }));
   push('Задачи', (d.tasks || []).filter(t => (t.who === id || t.who === -1) && !t.done && t.kind !== 'idea' && t.id > 0 && t.due && t.due <= date).map(t => ({ t: t.text, s: t.who === -1 ? 'для всей группы' : 'от РГП', late: late(t.due), tag: tagOf(t.due, 'сегодня') })));
   return { name: nm, dateLabel: dateLabel(date) + ', ' + WD[utc(date).getUTCDay()], mK, plan: r.dp || { meet: 0, vol: 0, pay: 0 },
     month: { vol: ratio(row.fact.vol, row.plan.vol) || 0, pay: ratio(row.fact.pay, row.plan.pay) || 0, tv: targetNow(d, 'vol'), tp: targetNow(d, 'pay'), needVol: need('vol'), needPay: need('pay') },
-    check: AI_BASE_ONLY.includes(nm) ? null : { v: avgVol(won), g: avgVol(gw), n: won.length, light: won.filter(x => x.pack === 'Лайт').length }, groups: G };
+    check: AI_BASE_ONLY.includes(nm) ? null : { v: avgVol(won), g: avgVol(gw), n: won.length, light: won.filter(x => x.pack === 'Лайт').length }, groups: G,
+    aiItems: AIi.concat((d.tasks || []).filter(t => (t.who === id || t.who === -1) && !t.done && t.kind !== 'idea' && t.id > 0 && t.due && t.due <= date).map(t => ({ type: 'задача от руководителя', text: aiHide(d, t.text), overdue: !!late(t.due) }))) };
 }
 async function shareMppDays(I) {
   const b = $('#shMpp'), d = D[I.date.slice(0, 7)]; if (!d) return;
@@ -1408,6 +1419,20 @@ async function shareMppDays(I) {
   const list = I.rows.map(r => ({ r, o: mppDayData(d, r, I) })).filter(({ r, o }) => o.groups.length || (!r.vac && (num(o.plan.vol) || num(o.plan.pay) || num(o.plan.meet))));
   if (!list.length) { toast('На этот день ни у кого нет плана и клиентов'); return; }
   if (b) b.disabled = true;
+  // «Фокус дня»: один запрос к ИИ на всех; без названий клиентов, имена — «МПП N»
+  try {
+    toast('ИИ готовит советы…');
+    const AL = aiAlias(d), PR = d.aiProfiles || {};
+    const data = { today: I.date, base_only_note: 'МПП из notes работают только с текущей базой', notes: list.filter(x => AI_BASE_ONLY.includes(x.o.name)).map(x => AL.to[x.r.id]),
+      mpp: list.map(({ r, o }) => ({ name: AL.to[r.id], ...(PR[r.id] ? { profile: aiHide(d, PR[r.id]) } : {}), day_plan: { meet: num(o.plan.meet), vol: num(o.plan.vol), pay: num(o.plan.pay) },
+        month: { vol_pct: Math.round(o.month.vol * 100), pay_pct: Math.round(o.month.pay * 100), target_vol_pct: Math.round(o.month.tv * 100), target_pay_pct: Math.round(o.month.tp * 100), need_vol_per_day: Math.round(o.month.needVol), need_pay_per_day: Math.round(o.month.needPay) },
+        avg_check: o.check ? { mpp: o.check.v ? Math.round(o.check.v) : null, group: o.check.g ? Math.round(o.check.g) : null, sales: o.check.n, light: o.check.light } : null, items: o.aiItems })) };
+    const j = await api('ai', { kind: 'day', data: JSON.stringify(data) });
+    if (!j.ok) throw new Error(j.error || 'ошибка');
+    const raw = String(j.text || '').replace(/^```(?:json)?\s*|\s*```$/g, '');
+    const T = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    list.forEach(({ r, o }) => { const t = T[AL.to[r.id]]; if (t) o.tip = aiUnalias(String(t), AL.back).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').trim(); });
+  } catch (e) { toast('Советы ИИ не получились — отправляю без них'); }
   let n = 0;
   try {
     for (const { o } of list) {
