@@ -2265,14 +2265,20 @@ function renderReport() {
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
-  // «Анализ»: всё от ИИ — разбор группы и свободный вопрос
-  if (S.repSeg === 'ai') { $('#app').innerHTML = h + (st.rows.length ? askCardHtml() + fold('ai', aiCardHtml('group', null)) : noTeam()); bindNav(prevM, nextM); bindSeg(); bindFold(); return; }
+  // «Анализ»: где расти — воронка, «Что если», сферы и всё от ИИ (свободный вопрос, разбор группы)
+  if (S.repSeg === 'ai') {
+    $('#app').innerHTML = h + (st.rows.length ? fold('funnel', funnelBlock(d, st)) + fold('wif', whatIfCard(d, st)) + fold('sph', sphereCard(d, st)) + askCardHtml() + fold('ai', aiCardHtml('group', null)) : noTeam());
+    bindNav(prevM, nextM); bindSeg(); bindFold(); bindFmode(); bindWif(d, st); bindCardLinks(month);
+    if ($('#shFunnel')) $('#shFunnel').onclick = e => { e.stopPropagation(); const FA = FMODE === 'all' ? allView(d) : null; shareFunnel(FA ? FA.d : d, FA ? FA.st : st); };
+    if ($('#sphFix')) $('#sphFix').onclick = e => { e.stopPropagation(); sphFixForm(d); };
+    return;
+  }
   if (!st.rows.length) { $('#app').innerHTML = h + noTeam(); bindNav(prevM, nextM); bindSeg(); return; }
 
-  // порядок: дашборд → воронка → рейтинг; каждый блок сворачивается нажатием на заголовок
+  // «Итоги» — как идёт месяц: дашборд → «Сегодня» → рейтинг; разбор (воронка, «Что если», сферы) — во вкладке «Анализ»
   h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost hidsh" id="share" style="margin:0 0 10px">Отчёт</button>' +
     (st.isCurrent ? fold('today', needCard(d, st)) : '') +
-    fold('funnel', funnelBlock(d, st)) + fold('wif', whatIfCard(d, st)) + fold('sph', sphereCard(d, st)) + fold('rate', ratingCard(d, st));
+    fold('rate', ratingCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
   st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
@@ -2280,10 +2286,7 @@ function renderReport() {
   $('#app').innerHTML = h;
   bindNav(prevM, nextM); bindSeg();
   $('#share').onclick = () => shareReport(d, st);
-  if ($('#shFunnel')) $('#shFunnel').onclick = e => { e.stopPropagation(); const FA = FMODE === 'all' ? allView(d) : null; shareFunnel(FA ? FA.d : d, FA ? FA.st : st); };
-  bindFold(); bindFmode();
-  if ($('#sphFix')) $('#sphFix').onclick = e => { e.stopPropagation(); sphFixForm(d); };
-  bindWif(d, st);
+  bindFold();
   bindCardLinks(month);
   bindMonthEdit(d, st);
   document.querySelectorAll('[data-ropen]').forEach(el => el.onclick = () => { S.repOpen = Number(el.dataset.ropen); try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); });
