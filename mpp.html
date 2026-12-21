@@ -439,6 +439,12 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .tabs button[data-t=fact] small{display:block;font-size:10px;font-weight:600;opacity:.8;letter-spacing:.02em}
 .tabs button[data-t=fact].on{box-shadow:0 -2px 0 5px var(--bg),0 6px 20px rgba(250,204,21,.35)}
 .tabs button{font-size:12.5px}
+/* «Полка» под кнопками: панель светлее фона, со скруглённым верхом и тенью — отделена от листов */
+.tabs{background:linear-gradient(180deg,var(--card2),var(--card));border-top:1px solid var(--bd);border-radius:20px 20px 0 0;box-shadow:0 -10px 28px rgba(0,0,0,.5);padding-top:10px}
+.tabs::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);pointer-events:none}
+.tabs button:not([data-t=fact]){background:transparent;border-color:transparent}
+.tabs button:not([data-t=fact]).on{background:var(--tabon);border-color:var(--accent);color:var(--accent)}
+html[data-season=ice] .tabs button:not([data-t=fact]){border-color:transparent}html[data-season=ice] .tabs button:not([data-t=fact]).on{background:var(--tabon);border-color:var(--accent);color:var(--accent)}
 /* Команда: обзор МПП — строка = профиль */
 .tov{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 14px;gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .tov.th{cursor:default;border-top:0;padding:0 0 4px;font-size:11px;color:var(--hint)}.tov.th span{text-align:right}
