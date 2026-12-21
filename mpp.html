@@ -2014,6 +2014,7 @@ function inbBoardHtml(d) {
   if (Q.length) h += '<div class="card iq"><div class="mpp"><b>Очередь на лиды</b></div><div class="iqrow">' +
     Q.map((id, i) => '<span class="' + (i === 0 ? 'on' : '') + '">' + (i === 0 ? '👉 ' : (i + 1) + '. ') + esc(mppFirst((d.mpp.find(m => m.id === id) || {}).name || '')) + '</span>').join('') + '</div></div>';
   h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost hidsh" id="inbShare">Воронка в бот</button></div>';
+  h += '<div class="lbq"><input id="inbQ" type="search" placeholder="Поиск: компания, имя, телефон" autocomplete="off" value="' + esc(S.inbQ || '') + '"></div>';
   const ids = [...new Set(mon.map(inbKey))];
   if (ids.length) {
     h += '<div class="card"><div class="mpp"><b>По МПП</b><span class="hint">пришли в этом месяце</span></div><div class="irow ih"><span></span><span>Лиды</span><span>Назн.</span><span>Пров.</span><span>Прод.</span></div>';
@@ -2023,10 +2024,23 @@ function inbBoardHtml(d) {
     h += '</div>';
   }
   const F = S.inbF || 'work', M = S.inbM || 'all';
-  const R = inbListOf(d, F, M);
   h += '<div class="lchips">' + INB_CHIPS.map(c => '<button class="lchip' + (F === c[0] ? ' on' : '') + (c[0] === 'late' && inbListOf(d, 'late', M).list.length ? ' red' : '') + '" data-inf="' + c[0] + '">' + c[1] + ' <b>' + inbListOf(d, c[0], M).list.length + '</b></button>').join('') + '</div>';
   const mk = [['all', 'Все'], ['none', 'Не распределены'], ['0', 'РГП']].concat(d.mpp.filter(m => m.active).map(m => [String(m.id), mppFirst(m.name)]));
   h += '<div class="lchips">' + mk.map(c => '<button class="lchip' + (M === c[0] ? ' on' : '') + '" data-inmf="' + c[0] + '">' + esc(c[1]) + '</button>').join('') + '</div>';
+  return h + '<div id="inbLW">' + inbListCard(d) + '</div>';
+}
+// Поиск по лидам: название компании, контакт, описание, канал или цифры телефона; статус не важен, фильтр по МПП учитывается
+function inbSearch(d, M, q) {
+  const dq = q.replace(/\D/g, ''), byM = a => !M || M === 'all' ? a : a.filter(x => inbKey(x) === M);
+  const list = byM((d.inb || []).filter(x => [x.company, x.contact, x.desc, x.channel].join(' ').toLowerCase().includes(q) || (dq.length >= 3 && String(x.phone || '').replace(/\D/g, '').includes(dq))))
+    .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.iid - a.iid);
+  const who = M && M !== 'all' ? inbWho(d, M === 'none' ? null : Number(M)) : '';
+  return { list, title: ['Поиск «' + q + '»', who].filter(Boolean).join(' · ') };
+}
+function inbListCard(d) {
+  const F = S.inbF || 'work', M = S.inbM || 'all', q = (S.inbQ || '').trim().toLowerCase();
+  const R = q ? inbSearch(d, M, q) : inbListOf(d, F, M);
+  let h = '';
   const opts = x => [['', 'не распределён'], ['0', 'РГП (себе)']].concat(d.mpp.filter(m => m.active || m.id === x.id).map(m => [String(m.id), mppFirst(m.name)]))
     .map(o => '<option value="' + o[0] + '"' + (o[0] === (x.id === null || x.id === undefined ? '' : String(x.id)) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
   const btns = x => {
@@ -2048,12 +2062,12 @@ function inbBoardHtml(d) {
     '<div class="ls"><span class="hint">' + esc(x.channel || '') + '</span><span><select class="isel" data-imp="' + x.iid + '">' + opts(x) + '</select> <button class="idel" data-idel="' + x.iid + '" aria-label="Удалить">✕</button></span></div>' +
     btns(x) + '</div>'; };
   let body = '';
-  if (F === 'work') {
+  if (F === 'work' && !q) {
     ['late', 'today', 'tmr', 'later', 'nod'].forEach(k => { const a = R.list.filter(x => inbGroup(x) === k); if (a.length) body += '<div class="lgrp' + (k === 'late' ? ' red' : '') + '">' + INB_GT[k] + ' · ' + a.length + '</div>' + a.map(card).join(''); });
   } else body = R.list.map(card).join('');
-  const showHead = F !== 'work' || M !== 'all';
+  const showHead = F !== 'work' || M !== 'all' || q;
   h += '<div class="card" id="inbList">' + (showHead ? '<div class="mpp ifh"><b>' + esc(R.title) + '</b><span class="hint">' + R.list.length + ' <button class="idel" id="inbReset">✕ сбросить</button></span></div>' : '') +
-    (body || '<div class="hint">' + ((d.inb || []).length ? 'Таких лидов нет' : 'Лидов пока нет. Перешлите лид из WhatsApp боту или нажмите «+ Лид из текста».') + '</div>') + '</div>';
+    (body || '<div class="hint">' + (q ? 'Ничего не нашлось. Ищу среди лидов этого месяца и всех незакрытых.' : (d.inb || []).length ? 'Таких лидов нет' : 'Лидов пока нет. Перешлите лид из WhatsApp боту или нажмите «+ Лид из текста».') + '</div>') + '</div>';
   h += '<button class="btn ghost lbshare hidsh" id="inbListShare">Отправить список в бот · ' + esc(R.title.toLowerCase()) + '</button>';
   return h;
 }
@@ -2154,7 +2168,8 @@ function bindInb(d) {
     finally { ls.disabled = false; ls.textContent = t0; }
   };
   document.querySelectorAll('[data-irow]').forEach(el => el.onclick = () => { S.inbM = S.inbM === el.dataset.irow ? 'all' : el.dataset.irow; if ((S.inbF || 'work') === 'work' && S.inbM !== 'all') S.inbF = 'mall'; sel(); render(); toList(); });
-  const rs = $('#inbReset'); if (rs) rs.onclick = () => { S.inbF = 'work'; S.inbM = 'all'; sel(); render(); };
+  const rs = $('#inbReset'); if (rs) rs.onclick = () => { S.inbF = 'work'; S.inbM = 'all'; S.inbQ = ''; sel(); render(); };
+  const iq = $('#inbQ'); if (iq) iq.oninput = () => { S.inbQ = iq.value; const w = $('#inbLW'); if (w) { w.innerHTML = inbListCard(d); bindInb(d); } };
   const find = el => (d.inb || []).find(y => y.iid === Number(el.closest('[data-iid]').dataset.iid));
   document.querySelectorAll('.lead.inb [data-ist]').forEach(b => b.onclick = () => {
     const x = find(b), st = b.dataset.ist; if (!x) return;
