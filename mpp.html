@@ -637,11 +637,11 @@ function render() {
   try { tabStat(); } catch (e) {}
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab || (b.dataset.t === 'month' && (S.tab === 'plan' || S.tab === 'team'))));
   { const fb = document.querySelector('.tabs button[data-t=fact]'), a = ymd(TODAY); if (fb) fb.textContent = a[2] + '.' + String(a[1]).padStart(2, '0'); }   // кнопка «День» = сегодняшняя дата
-  if (S.card) { renderCard(); autoFold(); try { decorate(); countUp(); } catch (e) {} return; }
+  if (S.card) { renderCard(); autoFold(); try { decorate(); fitNames(); countUp(); } catch (e) {} return; }
   ({ fact: renderFact, report: renderReport, plan: renderPlan, team: renderTeam, rg: renderRg })[S.tab]();
   if (S.tab === 'plan' || S.tab === 'team') monthSeg();
   autoFold();
-  try { decorate(); countUp(); } catch (e) {}
+  try { decorate(); fitNames(); countUp(); } catch (e) {}
 }
 // Любой блок с заголовком сворачивается нажатием на заголовок (кроме таблиц ввода, карточек планов и списков); состояние запоминается
 function autoFold() {
@@ -1294,7 +1294,7 @@ function drawDay(mode, I) {
   rows.forEach(r => {
     const dp = r.dp || { meet: 0, vol: 0, pay: 0 }, f = r.f || { meet: 0, vol: 0, pay: 0 };
     c.fillStyle = mode === 'fact' && r.hit ? G : T; c.font = F(600, 14);
-    let nm = mppFirst(r.name); while (c.measureText(nm).width > 380 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    let nm = mppFirst(r.name); if (c.measureText(nm).width > 380) nm = shortNm(nm); while (c.measureText(nm).width > 380 && nm.length > 3) nm = nm.slice(0, -2) + '…';
     c.fillText(nm, cols[0], y);
     [['meet', true], ['vol', false], ['pay', false]].forEach(([k, isM], i) => {
       c.font = F(700, 14);
@@ -1310,7 +1310,7 @@ function drawDay(mode, I) {
     y += RH;
   });
   // снизу — решения по наработкам, продления на сегодня (решение / КО) и задачи группы на Д+2: кубиками по три в ряд, без обрезки списка
-  const fit = (t, w) => { let nm = String(t); while (c.measureText(nm).width > w && nm.length > 3) nm = nm.slice(0, -2) + '…'; return nm; };
+  const fit = (t, w) => { let nm = String(t); if (c.measureText(nm).width > w) nm = shortNm(nm); while (c.measureText(nm).width > w && nm.length > 3) nm = nm.slice(0, -2) + '…'; return nm; };
   const wrap2 = (t, w) => { const out = []; let line = ''; String(t).split(/\s+/).forEach(wd => { const t2 = line ? line + ' ' + wd : wd; if (c.measureText(t2).width > w && line) { out.push(line); line = wd; } else line = t2; }); if (line) out.push(line); if (out.length > 2) { out.length = 2; out[1] = fit(out[1] + '…', w); } return out; };
   const TW = (W - 2 * P - 16 - TG * (NC - 1)) / NC;
   blocks.forEach(b => {
@@ -1552,7 +1552,7 @@ function drawReport(d, st) {
   y += 10; c.fillStyle = '#223028'; c.fillRect(P + 8, y, W - 2 * P - 16, 1); y += 24;
   rows.sort((a, b) => (ratio(b.fact.vol, b.plan.vol) ?? -1) - (ratio(a.fact.vol, a.plan.vol) ?? -1)).forEach(r => {
     c.fillStyle = T; c.font = F(600, 14);
-    let nm = mppFirst(r.name); while (c.measureText(nm).width > 200 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    let nm = mppFirst(r.name); if (c.measureText(nm).width > 200) nm = shortNm(nm); while (c.measureText(nm).width > 200 && nm.length > 3) nm = nm.slice(0, -2) + '…';
     c.fillText(nm, cols[0], y);
     const xv = ratio(r.fact.vol, r.plan.vol), xp = ratio(r.fact.pay, r.plan.pay);
     c.font = F(700, 14);
@@ -1615,7 +1615,7 @@ function drawFunnel(d, st) {
   const rowDraw = (name, x, bold) => {
     const S = funnelSteps(x), w = bold ? null : funnelWeak(x, g);
     c.fillStyle = T; c.font = F(bold ? 800 : 600, 14);
-    let nm = mppFirst(name); while (c.measureText(nm).width > 230 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    let nm = mppFirst(name); if (c.measureText(nm).width > 230) nm = shortNm(nm); while (c.measureText(nm).width > 230 && nm.length > 3) nm = nm.slice(0, -2) + '…';
     c.fillText(nm, cols[0], y);
     c.fillStyle = HN; c.font = F(400, 11); c.fillText([x.cycle != null ? 'цикл ' + fDays(x.cycle) : '', x.check ? 'чек ' + mK(x.check) : ''].filter(Boolean).join(' · '), cols[0], y + 15);
     S.forEach((s, i) => {
@@ -4116,6 +4116,22 @@ function skelHtml() {
   const c = n => '<div class="card skel"><i class="h"></i>' + '<i></i>'.repeat(n) + '</div>';
   return '<div class="card skel" style="margin-top:8px"><i class="n"></i></div><div class="card skel"><i class="h"></i><div class="sg"><i></i><i></i><i></i></div></div>' + c(3) + c(2);
 }
+// Короткие имена, когда полное не помещается (таблицы, картинки в бот)
+const SHORT_NM = { 'Нурсултан': 'Нурс', 'Абылайхан': 'Абыл', 'Нурбахыт': 'Нурба' };
+const SHORT_RE = new RegExp(Object.keys(SHORT_NM).join('|'), 'g');
+const shortNm = t => String(t).replace(SHORT_RE, w => SHORT_NM[w]);
+function fitNames() {
+  const app = $('#app'); if (!app) return;
+  const tw = document.createTreeWalker(app, NodeFilter.SHOW_TEXT, { acceptNode: n => SHORT_RE.test(n.nodeValue) ? (SHORT_RE.lastIndex = 0, NodeFilter.FILTER_ACCEPT) : (SHORT_RE.lastIndex = 0, NodeFilter.FILTER_SKIP) });
+  const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+  nodes.forEach(n => {
+    // ищем ближайший блок, который обрезает текст (ширина содержимого больше видимой)
+    let el = n.parentElement;
+    for (let i = 0; i < 3 && el && el !== app; i++, el = el.parentElement) {
+      if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) { n.nodeValue = shortNm(n.nodeValue); return; }
+    }
+  });
+}
 // Цвет МПП: один и тот же во всех вкладках (по ID)
 const AV_C = ['#38bdf8', '#fbbf24', '#a78bfa', '#f472b6', '#34d399', '#f87171', '#fb923c', '#60a5fa', '#2dd4bf', '#a3e635'];
 function avName(id) { for (const k in D) { const m = ((D[k] && D[k].mpp) || []).find(x => x.id === id); if (m) return m.name; } return ''; }
@@ -4198,7 +4214,7 @@ function foldAnim(card, fold) {
 }
 (function () {
   let q = false;
-  const run = () => { q = false; try { decorate(); } catch (e) {} };
+  const run = () => { q = false; try { decorate(); fitNames(); } catch (e) {} };
   try { new MutationObserver(() => { if (!q) { q = true; Promise.resolve().then(run); } }).observe($('#app'), { childList: true, subtree: true }); } catch (e) {}
 })();
 function go(t) { if (S.tab === 'fact' && t !== 'fact') flushAutoSave(); S.tab = t; S.card = null; render(); window.scrollTo(0, 0); }
