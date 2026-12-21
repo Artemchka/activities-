@@ -404,7 +404,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .inar{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer}.inar b{font-weight:600}
 .inx{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer;display:inline-block}.inx.late{color:var(--red)}.inx i{font-style:normal;color:var(--hint);font-size:12px}.no-btn{background:transparent;color:var(--red);border:1.5px solid var(--red)}
 .lead.inb{cursor:pointer}.inote{margin-top:5px;font-size:13px;color:var(--text);opacity:.85;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcbox textarea{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:16px;outline:none;resize:vertical}.fcbox .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.ihist{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card2)}.ihl{display:flex;gap:8px;font-size:13px;padding:3px 0;color:var(--hint)}.ihl i{font-style:normal;white-space:nowrap;opacity:.8}.ihl.c span{color:var(--text)}
-.iq .mpp{margin-bottom:8px}.iqrow{display:flex;flex-wrap:wrap;gap:6px}.iqrow span{font-size:13px;padding:5px 10px;border-radius:20px;background:var(--card2);color:var(--hint);border:1px solid var(--line)}.iqrow span.on{color:var(--green);border-color:var(--green);background:var(--tabon);font-weight:700}.iqrow span small{font-weight:500;opacity:.75}.iqadv{margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--card2);border:1px solid var(--yellow);font-size:13px;line-height:1.4}.iqadv b{color:var(--yellow)}.ihf{color:var(--yellow);border-bottom:1px dashed var(--yellow);cursor:pointer}.ihf.on{color:var(--green);border-color:var(--green);font-weight:700}.iqc{margin-top:10px}.iqc .irow{grid-template-columns:1.5fr repeat(4,1fr);font-size:13px;padding:7px 0}
+.iq .mpp{margin-bottom:8px}.iqrow{display:flex;flex-wrap:wrap;gap:6px}.iqrow span{font-size:13px;padding:5px 10px;border-radius:20px;background:var(--card2);color:var(--hint);border:1px solid var(--line)}.iqrow span.on{color:var(--green);border-color:var(--green);background:var(--tabon);font-weight:700}.iqrow span small{font-weight:500;opacity:.75}.iqadv{margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--card2);border:1px solid var(--yellow);font-size:13px;line-height:1.4}.iqadv b{color:var(--yellow)}.ihf{color:var(--yellow);border-bottom:1px dashed var(--yellow);cursor:pointer}.iper{display:inline-flex;gap:2px;background:var(--card2);border-radius:9px;padding:2px}.iper button{border:0;background:none;color:var(--hint);font-size:12px;font-weight:600;padding:4px 9px;border-radius:7px}.iper button.on{background:var(--tabon);color:var(--green)}.ihf.on{color:var(--green);border-color:var(--green);font-weight:700}.iqc{margin-top:10px}.iqc .irow{grid-template-columns:1.5fr repeat(4,1fr);font-size:13px;padding:7px 0}
 .hidsh{display:none!important}.shares.s1{grid-template-columns:1fr}.shares.s0{display:none}
 .fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:6px;border:1px solid var(--green);background:var(--tabon);color:var(--green);border-radius:24px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}.fab[hidden]{display:none}.fab i{font-style:normal}.fab.up{bottom:calc(142px + env(safe-area-inset-bottom))}.fabbox .btn{width:100%;margin-top:8px}
 .tstat .tsr{display:grid;grid-template-columns:1.4fr 1fr 34px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.tstat .tsr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tstat .tsr em{display:block;height:100%;background:var(--green)}.tstat .tsr b{text-align:right}.tstat .tsr small{color:var(--hint);text-align:right}
@@ -2038,12 +2038,6 @@ function inbQueueCard(d, Q) {
     const mx = Math.max(0, ...Q.map(id => (C[id] || {}).dec || 0));
     if (mx < INB_MIN) h += '<div class="hint" style="margin-top:8px">Совет, кому отдать лид, появится, когда у МПП наберётся по ' + INB_MIN + ' лидов с итогом (сейчас максимум ' + mx + '). Пока данных мало — выводы были бы случайными.</div>';
   }
-  const rows = Q.filter(id => C[id] && C[id].n);
-  if (rows.length) {
-    h += '<details class="iqc"><summary class="hint">Конверсия лидов за всё время</summary><div class="irow ih"><span></span><span>Лиды</span><span>С итогом</span><span>Встреча</span><span>Прод.</span></div>' +
-      rows.map(id => { const o = C[id], r = inbRate(C, id); return '<div class="irow"><span>' + nm(id) + '</span><span>' + o.n + '</span><span>' + o.dec + '</span><span>' + o.set + (o.dec ? ' <small class="hint">' + pc(o.set / o.dec) + '</small>' : '') + (r === null && o.dec ? '<small class="hint">*</small>' : '') + '</span><span class="' + (o.sale ? 'g' : '') + '">' + o.sale + '</span></div>'; }).join('') +
-      '<div class="hint" style="margin-top:6px">«С итогом» — без новых и НДЗ. * меньше ' + INB_MIN + ' лидов с итогом, в советах пока не учитывается.</div></details>';
-  }
   return h + '</div>';
 }
 function inbBoardHtml(d) {
@@ -2059,13 +2053,20 @@ function inbBoardHtml(d) {
   if (Q.length) h += inbQueueCard(d, Q);
   h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost hidsh" id="inbShare">Воронка в бот</button></div>';
   h += '<div class="lbq"><input id="inbQ" type="search" placeholder="Поиск: компания, имя, телефон" autocomplete="off" value="' + esc(S.inbQ || '') + '"></div>';
-  const ids = [...new Set(mon.map(inbKey))];
-  if (ids.length) {
-    h += '<div class="card"><div class="mpp"><b>По МПП</b><span class="hint">пришли в этом месяце</span></div><div class="irow ih"><span></span><span>Лиды</span><span>Назн.</span><span>Пров.</span><span>Прод.</span></div>';
-    ids.map(k => ({ k, s: inbStats(mon.filter(x => inbKey(x) === k)) })).sort((a, b) => b.s.n - a.s.n).forEach(r => {
-      h += '<div class="irow' + (S.inbM === r.k ? ' on' : '') + '" data-irow="' + r.k + '"><span>' + esc(inbWho(d, r.k === 'none' ? null : Number(r.k))) + '</span><span>' + r.s.n + '</span><span>' + r.s.set + '</span><span>' + r.s.held + '</span><span class="' + (r.s.sale ? 'g' : '') + '">' + r.s.sale + '</span></div>';
+  // «По МПП»: месяц (все лиды месяца, вкл. нераспределённые и РГП) или всё время (с первого лида); % — встреча из лидов с итогом
+  const per = S.inbPer === 'all' ? 'all' : 'mon', C = d.inbConv || {};
+  const decOf = a => a.filter(x => x.st !== 'новый' && x.st !== 'ндз').length;
+  const rowsM = per === 'mon'
+    ? [...new Set(mon.map(inbKey))].map(k => { const a = mon.filter(x => inbKey(x) === k), st = inbStats(a); return { k, n: st.n, dec: decOf(a), set: st.set, held: st.held, sale: st.sale }; })
+    : Object.keys(C).filter(k => C[k] && C[k].n).map(k => Object.assign({ k }, C[k]));
+  if (rowsM.length || per === 'all') {
+    h += '<div class="card"><div class="mpp"><b>По МПП</b><span class="iper">' + [['mon', 'Месяц'], ['all', 'Всё время']].map(([k, t]) => '<button data-iper="' + k + '" class="' + (per === k ? 'on' : '') + '">' + t + '</button>').join('') + '</span></div>' +
+      '<div class="irow ih"><span></span><span>Лиды</span><span>Встреча</span><span>Пров.</span><span>Прод.</span></div>';
+    rowsM.sort((a, b) => b.n - a.n).forEach(r => {
+      h += '<div class="irow' + (S.inbM === r.k ? ' on' : '') + '" data-irow="' + r.k + '"><span>' + esc(inbWho(d, r.k === 'none' ? null : Number(r.k))) + '</span><span>' + r.n + '</span><span>' + r.set + (r.dec ? ' <small class="hint">' + Math.round(r.set / r.dec * 100) + '%</small>' : '') + '</span><span>' + r.held + '</span><span class="' + (r.sale ? 'g' : '') + '">' + r.sale + '</span></div>';
     });
-    h += '</div>';
+    if (!rowsM.length) h += '<div class="hint" style="padding:8px 0">Лидов пока нет</div>';
+    h += '<div class="hint tipx" style="margin-top:6px">' + (per === 'mon' ? 'Лиды, пришедшие в этом месяце.' : 'Все лиды с первого дня учёта; нераспределённые и РГП не входят.') + ' «Встреча» — сколько лидов дошли до назначенной встречи; процент — от лидов с итогом (без новых и НДЗ). Нажмите на строку — список ниже покажет лиды этого МПП.</div></div>';
   }
   const F = S.inbF || 'work', M = S.inbM || 'all';
   h += '<div class="lchips">' + INB_CHIPS.map(c => '<button class="lchip' + (F === c[0] ? ' on' : '') + (c[0] === 'late' && inbListOf(d, 'late', M).list.length ? ' red' : '') + '" data-inf="' + c[0] + '">' + c[1] + ' <b>' + inbListOf(d, c[0], M).list.length + '</b></button>').join('') + '</div>';
@@ -2205,6 +2206,7 @@ function bindInb(d) {
   // плитки воронки и строки «По МПП» — фильтр списка ниже; повторное нажатие сбрасывает
   const toList = () => { const l = $('#inbList'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // «не обработано / не распределено» под воронкой — тоже фильтры (по всем МПП); повторное нажатие сбрасывает
+  document.querySelectorAll('[data-iper]').forEach(el => el.onclick = e => { e.stopPropagation(); if (S.inbPer === el.dataset.iper || (!S.inbPer && el.dataset.iper === 'mon')) return; S.inbPer = el.dataset.iper; sel(); render(); });
   document.querySelectorAll('[data-ihf]').forEach(el => el.onclick = () => { S.inbF = S.inbF === el.dataset.ihf ? 'work' : el.dataset.ihf; S.inbM = 'all'; sel(); render(); toList(); });
   document.querySelectorAll('[data-itile]').forEach(el => el.onclick = () => { S.inbF = S.inbF === el.dataset.itile ? 'work' : el.dataset.itile; sel(); render(); toList(); });
   const ls = $('#inbListShare'); if (ls) ls.onclick = async () => {
