@@ -404,7 +404,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .inar{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer}.inar b{font-weight:600}
 .inx{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer;display:inline-block}.inx.late{color:var(--red)}.inx i{font-style:normal;color:var(--hint);font-size:12px}.no-btn{background:transparent;color:var(--red);border:1.5px solid var(--red)}
 .lead.inb{cursor:pointer}.inote{margin-top:5px;font-size:13px;color:var(--text);opacity:.85;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcbox textarea{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:16px;outline:none;resize:vertical}.fcbox .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.ihist{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card2)}.ihl{display:flex;gap:8px;font-size:13px;padding:3px 0;color:var(--hint)}.ihl i{font-style:normal;white-space:nowrap;opacity:.8}.ihl.c span{color:var(--text)}
-.iq .mpp{margin-bottom:8px}.iqrow{display:flex;flex-wrap:wrap;gap:6px}.iqrow span{font-size:13px;padding:5px 10px;border-radius:20px;background:var(--card2);color:var(--hint);border:1px solid var(--line)}.iqrow span.on{color:var(--green);border-color:var(--green);background:var(--tabon);font-weight:700}.iqrow span small{font-weight:500;opacity:.75}.iqadv{margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--card2);border:1px solid var(--yellow);font-size:13px;line-height:1.4}.iqadv b{color:var(--yellow)}.iqc{margin-top:10px}.iqc .irow{grid-template-columns:1.5fr repeat(4,1fr);font-size:13px;padding:7px 0}
+.iq .mpp{margin-bottom:8px}.iqrow{display:flex;flex-wrap:wrap;gap:6px}.iqrow span{font-size:13px;padding:5px 10px;border-radius:20px;background:var(--card2);color:var(--hint);border:1px solid var(--line)}.iqrow span.on{color:var(--green);border-color:var(--green);background:var(--tabon);font-weight:700}.iqrow span small{font-weight:500;opacity:.75}.iqadv{margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--card2);border:1px solid var(--yellow);font-size:13px;line-height:1.4}.iqadv b{color:var(--yellow)}.ihf{color:var(--yellow);border-bottom:1px dashed var(--yellow);cursor:pointer}.ihf.on{color:var(--green);border-color:var(--green);font-weight:700}.iqc{margin-top:10px}.iqc .irow{grid-template-columns:1.5fr repeat(4,1fr);font-size:13px;padding:7px 0}
 .hidsh{display:none!important}.shares.s1{grid-template-columns:1fr}.shares.s0{display:none}
 .fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:6px;border:1px solid var(--green);background:var(--tabon);color:var(--green);border-radius:24px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}.fab[hidden]{display:none}.fab i{font-style:normal}.fab.up{bottom:calc(142px + env(safe-area-inset-bottom))}.fabbox .btn{width:100%;margin-top:8px}
 .tstat .tsr{display:grid;grid-template-columns:1.4fr 1fr 34px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.tstat .tsr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tstat .tsr em{display:block;height:100%;background:var(--green)}.tstat .tsr b{text-align:right}.tstat .tsr small{color:var(--hint);text-align:right}
@@ -1931,9 +1931,10 @@ function inbListOf(d, F, M) {
   const byM = a => !M || M === 'all' ? a : a.filter(x => inbKey(x) === M);
   const work = all.filter(x => inbGroup(x));
   const T = { mall: [mon, INB_ST_ALL], mno: [mon, ['отказ']], mndz: [mon, ['ндз', 'нет связи']], mset: [mon, ['встреча', 'проведена', 'продажа', 'без продажи']], mheld: [mon, ['проведена', 'продажа', 'без продажи']], msale: [mon, ['продажа']],
-    fresh: [all, ['новый']], ndz: [all, ['ндз']], meet: [all, ['встреча']], held: [all, ['проведена']], done: [mon, ['продажа', 'без продажи', 'отказ', 'нет связи']] };
+    fresh: [all, ['новый']], ndz: [all, ['ндз']], meet: [all, ['встреча']], held: [all, ['проведена']], done: [mon, ['продажа', 'без продажи', 'отказ', 'нет связи']],
+    mfresh: [mon, ['новый']], mfree: [mon.filter(x => x.id === null || x.id === undefined), INB_ST_ALL] };
   const TL = { work: 'В работе', late: 'Просрочено', today: 'Сегодня', mall: 'Все лиды месяца', mno: 'Отказ при звонке', mndz: 'НДЗ и не дозвонились', mset: 'Встреча назначена', mheld: 'Встреча проведена', msale: 'Продажи',
-    fresh: 'Новые', ndz: 'НДЗ', meet: 'Встречи', held: 'Проведены', done: 'Закрыты за месяц' };
+    fresh: 'Новые', ndz: 'НДЗ', meet: 'Встречи', held: 'Проведены', done: 'Закрыты за месяц', mfresh: 'Не обработаны', mfree: 'Не распределены' };
   let list = F === 'work' ? work : F === 'late' || F === 'today' ? work.filter(x => inbGroup(x) === F) : T[F] ? T[F][0].filter(x => T[F][1].includes(x.st)) : work;
   list = byM(list).slice().sort((a, b) => F === 'done' || F[0] === 'm' ? (a.date < b.date ? 1 : a.date > b.date ? -1 : b.iid - a.iid)
     : ((a.next || '9') < (b.next || '9') ? -1 : (a.next || '9') > (b.next || '9') ? 1 : a.iid - b.iid));
@@ -2036,7 +2037,7 @@ function inbBoardHtml(d) {
     [['mall', 'Лидов', s.n, 'за месяц'], ['mno', 'Отказ', s.no, pcT(s.no, s.n) + ' при звонке'], ['mndz', 'НДЗ', s.ndz, pcT(s.ndz, s.n)],
      ['mset', 'Назначено', s.set, pcT(s.set, s.n) + ' от лидов'], ['mheld', 'Проведено', s.held, pcT(s.held, s.set) + ' от назнач.'], ['msale', 'Продажи', s.sale, pcT(s.sale, s.held) + ' от провед.']]
       .map(([k, l, v, p], i) => '<div data-itile="' + k + '" class="' + (i === 5 && v ? 'ok' : '') + (S.inbF === k ? ' on' : '') + '"><span>' + l + '</span><b>' + v + '</b><i>' + p + '</i></div>').join('') + '</div>' +
-    (s.fresh || s.free ? '<div class="hint" style="margin-top:8px">' + [s.fresh ? 'не обработано: ' + s.fresh : '', s.free ? 'не распределено: ' + s.free : ''].filter(Boolean).join(' · ') + '</div>' : '') +
+    (s.fresh || s.free ? '<div class="hint" style="margin-top:8px">' + [s.fresh ? '<span class="ihf' + (S.inbF === 'mfresh' ? ' on' : '') + '" data-ihf="mfresh">не обработано: ' + s.fresh + '</span>' : '', s.free ? '<span class="ihf' + (S.inbF === 'mfree' ? ' on' : '') + '" data-ihf="mfree">не распределено: ' + s.free + '</span>' : ''].filter(Boolean).join(' · ') + '</div>' : '') +
     '<div class="hint" style="margin-top:6px">Лид из WhatsApp: зажмите сообщение → «Поделиться» → Telegram → бот</div></div>';
   // очередь на лиды: по кругу, первый — следующий получает лид; кто получил — уходит в конец
   const Q = (d.inbQ || []).filter(id => d.mpp.some(m => m.id === id && m.active));
@@ -2188,6 +2189,8 @@ function bindInb(d) {
   document.querySelectorAll('[data-inmf]').forEach(el => el.onclick = () => { S.inbM = el.dataset.inmf; sel(); render(); });
   // плитки воронки и строки «По МПП» — фильтр списка ниже; повторное нажатие сбрасывает
   const toList = () => { const l = $('#inbList'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  // «не обработано / не распределено» под воронкой — тоже фильтры (по всем МПП); повторное нажатие сбрасывает
+  document.querySelectorAll('[data-ihf]').forEach(el => el.onclick = () => { S.inbF = S.inbF === el.dataset.ihf ? 'work' : el.dataset.ihf; S.inbM = 'all'; sel(); render(); toList(); });
   document.querySelectorAll('[data-itile]').forEach(el => el.onclick = () => { S.inbF = S.inbF === el.dataset.itile ? 'work' : el.dataset.itile; sel(); render(); toList(); });
   const ls = $('#inbListShare'); if (ls) ls.onclick = async () => {
     const R = inbListOf(d, S.inbF || 'work', S.inbM || 'all'); ls.disabled = true; const t0 = ls.textContent; ls.textContent = 'Отправляю…';
