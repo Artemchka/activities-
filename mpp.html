@@ -133,7 +133,7 @@ svg text{fill:var(--hint);font-size:10px}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:10px;font-size:16px;outline:none}
 .add button{width:auto;padding:0 16px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 64px 1fr 1fr;align-items:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:1.5px solid #3b5444;background:var(--card2);color:var(--text);font-size:13px;font-weight:600;padding:0;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:.15s}
 .tabs button.on{background:var(--green);border-color:#4ade80;color:#04120a;font-weight:700}
 .tabs button[data-t=fact]{color:var(--ytxt);border-color:rgba(250,204,21,.55);font-weight:700;font-variant-numeric:tabular-nums}.tabs button[data-t=fact].on{background:#facc15;border-color:#facc15;color:#1a1400}
@@ -433,6 +433,19 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .dash-h{justify-content:space-between!important}.dash-h b{letter-spacing:0!important}
 .card.fk{transition:box-shadow .2s}.card.fanim{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.skel i,.tipx{animation:none!important}}
+
+/* Нижнее меню: «День» — круглая кнопка по центру, приподнята над панелью */
+.tabs button[data-t=fact]{width:62px;height:62px;border-radius:50%;margin:-26px auto 0;flex-direction:column;gap:0;line-height:1.05;border-width:2px;box-shadow:0 -2px 0 5px var(--bg),0 6px 18px rgba(0,0,0,.45);font-size:15px}
+.tabs button[data-t=fact] small{display:block;font-size:10px;font-weight:600;opacity:.8;letter-spacing:.02em}
+.tabs button[data-t=fact].on{box-shadow:0 -2px 0 5px var(--bg),0 6px 20px rgba(250,204,21,.35)}
+.tabs button{font-size:12.5px}
+/* Команда: обзор МПП — строка = профиль */
+.tov{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 14px;gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.tov.th{cursor:default;border-top:0;padding:0 0 4px;font-size:11px;color:var(--hint)}.tov.th span{text-align:right}
+.tov>b{display:flex;align-items:center;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tov>b small{margin-left:6px;font-size:11px;font-weight:600;color:var(--hint);background:var(--line);border-radius:6px;padding:1px 5px}
+.tov .rv{text-align:right}.tov .rv b{display:block;font-size:15px}.tov .rv small{display:block;font-size:11px;color:var(--hint)}
+.tov i{font-style:normal;color:var(--hint);text-align:right}.tov:active{background:var(--card2)}
 </style>
 </head>
 <body>
@@ -444,9 +457,10 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 <button class="btn save" id="save" hidden></button>
 <button class="fab" id="fab" hidden aria-label="Отправить в бот"><span>📤</span><i>В бот</i></button>
 <nav class="tabs" id="tabs">
-  <button data-t="month">Месяц</button>
   <button data-t="report">Итоги</button>
+  <button data-t="clients">Клиенты</button>
   <button data-t="fact" aria-label="День">День</button>
+  <button data-t="month">Команда</button>
   <button data-t="rg">РГ</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -632,11 +646,12 @@ function tabStatsHtml(d) {
 }
 function render() {
   // «Месяц» = Планы + Команда (переключатель сверху); вызовы go('plan') / go('team') открывают нужную часть
-  if (S.tab === 'month') S.tab = S.monSeg || 'plan';
+  if (S.tab === 'month') S.tab = S.monSeg || 'team';
   if (S.tab === 'plan' || S.tab === 'team') S.monSeg = S.tab;
   try { tabStat(); } catch (e) {}
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab || (b.dataset.t === 'month' && (S.tab === 'plan' || S.tab === 'team'))));
-  { const fb = document.querySelector('.tabs button[data-t=fact]'), a = ymd(TODAY); if (fb) fb.textContent = a[2] + '.' + String(a[1]).padStart(2, '0'); }   // кнопка «День» = сегодняшняя дата
+  const cli = S.tab === 'report' && (S.repSeg === 'leads' || S.repSeg === 'inb');   // «Клиенты» — те же листы Итогов: Наработки и Лиды
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', S.card ? false : b.dataset.t === 'clients' ? cli : b.dataset.t === 'report' ? S.tab === 'report' && !cli : b.dataset.t === S.tab || (b.dataset.t === 'month' && (S.tab === 'plan' || S.tab === 'team'))));
+  { const fb = document.querySelector('.tabs button[data-t=fact]'), a = ymd(TODAY); if (fb) fb.innerHTML = a[2] + '<small>' + ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'][a[1] - 1] + '</small>'; }   // кнопка «День» = сегодняшняя дата
   if (S.card) { renderCard(); autoFold(); try { decorate(); fitNames(); countUp(); } catch (e) {} return; }
   ({ fact: renderFact, report: renderReport, plan: renderPlan, team: renderTeam, rg: renderRg })[S.tab]();
   if (S.tab === 'plan' || S.tab === 'team') monthSeg();
@@ -661,7 +676,7 @@ function autoFold() {
 function monthSeg() {
   const app = $('#app'); if (!app || app.querySelector('.monseg')) return;
   const el = document.createElement('div'); el.className = 'fseg monseg';
-  el.innerHTML = [['plan', 'Планы'], ['team', 'Команда']].map(([k, t]) => '<button data-mseg="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + t + '</button>').join('');
+  el.innerHTML = [['team', 'Команда'], ['plan', 'Планы']].map(([k, t]) => '<button data-mseg="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + t + '</button>').join('');
   app.prepend(el);
   el.querySelectorAll('[data-mseg]').forEach(b => b.onclick = () => { if (S.tab === b.dataset.mseg) return; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.mseg); });
 }
@@ -1765,7 +1780,8 @@ function leadsBoardHtml(d, st) {
   const mids = [...new Set(d.mpp.filter(x => x.active).map(x => x.id).concat(L.map(x => x.id)))];
   h += '<div class="lchips">' + '<button class="lchip' + (!S.lbM ? ' on' : '') + '" data-lbmf="">Все</button>' +
     mids.map(id => '<button class="lchip' + (S.lbM === id ? ' on' : '') + '" data-lbmf="' + id + '">' + esc(mppFirst(name(id))) + '</button>').join('') + '</div>';
-  h += '<div class="card" id="lbList">' + leadsListHtml(d) + '</div>';
+  // список сворачивается в заголовок — чтобы «Календарь решений» и «По МПП» ниже не терялись
+  h += '<div class="card"><div class="mpp"><b>Список наработок</b><span class="hint">' + esc((LB_FT[S.lbF] || 'в работе') + (S.lbM ? ' · ' + mppFirst(name(S.lbM)) : '')) + '</span></div><div id="lbList">' + leadsListHtml(d) + '</div></div>';
   h += '<button class="btn ghost lbshare hidsh" id="lbShare">Отправить в бот · ' + (S.lbM ? esc(mppFirst(name(S.lbM))) : 'вся группа') + (S.lbF && LB_FT[S.lbF] ? ' · ' + LB_FT[S.lbF] : '') + '</button>';
   // Календарь решений: в каждом дне — сколько решений и на какую сумму. План (в работе) — по дате решения,
   // принятые — по дате статуса: согласие зелёным, отказ красным. Нажатие на день — список клиентов ниже
@@ -2339,7 +2355,10 @@ function renderReport() {
   let h = navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   setSave(null);
   if (!['leads', 'inb', 'ai'].includes(S.repSeg)) S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
-  h += '<div class="fseg rseg four">' + [['sum', 'Итоги'], ['leads', 'Наработки'], ['inb', 'Лиды'], ['ai', 'Анализ']].map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  // одна вкладка — два раздела: «Итоги» (Итоги · Анализ) и «Клиенты» (Наработки · Лиды); выбранный лист каждой запоминается
+  const isCli = S.repSeg === 'leads' || S.repSeg === 'inb';
+  if (isCli) S.cliSeg = S.repSeg; else S.sumSeg = S.repSeg;
+  h += '<div class="fseg rseg">' + (isCli ? [['leads', 'Наработки'], ['inb', 'Лиды']] : [['sum', 'Итоги'], ['ai', 'Анализ']]).map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
@@ -2374,7 +2393,7 @@ function renderReport() {
 // Сворачиваемые блоки Итогов: состояние запоминается на устройстве
 let FOLD = {}; try { FOLD = JSON.parse(localStorage.getItem('mppFold') || '{}') || {}; } catch (e) {}
 // Свёрнуты по умолчанию (пока сами не развернёте): рейтинг в Итогах, второстепенное в карточке МПП
-const FOLD_DEF = { rate: 1, cfun: 1, aimpp: 1, clead: 1 };
+const FOLD_DEF = { rate: 1, cfun: 1, aimpp: 1, clead: 1, 'a:team:Состав группы': 1 };
 const isFolded = k => k in FOLD ? !!FOLD[k] : !!FOLD_DEF[k];
 function fold(key, html) {
   if (!html || html.indexOf('<div class="card') !== 0) return html || '';
@@ -3465,11 +3484,26 @@ async function savePlans() {
 }
 
 // --- Команда ---
+// «Команда»: как идёт каждый МПП в этом месяце (объём и оплаты к плану, цвет — к цели на сегодня); строка открывает профиль
+function teamOverview(d) {
+  const act = d.mpp.filter(m => m.active); if (!act.length) return '';
+  let st; try { st = applySvod(stats(d), svTotGet(d.month)); } catch (e) { return ''; }
+  const vac = id => (d.vacations || []).some(v => v.mppId === id && v.from <= TODAY && TODAY <= v.to && (v.kind || 'vac') === 'vac') ? 'отпуск' : (d.vacations || []).some(v => v.mppId === id && v.from <= TODAY && TODAY <= v.to) ? 'больничный' : '';
+  const cell = (f, p, k) => { const x = ratio(f, p), t = targetNow(d, k); return '<span class="rv"><b style="color:' + (x == null ? 'var(--hint)' : colT(x, t)) + '">' + (x == null ? '—' : pf(x)) + '</b><small>' + mK(f) + '</small></span>'; };
+  const rows = act.map(m => ({ m, r: st.rows.find(x => x.id === m.id) })).map(o => Object.assign(o, { k: o.r && o.r.hasPlan ? ik(o.r.fact, o.r.plan, d) : null })).sort((a, b) => (b.k ?? -1) - (a.k ?? -1));
+  let h = '<div class="card"><div class="mpp"><b>МПП · ' + monthLabel(d.month).toLowerCase() + '</b><span class="hint">нажмите — профиль</span></div><div class="tov th"><span></span><span>Объём</span><span>Оплаты</span><span></span></div>';
+  rows.forEach(({ m, r }) => {
+    const v = vac(m.id);
+    h += '<div class="tov" data-card="' + m.id + '"><b>' + avHtml(m.id) + esc(mppFirst(m.name)) + (v ? '<small>' + v + '</small>' : '') + '</b>' +
+      (r && r.hasPlan ? cell(r.fact.vol, r.plan.vol, 'vol') + cell(r.fact.pay, r.plan.pay, 'pay') : '<span class="rv"><small>нет плана</small></span><span></span>') + '<i>›</i></div>';
+  });
+  return h + '</div>';
+}
 function renderTeam() {
   const month = TODAY.slice(0, 7);
   const d = needData(month); if (!d) return;
   setSave(null);
-  let h = '<h1 class="tl c"><small>' + d.mpp.filter(m => m.active).length + ' в группе</small></h1><div class="card">';
+  let h = '<h1 class="tl c"><small>' + d.mpp.filter(m => m.active).length + ' в группе</small></h1>' + teamOverview(d) + '<div class="card"><b>Состав группы</b>';
   if (!d.mpp.length) h += '<div class="empty">Добавьте МПП вашей группы</div>';
   d.mpp.forEach(m => h += '<div class="team' + (m.active ? '' : ' off') + '"><b class="nm-link tname" data-card="' + m.id + '">' + esc(m.name) + ' <i>›</i></b><div class="tr"><button class="sw' + (m.active ? ' on' : '') + '" data-id="' + m.id + '"></button><button class="del" data-id="' + m.id + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div>');
   h += '<div class="add"><input id="newName" placeholder="Имя МПП" autocomplete="off"><button class="btn" id="addBtn">Добавить</button></div></div>';
@@ -3495,7 +3529,7 @@ function renderTeam() {
   h += bdayTableHtml(d);
   $('#app').innerHTML = h;
   document.querySelectorAll('[data-bd]').forEach(el => el.onclick = () => mppDatesForm(d, Number(el.dataset.bd)));
-  document.querySelectorAll('.tname[data-card]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openCard(Number(el.dataset.card), month); });
+  document.querySelectorAll('.tname[data-card],.tov[data-card]').forEach(el => el.onclick = ev => { ev.stopPropagation(); openCard(Number(el.dataset.card), month); });
   document.querySelectorAll('.sw[data-id]').forEach(b => b.onclick = async () => {
     const m = d.mpp.find(x => x.id == b.dataset.id); m.active = !m.active; cachePut(month, d); render();
     busy(1);
@@ -4257,7 +4291,13 @@ function bindHist() {
 }
 function openCard(id, month) { S.card = { id, month, y: window.scrollY }; S.mEdit = null; S.agrOpen = false; S.clQ = ''; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); }
 function closeCard() { const y = S.card ? S.card.y : 0; S.card = null; S.mEdit = null; render(); window.scrollTo(0, y); }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} go(b.dataset.t); });
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+  const t = b.dataset.t;
+  if (t === 'report') S.repSeg = S.sumSeg || 'sum';
+  if (t === 'clients') S.repSeg = S.cliSeg || 'leads';
+  go(t === 'clients' ? 'report' : t);
+});
 
 // ===== Клавиатура: поле ввода всегда видно над клавиатурой =====
 const isTyping = el => el && el.matches && el.matches('input:not([type=date]):not([type=checkbox]),textarea');
