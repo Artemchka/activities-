@@ -442,6 +442,8 @@ html[data-season=ice] .tabs button[data-t=fact]:not(.on){background:linear-gradi
 .tabs button[data-t=fact] small{display:block;font-size:10px;font-weight:600;opacity:.8;letter-spacing:.02em}
 .tabs button[data-t=fact].on{box-shadow:0 -2px 0 5px var(--bg),0 6px 20px rgba(250,204,21,.35)}
 .tabs button{font-size:12.5px}
+/* Два листа — две равные кнопки в ряд */
+.rseg.two{grid-template-columns:1fr 1fr}.rseg.two button{grid-column:auto!important}
 /* «Полка» под кнопками: панель светлее фона, со скруглённым верхом и тенью — отделена от листов */
 .tabs{background:linear-gradient(180deg,var(--card2),var(--card));border-top:1px solid var(--bd);border-radius:20px 20px 0 0;box-shadow:0 -10px 28px rgba(0,0,0,.5);padding-top:10px}
 .tabs::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);pointer-events:none}
@@ -2365,9 +2367,10 @@ function renderReport() {
   setSave(null);
   if (!['leads', 'inb', 'ai'].includes(S.repSeg)) S.repSeg = 'sum';   // листы «Продления», «Рассрочки», «ППС3» убраны
   // одна вкладка — два раздела: «Итоги» (Итоги · Анализ) и «Клиенты» (Наработки · Лиды); выбранный лист каждой запоминается
+  const CLI_N = 2;
   const isCli = S.repSeg === 'leads' || S.repSeg === 'inb';
   if (isCli) S.cliSeg = S.repSeg; else S.sumSeg = S.repSeg;
-  h += '<div class="fseg rseg">' + (isCli ? [['leads', 'Наработки'], ['inb', 'Лиды']] : [['sum', 'Итоги'], ['ai', 'Анализ']]).map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  h += '<div class="fseg rseg' + ((isCli ? CLI_N : 2) === 2 ? ' two' : '') + '">' + (isCli ? [['leads', 'Наработки'], ['inb', 'Лиды']] : [['sum', 'Итоги'], ['ai', 'Анализ']]).map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
   if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
