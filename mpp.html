@@ -485,7 +485,7 @@ const drafts = { fact: {}, plan: {}, dplan: {}, gcalls: {} };  // ключ: да
 function cacheGet(m) { try { const c = JSON.parse(localStorage.getItem('mpp_m_' + m) || 'null'); if (c) c._fresh = false; return c ? normMeet(c) : null; } catch (e) { return null; } }
 function cachePut(m, d) { try { localStorage.setItem('mpp_m_' + m, JSON.stringify(d)); } catch (e) {} }
 
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), ms || 2200); }
 function gate(t) { $('#gateT').textContent = t; $('#gate').hidden = false; }
 function haptic(type) { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) {} }
 let pending = 0;
@@ -4042,9 +4042,15 @@ function fabSync() {
   if (f.hidden !== hid) f.hidden = hid;
   if (f.classList.contains('up') !== up) f.classList.toggle('up', up);
 }
+// Кнопки отправки спрятаны (их заменяет «В бот»), поэтому сразу показываем, что работа пошла
+function fabRun(x) {
+  if (x.b.disabled) { toast('Уже отправляю…'); return; }
+  try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
+  toast('Готовлю и отправляю «' + x.t + '»…', 20000); x.b.click();   // итог («в чате» или ошибка) заменит эту надпись
+}
 function fabGo() {
   const o = fabOpts(); if (!o.length) return;
-  if (o.length === 1) { o[0].b.click(); return; }
+  if (o.length === 1) { fabRun(o[0]); return; }
   const ov = document.createElement('div'); ov.className = 'addov';
   ov.innerHTML = '<div class="addbox fabbox"><div class="addh">Отправить в бот</div>' + o.map((x, i) => '<button class="btn ghost" data-fo="' + i + '">' + esc(x.t) + '</button>').join('') +
     '<button class="btn out" data-x="0">Отмена</button></div>';
@@ -4052,7 +4058,7 @@ function fabGo() {
   const close = () => { ov.remove(); fabSync(); };
   ov.onclick = e => { if (e.target === ov) close(); };
   ov.querySelector('[data-x="0"]').onclick = close;
-  ov.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { close(); o[Number(b.dataset.fo)].b.click(); });
+  ov.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { close(); fabRun(o[Number(b.dataset.fo)]); });
   fabSync();
 }
 $('#fab').onclick = fabGo;
