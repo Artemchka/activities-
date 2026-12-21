@@ -2760,14 +2760,19 @@ function groupCard(r, st, d) {
   return h + svSrcHint(st) + '</div>';
 }
 // ===== Итоги: объём и оплаты из сводной («Сводная группы» → «Факт»); звонки — из «Табеля» =====
-const SVT = {}, svtTry = {};
+// Сводную перечитываем каждые 3 минуты и при возврате в приложение: МПП правят её в течение дня
+const SVT = {}, svtTry = {}, SVT_TTL = 180000;
 function svTotGet(month) {
-  if (!SVT[month] && !svtTry[month]) {
+  const cur = SVT[month], stale = !cur || Date.now() - (cur._t || 0) > SVT_TTL;
+  if (stale && !svtTry[month]) {
     svtTry[month] = 1;
-    api('svTot', { month }).then(j => { SVT[month] = j; if (S.tab === 'report' || S.card) safeRender(); }, e => { SVT[month] = { ok: false, error: e.message }; if (S.tab === 'report') safeRender(); });
+    api('svTot', { month }).then(j => { j._t = Date.now(); SVT[month] = j; svtTry[month] = 0; if (S.tab === 'report' || S.card) safeRender(); },
+      e => { if (cur) cur._t = Date.now(); else SVT[month] = { ok: false, error: e.message, _t: Date.now() }; svtTry[month] = 0; if (S.tab === 'report') safeRender(); });
   }
-  return SVT[month];
+  return cur;
 }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { Object.values(SVT).forEach(x => { if (x) x._t = 0; }); if (S.tab === 'report' || S.card) safeRender(); } });
+setInterval(() => { if (document.visibilityState === 'visible' && (S.tab === 'report' || S.card)) Object.keys(SVT).forEach(svTotGet); }, SVT_TTL + 5000);   // открытый экран тоже обновится (перерисовка — только когда пришли цифры)
 // Подменяем факт объёма и оплат по МПП на цифры сводной (если сводная за этот месяц)
 function applySvod(st, T) {
   if (!T || !T.ok || T.none || !T.rows) return Object.assign({}, st, { svod: T || null });
