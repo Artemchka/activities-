@@ -2284,7 +2284,7 @@ function drawInbList(d, R) {
   const L = R.list, keys = [...new Set(L.map(inbKey))];
   const items = [];
   keys.forEach(k => { const a = L.filter(x => inbKey(x) === k); items.push({ t: 'mpp', k, n: a.length, late: a.filter(x => inbGroup(x) === 'late').length }); a.forEach(x => items.push({ t: 'row', x })); items.push({ t: 'sp' }); });
-  const hOf = it => ({ mpp: 44, row: 30, sp: 8 })[it.t];
+  const hOf = it => ({ mpp: 44, row: 50, sp: 8 })[it.t];   // строка лида в две линии: компания, под ней имя; телефон — своей колонкой целиком
   const S2 = 2, W = 960, P = 24, TOP = 86, H = TOP + 30 + items.reduce((a, it) => a + hOf(it), 0) + (L.length ? 16 : 40);
   const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2;
   const c = cv.getContext('2d'); c.scale(S2, S2);
@@ -2296,9 +2296,9 @@ function drawInbList(d, R) {
   c.fillStyle = '#111814'; c.beginPath(); c.roundRect(12, 12, W - 24, H - 24, 18); c.fill();
   c.fillStyle = T; c.font = F(800, 22); c.fillText('Лиды · ' + R.title.toLowerCase(), P + 8, 50);
   c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText(L.length + ' ' + plural(L.length, 'лид', 'лида', 'лидов') + ' · на ' + dateLabel(TODAY) + ', ' + WD[utc(TODAY).getUTCDay()], W - P - 8, 50); c.textAlign = 'left';
-  const gx = P + 8, gw = W - 2 * P - 16, cols = [gx + 14, 380, 600, 800];
+  const gx = P + 8, gw = W - 2 * P - 16, cols = [gx + 14, 400, 580, 800];
   let y = TOP;
-  c.fillStyle = HN; c.font = F(600, 11); ['КОМПАНИЯ', 'КОНТАКТ', 'ШАГ', 'ДАТА'].forEach((t, i) => c.fillText(t, i ? cols[i] : gx, y)); y += 12;
+  c.fillStyle = HN; c.font = F(600, 11); ['КОМПАНИЯ · ИМЯ', 'ТЕЛЕФОН', 'ШАГ', 'ДАТА'].forEach((t, i) => c.fillText(t, i ? cols[i] : gx, y)); y += 12;
   if (!L.length) { c.fillStyle = HN; c.font = F(500, 15); c.fillText('Лидов нет', gx, y + 24); }
   items.forEach(it => {
     if (it.t === 'mpp') {
@@ -2309,7 +2309,8 @@ function drawInbList(d, R) {
       const x = it.x, g = inbGroup(x);
       c.strokeStyle = '#1f2a23'; c.lineWidth = 1; c.beginPath(); c.moveTo(gx, y + 0.5); c.lineTo(W - P - 8, y + 0.5); c.stroke();
       c.fillStyle = T; c.font = F(600, 14); c.fillText(fit(x.company || 'Без названия', cols[1] - cols[0] - 16), cols[0], y + 20);
-      c.fillStyle = HN; c.font = F(500, 13); c.fillText(fit([x.contact, x.phone ? fmtPhone(x.phone) : ''].filter(Boolean).join(' · '), cols[2] - cols[1] - 14), cols[1], y + 20);
+      c.fillStyle = '#b9c7bd'; c.font = F(500, 13); c.fillText(fit(x.contact || '—', cols[1] - cols[0] - 16), cols[0], y + 39);
+      c.fillStyle = T; c.font = F(700, 15); c.fillText(x.phone ? fmtPhone(x.phone) : '—', cols[1], y + 20);   // телефон не обрезаем
       const st = g ? inbStep(x) + (x.st === 'ндз' && x.tries ? ' · НДЗ ×' + x.tries : '') : INB_LBL[x.st];
       c.fillStyle = x.st === 'продажа' ? G : ['отказ', 'без продажи', 'нет связи'].includes(x.st) ? HN : x.st === 'ндз' ? Y : T; c.font = F(600, 13); c.fillText(fit(st, cols[3] - cols[2] - 12), cols[2], y + 20);
       const dt = g ? (x.next ? (x.next === TODAY ? 'сегодня' : shortDate(x.next)) : 'без даты') : x.at ? shortDate(x.at) : shortDate(x.date);
