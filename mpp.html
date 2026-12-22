@@ -2594,7 +2594,8 @@ async function leadDel(d, x) {
   finally { busy(-1); safeRender(); }
 }
 // Пакет продажи: видно, кто продаёт Лайт вместо Старта
-const PACKS = ['Лайт', 'Старт', 'Другой'];
+const PACKS = ['Лайт', 'Старт', 'СМ', 'ВВ', 'Другой'];
+const PACK_FULL = { 'СМ': 'Стандарт Медиа', 'ВВ': 'Всё включено' };
 function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — наработка из входящего лида
   const isNew = !x, m = d.mpp.find(y => y.id === id);
   x = x || { company: (opt && opt.company) || '', vol: '', pay: '', due: '', st: 'в работе' };
@@ -2605,7 +2606,7 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     '<div><label>Потенциал: оплаты</label><input data-f="pay" inputmode="decimal" value="' + (num(x.pay) ? fmtIn(x.pay) : '') + '" placeholder="0" autocomplete="off"></div></div>' +
     '<label>Дата принятия решения</label><input data-f="due" type="date" value="' + esc(x.due || '') + '">' +
     '<label>Сфера</label><select data-f="sph">' + sphOptions(sphOf(x)) + '</select><div class="sfnew" hidden><input data-f="sphNew" placeholder="Новая сфера" maxlength="40" autocomplete="off"></div>' +
-    '<label>Пакет</label><div class="fst fpk">' + PACKS.map(p => '<button data-pk="' + p + '" class="' + (x.pack === p ? 'on' : '') + '">' + p + '</button>').join('') + '</div>' +
+    '<label>Пакет</label><div class="fst fpk">' + PACKS.map(p => '<button data-pk="' + p + '" class="' + (x.pack === p ? 'on' : '') + '">' + p + (PACK_FULL[p] ? '<small>' + PACK_FULL[p] + '</small>' : '') + '</button>').join('') + '</div>' +
     (isNew ? '' : '<label>Итог</label><div class="fst">' + ['в работе', 'согласие', 'отказ'].map(s => '<button data-s="' + s + '" class="' + (x.st === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>') +
     '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>' +
     (isNew ? '' : '<button class="fdel" data-x="2">Удалить наработку</button>') + '</div>';
@@ -3191,7 +3192,7 @@ function checkCard(d, st) {
       (p.kn ? ' · Лайт ' + p.lt + ' из ' + o.a.length + (p.kn < o.a.length ? ' (пакет указан в ' + p.kn + ')' : '') : '') + '</small></div><span' + (g && o.v < g * 0.85 ? ' class="ytx"' : '') + '>' + mK(o.v) + '</span></div>';
   });
   const P = pk(won);
-  if (won.length) h += '<div class="hint" style="margin-top:8px">' + (P.kn ? 'Пакеты: Лайт ' + P.lt + ' · Старт ' + won.filter(x => x.pack === 'Старт').length + ' · другой ' + won.filter(x => x.pack === 'Другой').length + (P.kn < won.length ? ' · не указан ' + (won.length - P.kn) : '') + '. ' : 'Пакет пока не указан ни в одной продаже: отметьте его в наработке. ') +
+  if (won.length) h += '<div class="hint" style="margin-top:8px">' + (P.kn ? 'Пакеты: ' + PACKS.map(p => [p === 'Другой' ? 'другой' : p, won.filter(x => x.pack === p).length]).filter(a => a[1]).map(a => a.join(' ')).join(' · ') + (P.kn < won.length ? ' · не указан ' + (won.length - P.kn) : '') + '. ' : 'Пакет пока не указан ни в одной продаже: отметьте его в наработке. ') +
     'Неделя — как в целевом графике. Жёлтым — чек ниже среднего по группе больше чем на 15%.</div>';
   return h + '</div>';
 }
