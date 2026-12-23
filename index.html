@@ -533,6 +533,14 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px}
 #sport .planbox .help .err{color:var(--red)}
 #sport .planbox .tools .pri{width:auto;flex:1;padding:12px}
 #sport .row .hint .pl{color:var(--ink);font-weight:600}
+#sport .hint .pv{margin:2px 0 8px;font-size:13px}
+#sport .hint .pv b{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+#sport .hint .pv i{font:600 15px/1 Inter,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:8px;padding:6px 8px}
+#sport .hint .adv{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:9px 10px 9px 12px;border-radius:12px;font:600 14px/1.35 Inter,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#sport .hint .adv.up{background:rgba(46,204,113,.18)}
+#sport .hint .adv.down{background:rgba(255,170,40,.18)}
+#sport .hint .adv small{display:block;font-weight:400;font-size:12px;margin-top:3px;opacity:.8}
+#sport .hint .setw{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font:600 13px Inter,sans-serif;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1072,7 +1080,8 @@ function fmtSets(sets){const g=[];for(const s of sets){const k=(s.w?num(s.w)+'×
 const vol=sets=>sets.reduce((a,s)=>a+s.w*(s.r||0),0);
 const e1=s=>s.w&&s.r?s.w*(1+Math.min(s.r,15)/30):0;
 const sorted=()=>[...S.w].sort((a,b)=>b.d.localeCompare(a.d));
-function sessions(name){const out=[];for(const w of [...S.w].sort((a,b)=>a.d.localeCompare(b.d)))for(const [n,s] of w.e)if(n===name){const sets=parse(s).sets;if(!sets.length)continue;const top=Math.max(...sets.map(x=>x.w));const ts=sets.filter(x=>x.w===top).sort((a,b)=>(b.r||0)-(a.r||0))[0];out.push({id:w.id,d:w.d,sets,top,topR:ts.r,vol:vol(sets),e1:Math.max(...sets.map(e1))})}return out}
+const nk=n=>String(n||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();
+function sessions(name){const out=[],key=nk(name);for(const w of [...S.w].sort((a,b)=>a.d.localeCompare(b.d)))for(const [n,s] of w.e)if(nk(n)===key){const sets=parse(s).sets;if(!sets.length)continue;const top=Math.max(...sets.map(x=>x.w));const ts=sets.filter(x=>x.w===top).sort((a,b)=>(b.r||0)-(a.r||0))[0];out.push({id:w.id,d:w.d,sets,top,topR:ts.r,vol:vol(sets),e1:Math.max(...sets.map(e1))})}return out}
 function exNames(){const c={};for(const w of S.w)for(const [n] of w.e)c[n]=(c[n]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b,'ru'))}
 
 function renderKpi(){const ws=sorted(),t=dd(today());const m30=ws.filter(w=>(t-dd(w.d))/864e5<30).length;const last=ws[0];const gap=last?Math.round((t-dd(last.d))/864e5):null;
@@ -1094,8 +1103,24 @@ function hint(row){row.classList.remove('isPR');const n=row.querySelector('.nm')
  if(p.errs.length)out.push(`<span class="err">${esc(p.errs.join(', '))}</span>`);
  if(p.sets.length){out.push(`${p.sets.length} подх. · ${fmtKg(vol(p.sets))} кг`);const prev=sessions(n).filter(x=>x.d!==$('#fd').value);const best=prev.length?Math.max(...prev.map(x=>x.top)):0;const top=Math.max(...p.sets.map(x=>x.w));if(prev.length&&top>best){out.push('<span class="pr">рекорд веса!</span>');row.classList.add('isPR')}}
  {const pt=planTarget(n);if(pt)out.push('<span class="pl">план: '+esc(pt)+'</span>')}
- const last=sessions(n).filter(x=>x.d<($('#fd').value||'9'));if(last.length){const l=last[last.length-1];out.push(`прошлый раз ${fd(l.d)}: ${esc(fmtSets(l.sets))}`)}
- h.innerHTML=out.join(' · ')}
+ const last=n?sessions(n).filter(x=>x.d<($('#fd').value||'9')):[];let pv='',ad='';
+ if(last.length){const l=last[last.length-1];pv=`<div class="pv"><span>Прошлый раз, ${fd(l.d)}</span><b>${l.sets.map(x=>`<i>${x.w?num(x.w)+'×':''}${x.r==null?'макс':x.r}</i>`).join('')}</b></div>`;
+  const a=editId?null:advice(n,last,$('#fd').value||today());if(a){const cur=p.sets.length?Math.max(...p.sets.map(x=>x.w)):0;
+   ad=`<div class="adv ${a.k}"><span>${esc(a.t)}${a.back?'<small>Только если поясница не болит. Болит — не прибавляй.</small>':''}</span>${a.w&&a.w!==cur?`<button type="button" class="setw" data-w="${a.w}">Поставить ${num(a.w)}</button>`:''}</div>`}}
+ h.innerHTML=pv+ad+out.join(' · ')}
+/* подсказка по весу: двойная прогрессия по диапазону повторов из плана */
+function wStep(ss){const w=[...new Set(ss.flatMap(x=>x.sets.map(y=>y.w)).filter(Boolean))].sort((a,b)=>a-b);let m=0;for(let i=1;i<w.length;i++){const g=+(w[i]-w[i-1]).toFixed(2);if(g>=1&&g<=5&&(!m||g<m))m=g}return m||2.5}
+function advice(n,ss,d){const e=planEx(n);if(!e||/сек|мин/i.test(e.x||''))return null;const [lo,h0]=String(e.r).split('–').map(Number);const hi=h0||lo;if(!lo)return null;
+ const l=ss[ss.length-1],prev=ss[ss.length-2];const work=x=>x.sets.filter(y=>y.w===x.top);const W=work(l),goal=`${e.s}×${hi}`,kg=num(l.top)+' кг';
+ if(W.some(y=>y.r==null))return{k:'hold',t:'Запиши повторы числом — тогда подскажу вес'};
+ const gap=Math.round((dd(d)-dd(l.d))/864e5);const back=/присед|станов|румын|тяг.*наклон|гиперэкст|гуд.?морнинг/i.test(n);
+ if(!l.top)return W.length>=e.s&&W.every(y=>y.r>=hi)?{k:'up',back,t:`${goal} сделано — добавь отягощение или по 1–2 повтора`}:{k:'hold',t:`Цель — ${goal}, потом усложняем`};
+ if(gap>21)return{k:'hold',w:l.top,t:`Перерыв ${gap} дн. — начни с ${kg}, не прибавляй`};
+ const st=back?Math.min(2.5,wStep(ss)):wStep(ss);
+ if(W.length>=e.s&&W.every(y=>y.r>=hi)){const w=+(l.top+st).toFixed(2);return{k:'up',back,w,t:`Пора прибавить: ${num(w)} кг (+${num(st)})`}}
+ const fail=x=>{const a=work(x);return a.filter(y=>y.r!=null&&y.r<lo).length*2>=a.length};
+ if(prev&&prev.top===l.top&&fail(l)&&fail(prev)){const w=+(l.top-Math.max(st,Math.round(l.top*.05/st)*st)).toFixed(2);if(w>0)return{k:'down',w,t:`Два раза не дотянул до ${lo} повторов — сбрось до ${num(w)} кг`}}
+ return{k:'hold',w:l.top,t:`Оставь ${kg}. Прибавим после ${goal}`}}
 function collect(){return $$('#rows .row').map(r=>[r.querySelector('.nm').value.trim(),rowStr(r).str]).filter(([n,s])=>n||s)}
 function saveDraft(){try{localStorage.setItem(DK,JSON.stringify({id:editId,d:$('#fd').value,t:$('#ft').value,n:$('#fn').value,f:$('#ff').value,e:collect()}))}catch(e){}}
 function loadForm(w){editId=w.id||null;$('#fd').value=w.d||today();$('#ft').value=w.t||'';$('#fn').value=w.n||'';setFeel(w.f||'');setRows(w.e||[]);renderTypeChips();$('#save').textContent=editId?'Сохранить изменения':'Сохранить тренировку'}
@@ -1194,6 +1219,7 @@ function route(){const h=location.hash.slice(1);if(!h.startsWith('sport'))return
 $('#rows').addEventListener('input',e=>{const r=e.target.closest('.row');if(r)hint(r);saveDraft()});
 $('#rows').addEventListener('click',e=>{const t=e.target,row=t.closest('.row');if(!row)return;
  if(t.classList.contains('x')){row.remove();if(!$('#rows .row'))setRows([]);saveDraft()}
+ else if(t.classList.contains('setw')){const v=t.dataset.w,ws=[...row.querySelectorAll('.ln:not(.done) .lw')],val=i=>+i.value.replace(',','.')||0,mx=Math.max(0,...ws.map(val));ws.forEach(i=>{if(val(i)===mx||!i.value)i.value=v});hint(row);saveDraft()}
  else if(t.classList.contains('addset')){const ls=row.querySelectorAll('.ln'),l=ls[ls.length-1];const v=l?[...l.querySelectorAll('input')].map(i=>i.value):['','',''];row.querySelector('.lines').insertAdjacentHTML('beforeend',lineHtml(v[0],v[1],''));const ni=row.querySelector('.ln:last-child .lr');ni&&ni.focus();hint(row);saveDraft()}
  else if(t.classList.contains('dl')){const ls=row.querySelectorAll('.ln');if(ls.length>1)t.closest('.ln').remove();else ls[0].querySelectorAll('input').forEach(i=>i.value='');hint(row);saveDraft()}});
 $('#add').onclick=()=>{$('#rows').insertAdjacentHTML('beforeend',rowHtml());$('#rows .row:last-child .nm').focus()};
@@ -1237,7 +1263,8 @@ function planParse(txt){const days=[];let cur=null;const bad=[];
 const dayT=d=>/^(день|тренировка)/i.test(d.name)?d.name:'День '+d.name;
 function planActive(){const p=S.plan;if(!p||!p.days||!p.days.length)return null;const t=today();if(p.from&&t<p.from)return null;if(p.to&&t>p.to)return null;return p}
 function planDay(t){const p=planActive();return p&&p.days.find(x=>dayT(x)===t)||null}
-function planTarget(n){const d=planDay(($('#ft').value||'').trim());const e=d&&d.ex.find(x=>x.n.toLowerCase()===String(n).toLowerCase());return e?`${e.s}×${e.r}${e.x?' '+e.x:''}`:''}
+function planEx(n){const d=planDay(($('#ft').value||'').trim());return d&&d.ex.find(x=>nk(x.n)===nk(n))||null}
+function planTarget(n){const e=planEx(n);return e?`${e.s}×${e.r}${e.x?' '+e.x:''}`:''}
 function nextType(){const p=planActive();if(!p)return nextType0();const names=p.days.map(dayT);const l=sorted().find(w=>names.includes(w.t));const i=l?names.indexOf(l.t):-1;return names[(i+1)%names.length]}
 function templateFor(t){const d=planDay(t);if(!d)return templateFor0(t);
  return{d:today(),t,n:'',e:d.ex.map(x=>{const ss=sessions(x.n);const lw=ss.length?ss[ss.length-1].top:0;const r=parseInt(x.r)||0;return [x.n,`${lw||0}x${r||'м'}${x.s>1?'*'+x.s:''}`]})}}
