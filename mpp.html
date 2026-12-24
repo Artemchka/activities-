@@ -1825,8 +1825,9 @@ function leadsBoardHtml(d, st) {
   };
   // Сверху: строка итогов, поиск, чипы-фильтры (статус и МПП) и сразу список компаний по сроку решения
   let h = '<div class="card lbsum"><span><b>' + open.length + '</b> в работе</span><span>объём <b>' + mK(sv(open)) + '</b></span><span>опл <b>' + mK(sp(open)) + '</b></span></div>';
-  h += '<div class="lbq"><input id="lbQ" type="search" placeholder="Поиск по компании" autocomplete="off" value="' + esc(S.lbQ || '') + '">' +
-    (m === TODAY.slice(0, 7) ? '<button class="btn ghost" id="lbAdd">+ Наработка</button>' : '') + '</div>';
+  // свой поиск убран: сверху «Клиентов» общий поиск по наработкам и лидам
+  if (m === TODAY.slice(0, 7)) h += '<div class="lbq"><button class="btn ghost" id="lbAdd">+ Наработка</button></div>';
+  S.lbQ = '';
   const G = leadGroups(d), byM = a => S.lbM ? a.filter(x => x.id === S.lbM) : a;
   const CH = [[null, 'В работе', open], ['late', 'Просрочено', G.late], ['today', 'Сегодня', G.today], ['week', '7 дней', G.week], ['nod', 'Без даты', G.nod], ['moved', 'Перенос', G.moved], ['yes', 'Согласие', yes], ['no', 'Отказ', no]];
   h += '<div class="lchips">' + CH.map(c => '<button class="lchip' + ((S.lbF || null) === c[0] ? ' on' : '') + (c[0] === 'late' && byM(c[2]).length ? ' red' : '') + '" data-lbf="' + (c[0] || '') + '">' + c[1] + ' <b>' + byM(c[2]).length + '</b></button>').join('') + '</div>';
