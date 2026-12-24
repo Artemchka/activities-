@@ -2124,7 +2124,7 @@ function inbBoardHtml(d) {
   const Q = Qall.filter(id => !awayOf(id)), Qoff = Qall.filter(id => awayOf(id)).map(id => ({ id, k: awayOf(id) }));
   if (Qall.length) h += inbQueueCard(d, Q, Qoff);
   h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost hidsh" id="inbShare">Воронка в бот</button></div>';
-  h += '<div class="lbq"><input id="inbQ" type="search" placeholder="Поиск: компания, имя, телефон" autocomplete="off" value="' + esc(S.inbQ || '') + '"></div>';
+  // свой поиск по лидам убран: сверху «Клиентов» общий поиск по наработкам и лидам
   // «По МПП»: месяц (все лиды месяца, вкл. нераспределённые и РГП) или всё время (с первого лида); % — встреча из лидов с итогом
   const per = S.inbPer === 'all' ? 'all' : 'mon', C = d.inbConv || {};
   const decOf = a => a.filter(x => x.st !== 'новый' && x.st !== 'ндз').length;
