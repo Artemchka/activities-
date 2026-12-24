@@ -1158,9 +1158,10 @@ function newcPicker(d, date, id) {
     const company = g('company'); if (!company) { toast('Введите название компании'); return; }
     const vol = g('vol') === '' ? 0 : parseNum(g('vol')), pay = g('pay') === '' ? 0 : parseNum(g('pay'));
     if (isNaN(vol) || isNaN(pay)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; }
-    const fields = { company, vol, pay }, mt = inbMatchFor(d, company, id, date);
-    const lk = mt && confirm('Похоже, это лид от ' + shortDate(mt.date) + ': «' + (mt.company || mt.phone) + '».\nЗасчитать продажу из этого лида?');
-    send(Object.assign({ fields }, lk ? { inb: mt.iid } : {}), () => { d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, due: '', st: 'согласие', at: date }, fields)]); }, vol, pay);
+    const fields = { company, vol, pay };
+    if (!askDup(d, company, id)) return;
+    const lk = askInbLink(d, company, id, date, 'Засчитать продажу из этого лида?');
+    send(Object.assign({ fields }, lk || {}), () => { d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, due: '', st: 'согласие', at: date }, fields)]); }, vol, pay);
   };
 }
 // «−» у «Новый»: отменяем и согласие по наработке этого дня — созданную в этот же день удаляем, более раннюю возвращаем в работу
@@ -2245,7 +2246,9 @@ async function inbSet(d, x, f) {
   if (x.nar && (f.st === 'без продажи' || f.st === 'отказ')) { const y = (d.leads || []).find(z => z.lid === x.nar); if (y && y.st === 'в работе') { y.st = 'отказ'; y.at = TODAY; } x.narSt = 'отказ'; }
   cachePut(d.month, d); haptic('success'); render();
   busy(1);
+  const askNar = f.st === 'проведена' && wasSt !== 'проведена' && !x.nar && x.id > 0;
   try { const j = await api('inbSet', { month: d.month, iid: x.iid, fields: f }); j._fresh = true; accept(j);
+    if (askNar) setTimeout(() => { const dd = D[d.month] || d, xx = (dd.inb || []).find(z => z.iid === x.iid) || x; if (!xx.nar && confirm('Встреча проведена. Создать наработку «' + (xx.company || xx.phone) + '» для МПП ' + mppNm(dd, xx.id) + '?')) leadForm(dd, xx.id, null, TODAY, { company: xx.company, inb: xx.iid, inbWas: 'проведена' }); }, 350);
     if (card) toast(INB_OPEN.includes(x.st) ? 'Лид сохранён' : 'Лид закрыт: ' + INB_LBL[x.st]); else if ('st' in f) toast(INB_LBL[f.st] + (x.next && INB_OPEN.includes(f.st) ? ' · ' + inbStep(x) + ' ' + shortDate(x.next) : '') + ' · ' + (x.company || x.phone)); else if ('next' in f) toast('Перенесено на ' + shortDate(f.next)); }
   catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
   finally { busy(-1); safeRender(); }
@@ -2685,6 +2688,27 @@ function inbMatchFor(d, company, id, date) {
   return (d.inb || []).filter(x => !x.nar && !['отказ', 'без продажи', 'продажа'].includes(x.st) && (!x.id || x.id === id) && x.date <= date && x.date >= lim && coSame(x.company, company))
     .sort((a, b) => ((b.id === id) - (a.id === id)) || (a.date < b.date ? 1 : -1))[0] || null;
 }
+// похожий лид, записанный на другого МПП (его можно связать и передать МПП наработки)
+function inbMatchOther(d, company, id, date) {
+  const lim = shiftDate(date, -60);
+  return (d.inb || []).filter(x => !x.nar && !['отказ', 'без продажи', 'продажа'].includes(x.st) && x.id > 0 && x.id !== id && x.date <= date && x.date >= lim && coSame(x.company, company))
+    .sort((a, b) => a.date < b.date ? 1 : -1)[0] || null;
+}
+const mppNm = (d, id) => id === 0 ? 'РГП' : mppFirst((d.mpp.find(m => m.id === id) || {}).name || 'МПП');
+// спросить про связь новой наработки с лидом: свой лид → «Связать?», лид другого МПП → «Связать и передать?»
+function askInbLink(d, company, id, date, q) {
+  const mt = inbMatchFor(d, company, id, date);
+  if (mt) return confirm('Похоже, это лид от ' + shortDate(mt.date) + ': «' + (mt.company || mt.phone) + '».\n' + q) ? { inb: mt.iid } : null;
+  const mo = inbMatchOther(d, company, id, date);
+  if (mo) return confirm('Похоже на лид от ' + shortDate(mo.date) + ' «' + (mo.company || mo.phone) + '», он записан на МПП ' + mppNm(d, mo.id) + '.\nСвязать и передать лид МПП ' + mppNm(d, id) + '?') ? { inb: mo.iid, reassign: 1 } : null;
+  return null;
+}
+// дубль: та же компания уже в работе (у этого или другого МПП)
+function askDup(d, company, id, skipLid) {
+  const y = (d.leads || []).filter(z => z.st === 'в работе' && z.lid !== skipLid && coSame(z.company, company)).sort((a, b) => (b.id === id) - (a.id === id))[0];
+  if (!y) return true;
+  return confirm('Похоже на дубль: «' + y.company + '» от ' + shortDate(y.date) + ' уже в работе у ' + (y.id === id ? 'этого МПП' : 'МПП ' + mppNm(d, y.id)) + '.\nВсё равно добавить?');
+}
 const inbOfNar = (d, lid) => (d.inb || []).find(x => x.nar === lid);
 const fromInb = (d, lid) => lid > 0 && ((d.inbNar || []).includes(lid) || !!inbOfNar(d, lid));
 function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — наработка из входящего лида
@@ -2702,16 +2726,17 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>' +
     (isNew ? '' : '<button class="fdel" data-x="2">Удалить наработку</button>') + '</div>';
   if (!isNew && x.lid > 0) {   // откуда наработка: из лида (телефон под рукой) или похожий лид, который можно связать
-    const src = inbOfNar(d, x.lid), mt = src ? null : inbMatchFor(d, x.company, x.id, x.date || TODAY);
+    const src = inbOfNar(d, x.lid), mt = src ? null : inbMatchFor(d, x.company, x.id, x.date || TODAY), mo = src || mt ? null : inbMatchOther(d, x.company, x.id, x.date || TODAY);
     const line = src ? '📥 Из лида от ' + shortDate(src.date) + (src.phone ? ' · <a href="tel:' + esc(telOf(src.phone)) + '">' + esc(fmtPhone(src.phone)) + '</a>' : '') + (src.contact ? ' · ' + esc(src.contact) : '')
-      : mt ? '📥 Похоже на лид от ' + shortDate(mt.date) + ' «' + esc(mt.company || mt.phone) + '» · <a href="#" data-ilink="' + mt.iid + '">Связать</a>' : '';
+      : mt ? '📥 Похоже на лид от ' + shortDate(mt.date) + ' «' + esc(mt.company || mt.phone) + '» · <a href="#" data-ilink="' + mt.iid + '">Связать</a>'
+      : mo ? '📥 Похоже на лид от ' + shortDate(mo.date) + ' «' + esc(mo.company || mo.phone) + '» у МПП ' + esc(mppNm(d, mo.id)) + ' · <a href="#" data-ilink="' + mo.iid + '" data-ire="1">Связать и передать</a>' : '';
     if (line) ov.querySelector('.addh').insertAdjacentHTML('afterend', '<div class="hint inbsrc" style="margin:-4px 0 8px">' + line + '</div>');
   }
   document.body.appendChild(ov);
   const il = ov.querySelector('[data-ilink]');
   if (il) il.onclick = async e => {
     e.preventDefault(); const iid = Number(il.dataset.ilink), box = il.parentNode; box.textContent = '📥 Связываю с лидом…';
-    try { const j = await api('inbLink', { month: d.month, iid, lid: x.lid }); j._fresh = true; accept(j); haptic('success'); box.textContent = '📥 Связано с лидом'; toast('Наработка связана с лидом'); safeRender(); }
+    try { const j = await api('inbLink', { month: d.month, iid, lid: x.lid, reassign: il.dataset.ire ? 1 : 0 }); j._fresh = true; accept(j); haptic('success'); box.textContent = '📥 Связано с лидом'; toast('Наработка связана с лидом'); safeRender(); }
     catch (er) { box.textContent = '📥 Не связалось: ' + er.message; }
   };
   let st = x.st, pack = x.pack || '', sphTouched = !!x.sph;
@@ -2733,13 +2758,14 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     const sv = sphSel.value === '__new' ? g('sphNew') : sphSel.value;
     if (sphSel.value === '__new' && !sv) { toast('Введите название новой сферы'); return; }
     if (sv && (isNew ? sv !== 'Другое' : sv !== sph0 || x.sph)) { if (sv !== (x.sph || '')) fields.sph = sv; }
-    if (isNew && !(opt && opt.inb)) { const mt = inbMatchFor(d, company, id, date); if (mt && confirm('Похоже, это лид от ' + shortDate(mt.date) + ': «' + (mt.company || mt.phone) + '».\nСвязать наработку с этим лидом?')) opt = Object.assign({}, opt, { inb: mt.iid }); }
+    if (isNew && !askDup(d, company, id)) return;
+    if (isNew && !(opt && opt.inb)) { const lk = askInbLink(d, company, id, date, 'Связать наработку с этим лидом?'); if (lk) opt = Object.assign({}, opt, lk); }
     close();
     if (!isNew) { if (st !== x.st) fields.st = st; return leadSave(d, x, fields); }
     d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, st: 'в работе', at: '' }, fields)]);
     cachePut(d.month, d); haptic('success'); render();
     busy(1);
-    try { const j = await api('leadAdd', Object.assign({ month: d.month, date, id, fields }, opt && opt.inb ? { inb: opt.inb } : {})); j._fresh = true; accept(j); toast(opt && opt.inb ? 'Наработка добавлена и связана с лидом' : 'Наработка добавлена'); }
+    try { const j = await api('leadAdd', Object.assign({ month: d.month, date, id, fields }, opt && opt.inb ? { inb: opt.inb, reassign: opt.reassign ? 1 : 0 } : {})); j._fresh = true; accept(j); toast(opt && opt.inb ? 'Наработка добавлена и связана с лидом' : 'Наработка добавлена'); }
     catch (e) { toast('Не сохранилось: ' + e.message); d._fresh = false; load(d.month, true); }
     finally { busy(-1); safeRender(); }
   };
