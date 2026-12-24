@@ -2055,10 +2055,10 @@ function inbAdvice(C, Q) {
   Q.forEach(id => { const r = inbRate(C, id); if (r !== null && r >= r0 + INB_GAP && (!best || r > best.r)) best = { id, r }; });
   return best ? { first: Q[0], r0, best: best.id, rb: best.r } : null;
 }
-function inbQueueCard(d, Q) {
+function inbQueueCard(d, Q, Qoff) {
   const C = d.inbConv || {}, nm = id => esc(mppFirst((d.mpp.find(m => m.id === id) || {}).name || '')), pc = v => Math.round(v * 100) + '%';
   let h = '<div class="card iq"><div class="mpp"><b>Очередь на лиды</b></div><div class="iqrow">' +
-    Q.map((id, i) => { const r = inbRate(C, id); return '<span class="' + (i === 0 ? 'on' : '') + '">' + (i === 0 ? '👉 ' : (i + 1) + '. ') + avHtml(id, 's') + nm(id) + (r !== null ? ' <small>' + pc(r) + '</small>' : '') + '</span>'; }).join('') + '</div><div class="hint tipx" style="margin-top:8px">Процент у имени — в скольких лидах МПП назначил встречу (считаются лиды с итогом, без новых и НДЗ). Первый в очереди получает следующий лид.</div>';
+    Q.map((id, i) => { const r = inbRate(C, id); return '<span class="' + (i === 0 ? 'on' : '') + '">' + (i === 0 ? '👉 ' : (i + 1) + '. ') + avHtml(id, 's') + nm(id) + (r !== null ? ' <small>' + pc(r) + '</small>' : '') + '</span>'; }).join('') + '</div>' + ((Qoff || []).length ? '<div class="hint" style="margin-top:6px">Пропускают очередь: ' + Qoff.map(o => nm(o.id) + (o.k === 'sick' ? ' 🤒 на больничном' : ' 🌴 в отпуске')).join(', ') + '. Место в очереди сохраняется.</div>' : '') + '<div class="hint tipx" style="margin-top:8px">Процент у имени — в скольких лидах МПП назначил встречу (считаются лиды с итогом, без новых и НДЗ). Первый в очереди получает следующий лид.</div>';
   const a = inbAdvice(C, Q);
   if (a) h += '<div class="iqadv">💡 По очереди <b>' + nm(a.first) + '</b>, но встречу из лида назначает в ' + pc(a.r0) + ' случаев. <b>' + nm(a.best) + '</b> — в ' + pc(a.rb) + '. Важный лид можно отдать вне очереди — кому отдадите, тот и уйдёт в конец.</div>';
   else {
@@ -2076,8 +2076,11 @@ function inbBoardHtml(d) {
     (s.fresh || s.free ? '<div class="hint" style="margin-top:8px">' + [s.fresh ? '<span class="ihf' + (S.inbF === 'mfresh' ? ' on' : '') + '" data-ihf="mfresh">не обработано: ' + s.fresh + '</span>' : '', s.free ? '<span class="ihf' + (S.inbF === 'mfree' ? ' on' : '') + '" data-ihf="mfree">не распределено: ' + s.free + '</span>' : ''].filter(Boolean).join(' · ') + '</div>' : '') +
     '<div class="hint tipx" style="margin-top:6px">Лид из WhatsApp: зажмите сообщение → «Поделиться» → Telegram → бот</div></div>';
   // очередь на лиды: по кругу, первый — следующий получает лид; кто получил — уходит в конец
-  const Q = (d.inbQ || []).filter(id => d.mpp.some(m => m.id === id && m.active));
-  if (Q.length) h += inbQueueCard(d, Q);
+  // кто сегодня в отпуске или на больничном — пропускает очередь, место за ним сохраняется
+  const awayOf = id => { const v = (d.vacations || []).filter(x => x.mppId === id && x.from <= TODAY && TODAY <= x.to); return v.length ? (v.some(x => (x.kind || 'vac') === 'vac') ? 'vac' : 'sick') : ''; };
+  const Qall = (d.inbQ || []).filter(id => d.mpp.some(m => m.id === id && m.active));
+  const Q = Qall.filter(id => !awayOf(id)), Qoff = Qall.filter(id => awayOf(id)).map(id => ({ id, k: awayOf(id) }));
+  if (Qall.length) h += inbQueueCard(d, Q, Qoff);
   h += '<div class="lbq"><button class="btn ghost" id="inbAdd">+ Лид из текста</button><button class="btn ghost hidsh" id="inbShare">Воронка в бот</button></div>';
   h += '<div class="lbq"><input id="inbQ" type="search" placeholder="Поиск: компания, имя, телефон" autocomplete="off" value="' + esc(S.inbQ || '') + '"></div>';
   // «По МПП»: месяц (все лиды месяца, вкл. нераспределённые и РГП) или всё время (с первого лида); % — встреча из лидов с итогом
