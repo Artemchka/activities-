@@ -808,7 +808,7 @@ function renderFact() {
   const nowMin = (() => { const p = nowHM().split(':').map(Number); return p[0] * 60 + p[1]; })();
   if (S.dmDate !== date) { S.dmDate = date; S.dm = date === TODAY && nowMin < 13 * 60 ? 'plan' : 'fact'; }
   const isPlan = S.dm === 'plan';
-  h += '<div class="fseg dmode"><button data-dm="plan" class="' + (isPlan ? 'on' : '') + '">Вношу план дня</button><button data-dm="fact" class="' + (isPlan ? '' : 'on') + '">Вношу факт</button></div>';
+  h += '<div class="fseg dmode"><button data-dm="plan" class="' + (isPlan ? 'on' : '') + '">План</button><button data-dm="fact" class="' + (isPlan ? '' : 'on') + '">Факт</button></div>';
   if (list.length) h += '<div class="card dtab"><div class="dhd"><span>МПП · встречи из Dialogic</span><span>Объём</span><span>Оплаты</span></div>';
   list.forEach(m => {
     const f = facts[m.id], e = dr[m.id], p = d.plans[m.id], c = custom[m.id], pe = dpr[m.id];
@@ -849,10 +849,10 @@ function renderFact() {
         (open ? '' : hid('meet') + hid('pps')) + cellIn('vol') + cellIn('pay') + '</div></div>';
     if (open) {
       h += '<div class="dext">' +
-        '<div class="ncrow dpo"><span>Полевое обучение</span><button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '">' + (poOn ? '✓ ' : '') + 'ПО</button></div>' +
+        (isPlan ? '' : '<div class="ncrow dpo"><span>Полевое обучение</span><button class="po' + (poOn ? ' on' : '') + '" data-id="' + m.id + '">' + (poOn ? '✓ ' : '') + 'ПО</button></div>' +
         (poOn ? '<div class="ponote"><span>ПО:</span><input data-po="' + m.id + '" placeholder="что разбирали? (необязательно)" value="' + esc(poRec.note || '') + '" maxlength="300" autocomplete="off"></div>' : '') +
         '<div class="ncrow' + (nc ? ' on' : '') + '"><span>Новый</span><div class="ncctl">' +
-          '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать"' + (nc ? '' : ' disabled') + '>−</button><b>' + nc + '</b><button class="ncp" data-id="' + m.id + '" aria-label="Продажа новому клиенту">+</button></div></div>' +
+          '<button class="ncm" data-id="' + m.id + '" aria-label="Убрать"' + (nc ? '' : ' disabled') + '>−</button><b>' + nc + '</b><button class="ncp" data-id="' + m.id + '" aria-label="Продажа новому клиенту">+</button></div></div>') +
         (isPlan ? decPlanHtml(d, m.id, date) : (() => { const ld = leadsOf(d, m.id).filter(x => x.date === date), n = ld.length;
           return '<div class="ncrow ldrow' + (n ? ' on' : '') + '"><span>Наработки' + (n ? ' <small>' + ld.map(x => esc(x.company)).join(', ') + '</small>' : '') + '</span><div class="ncctl">' +
             '<button class="ldm" data-id="' + m.id + '" aria-label="Убрать последнюю"' + (n ? '' : ' disabled') + '>−</button><b>' + n + '</b><button class="ldp" data-id="' + m.id + '" aria-label="Добавить наработку">+</button></div></div>'; })()) +
@@ -866,7 +866,7 @@ function renderFact() {
   if (list.length) {
     const tc = (f2, p2) => '<span' + (p2 > 0 && f2 >= p2 ? ' class="ok"' : '') + '>' + mK(isPlan ? p2 : f2) + '<small>' + (isPlan ? 'факт ' + mK(f2) : 'из ' + mK(p2)) + '</small></span>';
     h += '<div class="dtot"><span>Группа<small>встречи: назн ' + fmt(totP.meet) + ' · пров ' + fmt(tot.meet) + '</small></span>' + tc(tot.vol, totP.vol) + tc(tot.pay, totP.pay) + '</div>' +
-      '<div class="hint tipx" style="text-align:center;margin-top:6px">Нажмите на имя — ПО, «Новый», «Наработки», встречи вручную</div></div>';
+      '<div class="hint tipx" style="text-align:center;margin-top:6px">' + (isPlan ? 'Нажмите на имя — решения по наработкам и встречи вручную' : 'Нажмите на имя — ПО, «Новый», «Наработки», встречи вручную') + '</div></div>';
   }
   const gcd = (drafts.gcalls[date] || {})['0'], gc = gcd ? gcd.calls : null;
   const dayNc = (d.newc || []).reduce((s2, c) => s2 + (c.date === date && list.some(m => m.id === c.id) ? num(c.count) : 0), 0);
