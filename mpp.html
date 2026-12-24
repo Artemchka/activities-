@@ -1119,8 +1119,9 @@ function newcPicker(d, date, id) {
     const company = g('company'); if (!company) { toast('Введите название компании'); return; }
     const vol = g('vol') === '' ? 0 : parseNum(g('vol')), pay = g('pay') === '' ? 0 : parseNum(g('pay'));
     if (isNaN(vol) || isNaN(pay)) { toast('Проверьте суммы: можно 250к или 1,5м'); return; }
-    const fields = { company, vol, pay };
-    send({ fields }, () => { d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, due: '', st: 'согласие', at: date }, fields)]); }, vol, pay);
+    const fields = { company, vol, pay }, mt = inbMatchFor(d, company, id, date);
+    const lk = mt && confirm('Похоже, это лид от ' + shortDate(mt.date) + ': «' + (mt.company || mt.phone) + '».\nЗасчитать продажу из этого лида?');
+    send(Object.assign({ fields }, lk ? { inb: mt.iid } : {}), () => { d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, due: '', st: 'согласие', at: date }, fields)]); }, vol, pay);
   };
 }
 // «−» у «Новый»: отменяем и согласие по наработке этого дня — созданную в этот же день удаляем, более раннюю возвращаем в работу
@@ -1670,7 +1671,8 @@ function drawLeads(d, only, FL, q) {
   const openKeys = !FL ? ['late', 'today', 'week', 'later', 'nod'] : G00[FL] ? [FL] : [];
   Object.keys(G00).forEach(k => G0[k] = openKeys.includes(k) ? G00[k].filter(hit) : []);
   const decAll = (d.leads || []).filter(x => x.st !== 'в работе' && x.at && x.at.slice(0, 7) === m && hit(x));
-  const dec = !FL ? decAll : FL === 'yes' ? decAll.filter(x => x.st === 'согласие') : FL === 'no' ? decAll.filter(x => x.st === 'отказ') : [];
+  // в бот без фильтра — только актуальные (в работе); решённые (согласие/отказ) — только если выбран их фильтр
+  const dec = !FL ? [] : FL === 'yes' ? decAll.filter(x => x.st === 'согласие') : FL === 'no' ? decAll.filter(x => x.st === 'отказ') : [];
   const L = [].concat(...Object.values(G0), dec);
   const nm = id => mppFirst((d.mpp.find(x => x.id === id) || {}).name || '#' + id);
   const ids = only ? [only] : [...new Set(d.mpp.filter(x => x.active).map(x => x.id).concat(L.map(x => x.id)))]
@@ -1701,7 +1703,7 @@ function drawLeads(d, only, FL, q) {
   c.fillStyle = T2; c.font = F(800, 22); c.fillText('Наработки · ' + (only ? nm(only) : 'группа') + (FL && LB_FT[FL] ? ' · ' + LB_FT[FL] : '') + (q ? ' · «' + q + '»' : ''), P + 8, 50);
   c.fillStyle = HN; c.font = F(400, 13); c.textAlign = 'right'; c.fillText('на ' + dateLabel(TODAY) + ', ' + WD[utc(TODAY).getUTCDay()], W - P - 8, 50); c.textAlign = 'left';
   const gx = P + 8, gw = W - 2 * P - 16, tw = (gw - 3 * 8) / 4, ty = 70, th = 80;
-  const decY = dec.filter(x => ids.includes(x.id) && x.st === 'согласие');
+  const decY = (FL && FL !== 'yes' ? [] : decAll).filter(x => (only ? x.id === only : true) && x.st === 'согласие');   // итог месяца — даже когда решённые строки скрыты
   [['В работе', String(open.length), plural(open.length, 'компания', 'компании', 'компаний'), T2], ['Потенциал · объём', mK(sv(open)), 'в работе', T2],
    ['Потенциал · оплаты', mK(sp(open)), 'в работе', T2], ['Просрочено', String(late.length), late.length ? mK(sv(late)) : 'нет', late.length ? R : T2]].forEach(([l, v, sub, col], i) => {
     const x = gx + i * (tw + 8);
@@ -1878,7 +1880,7 @@ function leadsListHtml(d) {
     h += '<div class="lgrp' + (k === 'late' ? ' red' : '') + '">' + T[k] + ' · ' + a.length + (a.some(x => num(x.vol)) ? ' · ' + mK(a.reduce((s, x) => s + num(x.vol), 0)) : '') + '</div>';
     a.forEach(x => {
       const done = x.st !== 'в работе';
-      h += '<div class="lead' + (done ? ' ldone' : '') + '" data-blid="' + x.lid + '"><div class="lt"><b>' + esc(x.company) + '</b><span class="hint">' + nm(x.id) + '</span></div>' +
+      h += '<div class="lead' + (done ? ' ldone' : '') + '" data-blid="' + x.lid + '"><div class="lt"><b>' + (fromInb(d, x.lid) ? '📥 ' : '') + esc(x.company) + '</b><span class="hint">' + nm(x.id) + '</span></div>' +
         '<div class="ls"><span>' + (num(x.vol) ? 'объём ' + mK(x.vol) : 'объём —') + ' · ' + (num(x.pay) ? 'опл ' + mK(x.pay) : 'опл —') + '</span>' +
         (done ? '<span class="lst k-' + (x.st === 'согласие' ? 'yes' : 'no') + '">' + x.st + (x.at ? ' ' + shortDate(x.at.slice(0, 10)) : '') + '</span>'
           : x.due ? '<span class="' + (x.due < TODAY ? 'late' : '') + '">' + movTag(x) + (x.due === TODAY ? 'сегодня' : 'решение ' + shortDate(x.due)) + '</span>' : '<span class="hint">без даты</span>') + '</div>' +
@@ -2362,6 +2364,39 @@ function drawInb(d) {
   });
   return cv;
 }
+// Общий поиск в «Клиентах»: наработки и лиды по названию или цифрам телефона (у наработки — телефон связанного лида)
+function cliSearchFind(d, q) {
+  const t = q.trim().toLowerCase(), dg = t.replace(/\D/g, ''), byPh = dg.length >= 4 && dg.length >= t.replace(/[\s()+-]/g, '').length - 1;
+  if (t.length < 2) return [];
+  const srcs = [d].concat(Object.values(D).filter(x => x && x !== d && x.month)), seenL = new Set(), seenI = new Set(), out = [];
+  const dq = dg.replace(/^8/, '7'), hitCo = c => !byPh && normCo(c).includes(normCo(t)), hitPh = p => byPh && String(p || '').replace(/\D/g, '').replace(/^8/, '7').includes(dq);
+  srcs.forEach(dd => {
+    (dd.leads || []).forEach(x => { if (x.lid > 0 && seenL.has(x.lid)) return; const li = inbOfNar(dd, x.lid); if (hitCo(x.company) || (li && hitPh(li.phone))) { seenL.add(x.lid); out.push({ k: 'nar', x, dd }); } });
+    (dd.inb || []).forEach(x => { if (seenI.has(x.iid)) return; if (hitCo(x.company) || hitCo(x.contact) || hitPh(x.phone)) { seenI.add(x.iid); out.push({ k: 'inb', x, dd }); } });
+  });
+  return out.sort((a, b) => (b.x.date || '') < (a.x.date || '') ? -1 : 1).slice(0, 30);
+}
+function cliSearchHtml(d) {
+  const q = (S.cliQ || '').trim(); if (q.length < 2) return '';
+  const R = cliSearchFind(d, q), nm = id => id === 0 ? 'РГП' : id ? esc(mppFirst((d.mpp.find(m => m.id === id) || {}).name || '')) : 'без МПП';
+  if (!R.length) return '<div class="card"><div class="hint">Ничего не нашлось по «' + esc(q) + '»</div></div>';
+  return '<div class="card"><div class="mpp"><b>Найдено: ' + R.length + '</b><a href="#" class="hint" id="cliQx">очистить</a></div>' + R.map((o, i) => {
+    const x = o.x, isN = o.k === 'nar';
+    const st = isN ? x.st + (x.st === 'в работе' && x.due ? ' · решение ' + shortDate(x.due) : x.at ? ' ' + shortDate(x.at.slice(0, 10)) : '') : (x.st || 'новый');
+    const sub = isN ? [num(x.vol) ? 'объём ' + mK(x.vol) : '', num(x.pay) ? 'опл ' + mK(x.pay) : ''].filter(Boolean).join(' · ') : [x.phone ? fmtPhone(x.phone) : '', x.contact || ''].filter(Boolean).map(esc).join(' · ');
+    return '<div class="fres" data-cres="' + i + '" style="cursor:pointer"><div><b>' + (isN ? '📁 ' : '📥 ') + esc(x.company || x.phone || '—') + '</b><small>' + (isN ? 'Наработка' : 'Лид') + ' · ' + nm(x.id) + ' · ' + shortDate(x.date) + (sub ? ' · ' + sub : '') + '</small></div><span class="hint" style="white-space:nowrap">' + esc(st) + '</span></div>';
+  }).join('') + '</div>';
+}
+function bindCliSearch(d) {
+  const inp = $('#cliQ'), box = $('#cliRes'); if (!inp || !box) return;
+  const bindRes = () => {
+    const R = cliSearchFind(d, S.cliQ || '');
+    box.querySelectorAll('[data-cres]').forEach(el => el.onclick = () => { const o = R[Number(el.dataset.cres)]; if (!o) return; if (o.k === 'nar') leadForm(o.dd, o.x.id, o.x, o.x.date); else inbCardForm(o.dd, o.x); });
+    const x = $('#cliQx'); if (x) x.onclick = e => { e.preventDefault(); S.cliQ = ''; inp.value = ''; box.innerHTML = ''; };
+  };
+  inp.oninput = () => { S.cliQ = inp.value; box.innerHTML = cliSearchHtml(d); bindRes(); };
+  bindRes();
+}
 function renderReport() {
   const month = S.repMonth;
   const d = needData(month); if (!d) return;
@@ -2374,10 +2409,12 @@ function renderReport() {
   const CLI_N = 2;
   const isCli = S.repSeg === 'leads' || S.repSeg === 'inb';
   if (isCli) S.cliSeg = S.repSeg; else S.sumSeg = S.repSeg;
+  // «Клиенты»: общий поиск по названию или телефону — сразу по наработкам и лидам (все загруженные месяцы)
+  if (isCli) h += '<div class="lbq csq"><input id="cliQ" type="search" placeholder="Поиск клиента: название или телефон" autocomplete="off" value="' + esc(S.cliQ || '') + '"></div><div id="cliRes">' + cliSearchHtml(d) + '</div>';
   h += '<div class="fseg rseg' + ((isCli ? CLI_N : 2) === 2 ? ' two' : '') + '">' + (isCli ? [['leads', 'Наработки'], ['inb', 'Лиды']] : [['sum', 'Итоги'], ['ai', 'Анализ']]).map(([k, t]) => '<button data-rseg="' + k + '" class="' + (S.repSeg === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
-  if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); return; }
-  if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); return; }
+  if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); bindCliSearch(d); return; }
+  if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); bindCliSearch(d); return; }
   // «Анализ»: где расти — воронка, «Что если», сферы и всё от ИИ (свободный вопрос, разбор группы)
   if (S.repSeg === 'ai') {
     $('#app').innerHTML = h + (st.rows.length ? fold('funnel', funnelBlock(d, st)) + fold('wif', whatIfCard(d, st)) + fold('sph', sphereCard(d, st)) + askCardHtml() + fold('ai', aiCardHtml('group', null)) : noTeam());
@@ -2391,7 +2428,7 @@ function renderReport() {
   // «Итоги» — как идёт месяц: дашборд → «Сегодня» → рейтинг; разбор (воронка, «Что если», сферы) — во вкладке «Анализ»
   h += fold('dash', groupCard(st.total, st, d)) + '<button class="btn ghost hidsh" id="share" style="margin:0 0 10px">Отчёт</button>' +
     (st.isCurrent ? fold('today', needCard(d, st)) : '') +
-    fold('rate', ratingCard(d, st));
+    fold('rate', ratingCard(d, st)) + fold('finb', inbSalesCard(d, st));
 
   // Менеджеры с планом уже есть в рейтинге (имя открывает профиль), отдельной карточкой — только те, у кого плана нет (например, РГП)
   st.rows.filter(r => !r.hasPlan || st.rows.filter(x => x.hasPlan).length < 2).forEach(r => h += mppCard(r, st, d));
@@ -2599,6 +2636,16 @@ async function leadDel(d, x) {
 // Пакет продажи: видно, кто продаёт Лайт вместо Старта
 const PACKS = ['Лайт', 'Старт', 'СМ', 'ВВ', 'Другой'];
 const PACK_FULL = { 'СМ': 'Стандарт Медиа', 'ВВ': 'Всё включено' };
+// ===== Наработки ↔ лиды: похожий лид по названию (тот же МПП или без МПП, за 60 дней до наработки, ещё не закрыт и не связан) =====
+const normCo = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[«»"'`.,()!?:;#№-]/g, ' ').replace(/(^|\s)(тоо|ип|ао|ооо|llp|too)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+const coSame = (a, b) => { const x = normCo(a), y = normCo(b); return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x)))); };
+function inbMatchFor(d, company, id, date) {
+  const lim = shiftDate(date, -60);
+  return (d.inb || []).filter(x => !x.nar && !['отказ', 'без продажи', 'продажа'].includes(x.st) && (!x.id || x.id === id) && x.date <= date && x.date >= lim && coSame(x.company, company))
+    .sort((a, b) => ((b.id === id) - (a.id === id)) || (a.date < b.date ? 1 : -1))[0] || null;
+}
+const inbOfNar = (d, lid) => (d.inb || []).find(x => x.nar === lid);
+const fromInb = (d, lid) => lid > 0 && ((d.inbNar || []).includes(lid) || !!inbOfNar(d, lid));
 function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — наработка из входящего лида
   const isNew = !x, m = d.mpp.find(y => y.id === id);
   x = x || { company: (opt && opt.company) || '', vol: '', pay: '', due: '', st: 'в работе' };
@@ -2613,7 +2660,19 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     (isNew ? '' : '<label>Итог</label><div class="fst">' + ['в работе', 'согласие', 'отказ'].map(s => '<button data-s="' + s + '" class="' + (x.st === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>') +
     '<div class="addbtns" style="margin-top:16px"><button class="btn out" data-x="0">Отмена</button><button class="btn" data-x="1">' + (isNew ? 'Добавить' : 'Сохранить') + '</button></div>' +
     (isNew ? '' : '<button class="fdel" data-x="2">Удалить наработку</button>') + '</div>';
+  if (!isNew && x.lid > 0) {   // откуда наработка: из лида (телефон под рукой) или похожий лид, который можно связать
+    const src = inbOfNar(d, x.lid), mt = src ? null : inbMatchFor(d, x.company, x.id, x.date || TODAY);
+    const line = src ? '📥 Из лида от ' + shortDate(src.date) + (src.phone ? ' · <a href="tel:' + esc(telOf(src.phone)) + '">' + esc(fmtPhone(src.phone)) + '</a>' : '') + (src.contact ? ' · ' + esc(src.contact) : '')
+      : mt ? '📥 Похоже на лид от ' + shortDate(mt.date) + ' «' + esc(mt.company || mt.phone) + '» · <a href="#" data-ilink="' + mt.iid + '">Связать</a>' : '';
+    if (line) ov.querySelector('.addh').insertAdjacentHTML('afterend', '<div class="hint inbsrc" style="margin:-4px 0 8px">' + line + '</div>');
+  }
   document.body.appendChild(ov);
+  const il = ov.querySelector('[data-ilink]');
+  if (il) il.onclick = async e => {
+    e.preventDefault(); const iid = Number(il.dataset.ilink), box = il.parentNode; box.textContent = '📥 Связываю с лидом…';
+    try { const j = await api('inbLink', { month: d.month, iid, lid: x.lid }); j._fresh = true; accept(j); haptic('success'); box.textContent = '📥 Связано с лидом'; toast('Наработка связана с лидом'); safeRender(); }
+    catch (er) { box.textContent = '📥 Не связалось: ' + er.message; }
+  };
   let st = x.st, pack = x.pack || '', sphTouched = !!x.sph;
   const sphSel = ov.querySelector('[data-f="sph"]'), sphNew = ov.querySelector('.sfnew'), sph0 = sphOf(x);
   sphSel.onchange = () => { sphTouched = true; sphNew.hidden = sphSel.value !== '__new'; if (!sphNew.hidden) sphNew.querySelector('input').focus(); };
@@ -2633,6 +2692,7 @@ function leadForm(d, id, x, date, opt) {   // opt: { company, inb } — нара
     const sv = sphSel.value === '__new' ? g('sphNew') : sphSel.value;
     if (sphSel.value === '__new' && !sv) { toast('Введите название новой сферы'); return; }
     if (sv && (isNew ? sv !== 'Другое' : sv !== sph0 || x.sph)) { if (sv !== (x.sph || '')) fields.sph = sv; }
+    if (isNew && !(opt && opt.inb)) { const mt = inbMatchFor(d, company, id, date); if (mt && confirm('Похоже, это лид от ' + shortDate(mt.date) + ': «' + (mt.company || mt.phone) + '».\nСвязать наработку с этим лидом?')) opt = Object.assign({}, opt, { inb: mt.iid }); }
     close();
     if (!isNew) { if (st !== x.st) fields.st = st; return leadSave(d, x, fields); }
     d.leads = (d.leads || []).concat([Object.assign({ lid: -Date.now(), date, id, st: 'в работе', at: '' }, fields)]);
@@ -3173,6 +3233,29 @@ function funnelWithCheck(d, st) {
   const body = '<div class="ckin"><div class="flbl">Средний чек · новые продажи</div>' + c.slice(i, c.lastIndexOf('</div>')) + '</div>';
   const k = f.indexOf('<button class="btn ghost hidsh" id="shFunnel"');
   return k > 0 ? f.slice(0, k) + body + f.slice(k) : f.slice(0, f.lastIndexOf('</div>')) + body + '</div>';
+}
+// Сколько денег приносят лиды: продажи месяца из наработок, выросших из лидов, против своих наработок; по МПП
+function inbSalesCard(d, st) {
+  const ids = st.rows.map(r => r.id), m = d.month;
+  const won = (d.leads || []).filter(x => x.st === 'согласие' && x.at && x.at.slice(0, 7) === m && ids.includes(x.id));
+  const fl = won.filter(x => fromInb(d, x.lid)), own = won.filter(x => !fromInb(d, x.lid));
+  const nIn = (d.inb || []).filter(x => x.date.slice(0, 7) === m).length;
+  if (!nIn && !fl.length) return '';
+  const sum = (a, k) => a.reduce((t, x) => t + num(x[k]), 0), chk = a => { const v = a.filter(x => num(x.vol) > 0); return v.length ? sum(v, 'vol') / v.length : null; };
+  const cL = chk(fl), cO = chk(own);
+  let h = '<div class="card"><div class="mpp"><b>Продажи из лидов</b><span class="hint">' + monthLabel(m).toLowerCase() + '</span></div>' +
+    '<div class="ifun"><div><span>Продаж</span><b>' + fl.length + '</b><i>из ' + nIn + ' ' + plural(nIn, 'лида', 'лидов', 'лидов') + '</i></div>' +
+    '<div><span>Объём</span><b>' + (fl.length ? mK(sum(fl, 'vol')) : '—') + '</b><i>' + (won.length ? pcT(fl.length, won.length) + ' продаж' : '&nbsp;') + '</i></div>' +
+    '<div><span>Оплаты</span><b>' + (fl.length ? mK(sum(fl, 'pay')) : '—') + '</b><i>&nbsp;</i></div></div>' +
+    '<div class="hint" style="margin-top:8px">Средний чек: из лидов <b>' + (cL ? mK(cL) : '—') + '</b> · свои наработки <b>' + (cO ? mK(cO) : '—') + '</b>' +
+    (cL && cO ? ' (' + (cL >= cO ? '+' : '−') + Math.abs(Math.round((cL / cO - 1) * 100)) + '%)' : '') + '</div>';
+  const rows = ids.map(id => { const a = fl.filter(x => x.id === id); return { id, a, n: (d.inb || []).filter(x => x.date.slice(0, 7) === m && x.id === id).length }; }).filter(o => o.a.length || o.n).sort((x, y) => sum(y.a, 'vol') - sum(x.a, 'vol') || y.n - x.n);
+  rows.forEach(o => {
+    const r = st.rows.find(y => y.id === o.id);
+    h += '<div class="fres"><div><b class="nm-link" data-card="' + o.id + '">' + esc(r ? r.name : '') + '</b><small>' + o.n + ' ' + plural(o.n, 'лид', 'лида', 'лидов') + ' → ' + o.a.length + ' ' + plural(o.a.length, 'продажа', 'продажи', 'продаж') +
+      (o.a.length ? ' · чек ' + mK(chk(o.a) || 0) : '') + '</small></div><span>' + (o.a.length ? mK(sum(o.a, 'vol')) : '—') + '</span></div>';
+  });
+  return h + '<div class="hint tipx" style="margin-top:6px">Из лида — наработка, созданная из лида кнопкой «→ Наработка» или связанная с ним. Объём и чек — по наработкам с согласием за месяц.</div></div>';
 }
 function checkCard(d, st) {
   const ids = st.rows.map(r => r.id), won = checkWon(d, ids), g = avgVol(won);
