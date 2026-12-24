@@ -3006,9 +3006,13 @@ setInterval(() => { if (document.visibilityState === 'visible' && (S.tab === 're
 // Подменяем факт объёма и оплат по МПП на цифры сводной (если сводная за этот месяц)
 function applySvod(st, T) {
   if (!T || !T.ok || T.none || !T.rows) return Object.assign({}, st, { svod: T || null });
-  const rows = st.rows.map(r => { const t = T.rows[r.id]; return t ? Object.assign({}, r, { fact: Object.assign({}, r.fact, { vol: Math.round(num(t.vol)), pay: Math.round(num(t.pay)) }) }) : r; });
-  const tf = Object.assign({}, st.total.fact, { vol: rows.reduce((a, r) => a + num(r.fact.vol), 0), pay: rows.reduce((a, r) => a + num(r.fact.pay), 0) });
-  return Object.assign({}, st, { rows, total: Object.assign({}, st.total, { fact: tf }), svod: T });
+  // факт и планы объёма и оплат — из сводной (если в ней есть план), итог группы — сумма строк
+  const rows = st.rows.map(r => { const t = T.rows[r.id]; if (!t) return r;
+    const plan = Object.assign({}, r.plan); if (t.pv != null) plan.vol = Math.round(num(t.pv)); if (t.pp != null) plan.pay = Math.round(num(t.pp));
+    return Object.assign({}, r, { plan, fact: Object.assign({}, r.fact, { vol: Math.round(num(t.vol)), pay: Math.round(num(t.pay)) }) }); });
+  const sum = (k, f) => rows.reduce((a, r) => a + num(r[k][f]), 0);
+  const tf = Object.assign({}, st.total.fact, { vol: sum('fact', 'vol'), pay: sum('fact', 'pay') }), tp = Object.assign({}, st.total.plan, { vol: sum('plan', 'vol'), pay: sum('plan', 'pay') });
+  return Object.assign({}, st, { rows, total: Object.assign({}, st.total, { fact: tf, plan: tp }), svod: T });
 }
 function svSrcHint(st) {
   const T = st.svod;
