@@ -2454,6 +2454,8 @@ function renderReport() {
   const bindSeg = () => document.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { S.repSeg = b.dataset.rseg; try { tg.HapticFeedback.selectionChanged(); } catch (e) {} render(); window.scrollTo(0, 0); });
   if (S.repSeg === 'leads') { $('#app').innerHTML = h + leadsBoardHtml(d, st); bindNav(prevM, nextM); bindSeg(); bindLeadsBoard(d); bindCardLinks(month); bindCliSearch(d); return; }
   if (S.repSeg === 'inb') { $('#app').innerHTML = h + inbBoardHtml(d); bindNav(prevM, nextM); bindSeg(); bindInb(d); bindCliSearch(d); return; }
+  // объём и оплаты — только из сводной: пока она грузится в первый раз, цифр из бота не показываем
+  if (SVT[month] === undefined) { $('#app').innerHTML = h + '<div class="hint svsrc" style="text-align:center">Объём и оплаты: загружаю сводную…</div>' + skelHtml(); bindNav(prevM, nextM); bindSeg(); return; }
   // «Анализ»: где расти — воронка, «Что если», сферы и всё от ИИ (свободный вопрос, разбор группы)
   if (S.repSeg === 'ai') {
     $('#app').innerHTML = h + (st.rows.length ? fold('funnel', funnelBlock(d, st)) + fold('wif', whatIfCard(d, st)) + fold('sph', sphereCard(d, st)) + askCardHtml() + fold('ai', aiCardHtml('group', null)) : noTeam());
@@ -2803,6 +2805,7 @@ function renderCard() {
   const d = needData(month); if (!d) return;
   setSave(null);
   const st = applySvod(stats(d), svTotGet(month)), r = st.rows.find(x => x.id === id);
+  if (SVT[month] === undefined) { $('#app').innerHTML = '<div class="hint svsrc" style="text-align:center;margin-top:12px">Объём и оплаты: загружаю сводную…</div>' + skelHtml(); return; }
   // Переключатель месяцев в профиле: ‹ месяц › (вперёд — не дальше текущего)
   const cardNav = () => navHtml(monthLabel(month), 'рабочих дней ' + st.done + ' из ' + st.days, false, month >= TODAY.slice(0, 7));
   const bindCardNav = () => bindNav(() => { S.card.month = shiftMonth(month, -1); S.mEdit = null; render(); }, () => { S.card.month = shiftMonth(month, 1); S.mEdit = null; render(); });
