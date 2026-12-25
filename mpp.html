@@ -380,7 +380,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .gbar>button.gnc.gtap{width:100%;font:inherit;color:inherit;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0;-webkit-appearance:none;appearance:none}.gbar>button.gnc.gtap.sel{border-color:var(--accent);background:var(--card2)}
 .dldl .mpp{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dldl .mpp b{white-space:nowrap;font-size:15px}.dldl .mpp .hint{white-space:nowrap}
 .dldl{margin:2px 0 10px;padding:8px 10px 2px;background:var(--card2);border-radius:12px}.dldl .lead:first-of-type{border-top:0}
-.lbsum{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;font-size:14px;color:var(--hint)}.lbsum b{color:var(--text);font-size:17px}
+.lbpot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:9px 2px 0;font-size:13px;color:var(--hint)}.lbpot b{color:var(--text)}
 .lbq{display:flex;gap:8px;margin-bottom:8px}.lbq input{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 12px;font-size:15px}.lbq .btn{width:auto;flex:0 0 auto;padding:0 14px;height:40px;min-height:0;font-size:14px}
 .lchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;scrollbar-width:none}.lchips::-webkit-scrollbar{display:none}
 .lchip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--hint);border-radius:18px;padding:7px 12px;font-size:14px;white-space:nowrap}.lchip b{color:var(--text);font-weight:700;margin-left:2px}
@@ -400,7 +400,7 @@ html[data-season=ice] .dash .dsum div,html[data-season=ice] .dash .gbar>div,html
 .itel{color:var(--accent);text-decoration:none}.lbtn.l1{grid-template-columns:1fr}
 .lbq .btn{flex:1}
 .fcbox textarea,.fcbox select{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px}.fcbox textarea{resize:vertical;min-height:120px}
-.ifun>div[data-itile]{cursor:pointer;transition:border-color .15s}.ifun>div.on{border-color:var(--accent);background:var(--card2)}
+.ifun .bad b{color:var(--red)}.ifun>div[data-itile],.ifun>div[data-ltile]{cursor:pointer;transition:border-color .15s}.ifun>div.on{border-color:var(--accent);background:var(--card2)}
 .irow[data-irow]{cursor:pointer}.irow.on{background:var(--tabon);border-radius:10px}.ifh{margin-bottom:4px}.ifh .idel{font-size:12px}
 .inar{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer}.inar b{font-weight:600}
 .inx{margin-top:6px;font-size:13px;color:var(--accent);cursor:pointer;display:inline-block}.inx.late{color:var(--red)}.inx i{font-style:normal;color:var(--hint);font-size:12px}.no-btn{background:transparent;color:var(--red);border:1.5px solid var(--red)}
@@ -1703,16 +1703,17 @@ function drawFunnel(d, st) {
 // Скрин наработок в бот: один МПП (выбран в чипах) или вся группа по МПП.
 // В работе — по сроку решения (просрочено, сегодня, 7 дней, позже, без даты), ниже — решено за месяц
 // FL — чип статуса (как в списке: late/today/week/nod/yes/no, пусто — все в работе и решённые), q — поиск по компании
-const LB_FT = { late: 'просрочено', today: 'сегодня', week: 'ближайшие 7 дней', nod: 'без даты', moved: 'перенесённые', yes: 'согласие за месяц', no: 'отказ за месяц' };
+const LB_FT = { new: 'новые за месяц', late: 'просрочено', today: 'сегодня', week: 'ближайшие 7 дней', nod: 'без даты', moved: 'перенесённые', yes: 'согласие за месяц', no: 'отказ за месяц' };
 function drawLeads(d, only, FL, q) {
   q = String(q || '').trim().toLowerCase();
   const hit = x => !q || String(x.company).toLowerCase().includes(q);
   const G00 = leadGroups(d), G0 = {}, m = d.month;
-  const openKeys = !FL ? ['late', 'today', 'week', 'later', 'nod'] : G00[FL] ? [FL] : [];
-  Object.keys(G00).forEach(k => G0[k] = openKeys.includes(k) ? G00[k].filter(hit) : []);
+  const isNew = x => String(x.date || '').slice(0, 7) === m;
+  const openKeys = !FL || FL === 'new' ? ['late', 'today', 'week', 'later', 'nod'] : G00[FL] ? [FL] : [];
+  Object.keys(G00).forEach(k => G0[k] = openKeys.includes(k) ? G00[k].filter(x => hit(x) && (FL !== 'new' || isNew(x))) : []);
   const decAll = (d.leads || []).filter(x => x.st !== 'в работе' && x.at && x.at.slice(0, 7) === m && hit(x));
   // в бот без фильтра — только актуальные (в работе); решённые (согласие/отказ) — только если выбран их фильтр
-  const dec = !FL ? [] : FL === 'yes' ? decAll.filter(x => x.st === 'согласие') : FL === 'no' ? decAll.filter(x => x.st === 'отказ') : [];
+  const dec = !FL ? [] : FL === 'yes' ? decAll.filter(x => x.st === 'согласие') : FL === 'no' ? decAll.filter(x => x.st === 'отказ') : FL === 'new' ? (d.leads || []).filter(x => x.st !== 'в работе' && isNew(x) && hit(x)) : [];
   const L = [].concat(...Object.values(G0), dec);
   const nm = id => mppFirst((d.mpp.find(x => x.id === id) || {}).name || '#' + id);
   const ids = only ? [only] : [...new Set(d.mpp.filter(x => x.active).map(x => x.id).concat(L.map(x => x.id)))]
@@ -1823,19 +1824,26 @@ function leadsBoardHtml(d, st) {
       (done ? '<span class="hint">' + (x.at ? shortDate(x.at.slice(0, 10)) : '') + '</span>' : x.due ? '<span class="' + (late ? 'late' : '') + '">' + movTag(x) + 'решение ' + shortDate(x.due) + '</span>' : '<span class="hint">без даты</span>') + '</div>' +
       (done ? '' : '<div class="lbtn"><button class="no" data-lst="отказ">Отказ</button><button class="yes" data-lst="согласие">Согласие</button></div>') + '</div>';
   };
-  // Сверху: строка итогов, поиск, чипы-фильтры (статус и МПП) и сразу список компаний по сроку решения
-  let h = '<div class="card lbsum"><span><b>' + open.length + '</b> в работе</span><span>объём <b>' + mK(sv(open)) + '</b></span><span>опл <b>' + mK(sp(open)) + '</b></span></div>';
+  // Сверху — дашборд плитками, как в «Лидах»: нажатие на плитку фильтрует список ниже; числа — с учётом выбранного МПП
+  const G = leadGroups(d), byM = a => S.lbM ? a.filter(x => x.id === S.lbM) : a;
+  const tN = byM(L.filter(x => String(x.date || '').slice(0, 7) === m)), tO = byM(open), tL = byM(late), tM = byM(G.moved), tY = byM(yes), tX = byM(no), tD = tY.length + tX.length;
+  const pot = a => sv(a) ? 'объём ' + mK(sv(a)) : 'объём —';
+  let h = '<div class="card dash"><div class="dash-h"><b>Наработки · ' + monthLabel(m) + '</b>' + (S.lbM ? '<span class="hint">' + esc(mppFirst(name(S.lbM))) + '</span>' : '') + '</div><div class="ifun">' +
+    [['new', 'Новых', tN.length, 'за месяц'], ['', 'В работе', tO.length, pot(tO)], ['late', 'Просрочено', tL.length, tL.length ? pot(tL) : 'нет', tL.length ? 'bad' : ''],
+     ['moved', 'Перенос', tM.length, pcT(tM.length, tO.length) + ' из работы'], ['no', 'Отказ', tX.length, pcT(tX.length, tD) + ' решений'], ['yes', 'Согласие', tY.length, pcT(tY.length, tD) + ' решений', tY.length ? 'ok' : '']]
+      .map(([k, l, v, p, c]) => '<div data-ltile="' + k + '" class="' + (c || '') + ((S.lbF || '') === k ? ' on' : '') + '"><span>' + l + '</span><b>' + v + '</b><i>' + p + '</i></div>').join('') + '</div>' +
+    '<div class="lbpot"><span>В работе: объём <b>' + mK(sv(tO)) + '</b> · опл <b>' + mK(sp(tO)) + '</b></span>' + (tY.length ? '<span>Согласие: объём <b>' + mK(sv(tY)) + '</b> · опл <b>' + mK(sp(tY)) + '</b></span>' : '') + '</div></div>';
   // свой поиск убран: сверху «Клиентов» общий поиск по наработкам и лидам
   if (m === TODAY.slice(0, 7)) h += '<div class="lbq"><button class="btn ghost" id="lbAdd">+ Наработка</button></div>';
   S.lbQ = '';
-  const G = leadGroups(d), byM = a => S.lbM ? a.filter(x => x.id === S.lbM) : a;
-  const CH = [[null, 'В работе', open], ['late', 'Просрочено', G.late], ['today', 'Сегодня', G.today], ['week', '7 дней', G.week], ['nod', 'Без даты', G.nod], ['moved', 'Перенос', G.moved], ['yes', 'Согласие', yes], ['no', 'Отказ', no]];
-  h += '<div class="lchips">' + CH.map(c => '<button class="lchip' + ((S.lbF || null) === c[0] ? ' on' : '') + (c[0] === 'late' && byM(c[2]).length ? ' red' : '') + '" data-lbf="' + (c[0] || '') + '">' + c[1] + ' <b>' + byM(c[2]).length + '</b></button>').join('') + '</div>';
+  // чипы — только сроки, которых нет в плитках
+  const CH = [['today', 'Сегодня', G.today], ['week', '7 дней', G.week], ['nod', 'Без даты', G.nod]];
+  h += '<div class="lchips">' + CH.map(c => '<button class="lchip' + ((S.lbF || null) === c[0] ? ' on' : '') + '" data-lbf="' + c[0] + '">' + c[1] + ' <b>' + byM(c[2]).length + '</b></button>').join('') + '</div>';
   const mids = [...new Set(d.mpp.filter(x => x.active).map(x => x.id).concat(L.map(x => x.id)))];
   h += '<div class="lchips">' + '<button class="lchip' + (!S.lbM ? ' on' : '') + '" data-lbmf="">Все</button>' +
     mids.map(id => '<button class="lchip' + (S.lbM === id ? ' on' : '') + '" data-lbmf="' + id + '">' + esc(mppFirst(name(id))) + '</button>').join('') + '</div>';
   // список сворачивается в заголовок — чтобы «Календарь решений» и «По МПП» ниже не терялись
-  h += '<div class="card"><div class="mpp"><b>Список наработок</b><span class="hint">' + esc((LB_FT[S.lbF] || 'в работе') + (S.lbM ? ' · ' + mppFirst(name(S.lbM)) : '')) + '</span></div><div id="lbList">' + leadsListHtml(d) + '</div></div>';
+  h += '<div class="card" id="lbCard"><div class="mpp"><b>Список</b><span class="hint">' + esc((LB_FT[S.lbF] || 'в работе') + (S.lbM ? ' · ' + mppFirst(name(S.lbM)) : '')) + (S.lbF || S.lbM ? ' <button class="idel" id="lbReset">✕ сбросить</button>' : '') + '</span></div><div id="lbList">' + leadsListHtml(d) + '</div></div>';
   h += '<button class="btn ghost lbshare hidsh" id="lbShare">Отправить в бот · ' + (S.lbM ? esc(mppFirst(name(S.lbM))) : 'вся группа') + (S.lbF && LB_FT[S.lbF] ? ' · ' + LB_FT[S.lbF] : '') + '</button>';
   // Календарь решений: в каждом дне — сколько решений и на какую сумму. План (в работе) — по дате решения,
   // принятые — по дате статуса: согласие зелёным, отказ красным. Нажатие на день — список клиентов ниже
@@ -1873,7 +1881,7 @@ function leadsBoardHtml(d, st) {
     h += '</div>';
   }
   const nodate = open.filter(x => !x.due);
-  if (nodate.length) h += '<div class="hint" style="margin-top:10px">Без даты решения: ' + nodate.length + ' · ' + mK(sv(nodate)) + ' — чип «Без даты» сверху</div>';
+  if (nodate.length) h += '<div class="hint" style="margin-top:10px">Без даты решения: ' + nodate.length + ' · ' + mK(sv(nodate)) + ' — кнопка «Без даты» сверху</div>';
   h += '</div>';
   if (!S.lcalOpen) h = hCal + '<button class="card lfoldc" data-fold="lcalOpen"><span>Календарь решений</span><i>▾</i></button>';
   // по МПП: нажатие на строку раскрывает наработки этого МПП (в работе — с кнопками решения, решённые за месяц — ниже)
@@ -1911,10 +1919,10 @@ function leadsListHtml(d) {
   const m = d.month, L = d.leads || [], q = (S.lbQ || '').trim().toLowerCase();
   const nm = id => esc(mppFirst((d.mpp.find(x => x.id === id) || {}).name || '#' + id));
   const dec = L.filter(x => x.st !== 'в работе' && x.at && x.at.slice(0, 7) === m);
-  const G = leadGroups(d), T = { late: 'Просрочено', today: 'Сегодня', week: 'Ближайшие 7 дней', later: 'Позже', nod: 'Без даты', moved: 'Перенесённые', yes: 'Согласие · за месяц', no: 'Отказ · за месяц' };
+  const G = leadGroups(d), T = { late: 'Просрочено', today: 'Сегодня', week: 'Ближайшие 7 дней', later: 'Позже', nod: 'Без даты', moved: 'Перенесённые', new: 'Новые · за месяц', yes: 'Согласие · за месяц', no: 'Отказ · за месяц' };
   const keep = x => (!S.lbM || x.id === S.lbM) && (!q || String(x.company).toLowerCase().includes(q));
   const keys = S.lbF ? [S.lbF] : ['late', 'today', 'week', 'later', 'nod'];
-  const src = k => k === 'yes' ? dec.filter(x => x.st === 'согласие') : k === 'no' ? dec.filter(x => x.st === 'отказ') : G[k];
+  const src = k => k === 'yes' ? dec.filter(x => x.st === 'согласие') : k === 'no' ? dec.filter(x => x.st === 'отказ') : k === 'new' ? L.filter(x => String(x.date || '').slice(0, 7) === m).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.lid - a.lid) : G[k];
   let h = '', n = 0;
   keys.forEach(k => {
     const a = src(k).filter(keep); if (!a.length) return; n += a.length;
@@ -1973,7 +1981,13 @@ function bindLeadRows(d, root) {
 }
 function bindLeadsBoard(d) {
   const sel = () => { try { tg.HapticFeedback.selectionChanged(); } catch (x) {} };
-  document.querySelectorAll('[data-lbf]').forEach(el => el.onclick = () => { S.lbF = el.dataset.lbf || null; sel(); render(); });
+  document.querySelectorAll('[data-lbf]').forEach(el => el.onclick = () => { S.lbF = S.lbF === el.dataset.lbf ? null : el.dataset.lbf; sel(); render(); });
+  // плитка дашборда: показать эти наработки в списке; повторное нажатие — снова «В работе»
+  document.querySelectorAll('[data-ltile]').forEach(el => el.onclick = () => {
+    const k = el.dataset.ltile || null; S.lbF = S.lbF === k ? null : k; sel(); render();
+    const c = $('#lbCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const rs = $('#lbReset'); if (rs) rs.onclick = () => { S.lbF = null; S.lbM = null; sel(); render(); };
   document.querySelectorAll('[data-lbmf]').forEach(el => el.onclick = () => { S.lbM = el.dataset.lbmf ? Number(el.dataset.lbmf) : null; sel(); render(); });
   document.querySelectorAll('[data-fold]').forEach(el => el.onclick = () => { const k = el.dataset.fold; S[k] = !S[k]; sel(); render(); });
   const q = $('#lbQ'); if (q) q.oninput = () => { S.lbQ = q.value; const box = $('#lbList'); box.innerHTML = leadsListHtml(d); bindLeadRows(d, box); };
